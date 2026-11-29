@@ -157,8 +157,8 @@ void main () {
 // Liquid glass (gfx::liquid): the frosted wallpaper seen through a slab of glass whose edge is a convex bevel, as the web's liquid
 // glass demos do it (archisvaze/liquid-glass, gentpan/liquidglass, ybouane/liquidglass): the flat middle shows what is under it
 // as it is; over the bevel, a ray coming straight down through the tilted surface is bent (Snell's law) and goes down through the
-// glass's height there, so the picture is taken from further inside and stretched out towards the edge, each colour a little
-// differently (blue bends more). The bevel is never wider than the corner's radius. No light is drawn on the glass: highlights
+// glass's height there (see shift()), so the picture is taken from further inside and stretched out towards the edge, each
+// colour a little differently. The bevel is never wider than the corner's radius. No light is drawn on the glass: highlights
 // on the bevel made its volume show, and only the lens was wanted (seen on the TV).
 const char *LIQUID_HEAD = R"(
 #ifdef GL_FRAGMENT_PRECISION_HIGH
@@ -183,12 +183,19 @@ varying vec2 v_p;
 varying vec2 v_at;
 // the surface over the bevel: a squircle, 0 at the rim, 1 where the flat top starts
 float height (float t) { float s = 1.0 - t; return pow(1.0 - s * s * s * s, 0.25); }
-// how far the picture is taken from, inwards, at depth t into the bevel: the ray through the surface, tilted by its slope, is
-// bent by the glass (Snell) and goes down through the glass's height there; 0 at the very rim (no height) and on the flat top
-float shift (float t, float h, float dh, float bevel, float ior) {
-	float tilt = atan(dh * u_glass.y / bevel);
-	float bent = asin(clamp(sin(tilt) / ior, -1.0, 1.0));
-	return h * u_glass.y * (tan(tilt) - tan(bent));
+// how far the picture is taken from, inwards, at depth t into the bevel, as archisvaze/liquid-glass's SVG demo works it out: a
+// ray coming straight down is bent (Snell) by the surface, a bevel as high as it is wide, and goes on through the glass's
+// height there (the bevel's plus the slab's thickness); the shift is where it comes out, halved as that demo's SVG filter
+// halves it. 0 on the flat top. Its WebGL demo (tan of the tilt less tan of the bent ray, times the height) grows without end
+// where the bevel stands upright, so the picture at the rim came from 300-500 px away, past a card's far side (seen on the TV);
+// this stays under about 120 px.
+float shift (float h, float dh, float bevel, float ior) {
+	float m = sqrt(dh * dh + 1.0);
+	float nx = -dh / m, ny = -1.0 / m, eta = 1.0 / ior;
+	float k = 1.0 - eta * eta * (1.0 - ny * ny);
+	if (k < 0.0) return 0.0;
+	float a = eta * ny + sqrt(k);
+	return 0.5 * -a * nx * (h * bevel + u_glass.y) / (eta - a * ny);
 }
 vec3 frost (vec2 at) { return texture2D(u_tex, clamp(at, vec2(0.0), u_screen) / u_screen).rgb; }
 void main () {
@@ -208,7 +215,7 @@ void main () {
 	// went too deep into the glass, over its outer third it hardly showed; seen on the TV): parting them
 	// through the index (blue's a little higher) moved them a pixel or two only, as at an index of 3 the bent ray hardly changes
 	// the shift, and a share of the shift alone parts them on a thin line at the rim only, where the shift is large (seen on the TV).
-	float s = shift(t, h, dh, bevel, u_glass.w);
+	float s = shift(h, dh, bevel, u_glass.w);
 	float part = u_glass.z * (0.06 * s + 0.15 * bevel * max(0.0, 1.0 - 2.0 * t));
 	vec3 c = vec3(frost(v_at - n * (s - part)).r, frost(v_at - n * s).g, frost(v_at - n * (s + part)).b);
 	float a = cover * u_opacity;
