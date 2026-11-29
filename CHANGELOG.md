@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.8
+
+- **Liquid glass parts the colours where you can see it.** Over the bevel, red and blue were taken through a slightly different index of refraction than green; at an index of 3 that moved them a pixel or two only, so the colours hardly parted. They now part by a share of the bend plus up to 9 px at the rim, fading out over the bevel's outer half: coloured fringes show on the edge of the glass, not deeper inside it.
+
 ## 2.2.7
 
 - **Liquid glass with wider, stronger edges**, picked on a page of sliders: archisvaze/liquid-glass's default. The cards' corners now round by 60 px instead of 36, with every kind of glass, so that liquid glass's bevel, never wider than the corner's radius, can be 60 px wide; the glass is 80 px thick (was 60). The bending is plain to see now, where it was barely there.
