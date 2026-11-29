@@ -186,9 +186,29 @@ static void box_pass (Pixels &p, float radius, bool horizontal) {
 	}
 }
 
+// The half width of a box (whole pixels plus a share of the next) whose three passes spread a picture by `sigma`: a box of half
+// width r = n + f spreads by the variance (2 (1² + … + n²) + 2 f (n + 1)²) / (2n + 1 + 2f), and three passes by three times
+// that. Worked out by halving, as that has no closed form. (0.9 × sigma, used before, is near only for large blurs: 0.14 spread
+// by 0.8 and, with a floor of 0.5 under it, 0.14 and 0.56 alike by 1.2, so the low Frost steps looked the same; seen on the TV.)
+static float box_for (float sigma) {
+	auto spread = [] (float r) {
+		int n = (int)std::floor(r);
+		float f = r - n, sum = 0;
+		for (int i = 1; i <= n; i++) sum += 2.f * i * i;
+		return 3 * (sum + 2 * f * (n + 1) * (n + 1)) / (2 * n + 1 + 2 * f);
+	};
+	float lo = 0, hi = sigma + 1, want = sigma * sigma;
+	for (int i = 0; i < 30; i++) {
+		float mid = (lo + hi) / 2;
+		(spread(mid) < want ? lo : hi) = mid;
+	}
+	return (lo + hi) / 2;
+}
+
 void blur (Pixels &p, float radius) {
 	// three box passes approach a gaussian of the same spread (the CSS blur radius is its standard deviation)
-	float r = std::max(0.5f, radius * 0.9f);
+	float r = box_for(radius);
+	if (r <= 0) return;
 	for (int i = 0; i < 3; i++) {
 		box_pass(p, r, true);
 		box_pass(p, r, false);
