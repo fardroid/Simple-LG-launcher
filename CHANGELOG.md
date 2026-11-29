@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.10
+
+- **Each step of Frost shows** (Settings → Appearance → *Frost*). 10 % and 20 % blurred the glass alike: the blur was made of three box passes sized as 0.9 times the blur wanted, which is near only for large blurs, with a floor of half a pixel under it, so both came out at about 2.5 px on the screen. The boxes are now sized to give the blur wanted exactly. The scale is new too: about a pixel more on the screen each step, from 0.9 px at 10 % (less did not show on the glass, which is half the screen's size) to 10 px at 100 %. Before, the blur grew as the square up to 28 px, so the picture was blurred away by 60 % and the steps above only made the glass murkier.
+
 ## 2.2.9
 
 - **Liquid glass no longer shows the picture from far away at its rim.** The bend was worked out as archisvaze/liquid-glass's WebGL demo does it, from the tangent of the surface's tilt, which grows without end where the bevel stands upright: with the glass 80 px thick (the SVG demo's default, taken in 2.2.7), the picture at the rim came from 300 to 500 px inside, past a card's far side, so the picture outside the card showed on its edge. It is now worked out as the SVG demo does it, from the direction the bent ray really takes inside the glass: the picture at the rim comes from at most about 120 px inside, half as far as before in the middle of the bevel; the bevel's shape and how deep into it the bending shows stay as they were.

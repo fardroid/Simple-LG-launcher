@@ -7,6 +7,7 @@
 #include "ui/anim.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <random>
 
@@ -20,7 +21,7 @@ const long MAX_PIXELS = 25000000;
 std::mt19937 &rng () { static std::mt19937 r{std::random_device{}()}; return r; }
 
 // frostOf (lib/wallpaper.ts): the picture at 960 x 540 (its margins padded first, so the blur does not fade out at the screen's
-// edge), blurred by up to 14 px at full strength (28 on the screen, as the web version's 7 px at 480 x 270), with the shade of
+// edge), blurred by up to 5 px at full strength (10 on the screen), with the shade of
 // .wallpaper__scrim over it. `small` is the picture at that size. At 480 x 270 (as the web version) stretching the glass over the
 // screen blurred it about as much as the low steps of Frost did, so 30 % and 40 % looked the same (seen on the TV); at 960 x 540
 // the stretching blurs half as much and each step shows.
@@ -30,9 +31,11 @@ std::shared_ptr<Pixels> frost_of (const Pixels &small, int strength) {
 	auto padded = resize(small, W + 2 * PAD, H + 2 * PAD);
 	auto inner = resize(small, W, H);
 	for (int y = 0; y < H; y++) memcpy(&padded->rgba[((size_t)(y + PAD) * padded->w + PAD) * 4], &inner->rgba[(size_t)y * W * 4], (size_t)W * 4);
-	// the blur grows as the square of the setting: the eye tells small blurs apart and not large ones, so on a straight line the
-	// low steps all looked alike
-	if (k > 0) blur(*padded, 14 * k * k);     // off: clear glass, the picture as it is
+	// the blur: 0.45 px at 10 % (0.9 on the screen) up to 5 px at 100 % (10 on the screen), about a pixel more on the screen each
+	// step. Less than 0.9 px on the screen did not show on this half-size glass, so 10 % looked like off; up to 14 px, growing as
+	// the square, the picture was blurred away by 60 % and the steps above it only made the glass murkier (seen on the TV).
+	static const float POWER = std::log(0.09f) / std::log(0.1f);
+	if (k > 0) blur(*padded, 5 * std::pow(k, POWER));     // off: clear glass, the picture as it is
 	auto out = std::make_shared<Pixels>();
 	out->w = W;
 	out->h = H;
