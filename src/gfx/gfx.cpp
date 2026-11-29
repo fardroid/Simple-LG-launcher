@@ -204,9 +204,13 @@ void main () {
 	vec2 n = normalize(vec2(box(v_p + e.xy, u_half, u_radius) - box(v_p - e.xy, u_half, u_radius), box(v_p + e.yx, u_half, u_radius) - box(v_p - e.yx, u_half, u_radius)) + 1e-5);
 	// only the lens: the picture bent at the edge, its colours parted (blue bends more); no light on the glass. It is taken from
 	// where the card is on the screen now (v_at), so that a card growing in focus does not grow the picture behind it.
-	float ior = u_glass.w, k = u_glass.z * 0.06;
-	vec3 c = vec3(frost(v_at - n * shift(t, h, dh, bevel, ior * (1.0 - k))).r, frost(v_at - n * shift(t, h, dh, bevel, ior)).g,
-		frost(v_at - n * shift(t, h, dh, bevel, ior * (1.0 + k))).b);
+	// The colours part by a share of the shift, plus a part that fades out over the bevel's outer half (across all of it, it
+	// went too deep into the glass, over its outer third it hardly showed; seen on the TV): parting them
+	// through the index (blue's a little higher) moved them a pixel or two only, as at an index of 3 the bent ray hardly changes
+	// the shift, and a share of the shift alone parts them on a thin line at the rim only, where the shift is large (seen on the TV).
+	float s = shift(t, h, dh, bevel, u_glass.w);
+	float part = u_glass.z * (0.06 * s + 0.15 * bevel * max(0.0, 1.0 - 2.0 * t));
+	vec3 c = vec3(frost(v_at - n * (s - part)).r, frost(v_at - n * s).g, frost(v_at - n * (s + part)).b);
 	float a = cover * u_opacity;
 	gl_FragColor = vec4(min(c * u_bright, vec3(1.0)) * a, a);
 }
