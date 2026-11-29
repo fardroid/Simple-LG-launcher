@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.9
+
+- **Liquid glass no longer shows the picture from far away at its rim.** The bend was worked out as archisvaze/liquid-glass's WebGL demo does it, from the tangent of the surface's tilt, which grows without end where the bevel stands upright: with the glass 80 px thick (the SVG demo's default, taken in 2.2.7), the picture at the rim came from 300 to 500 px inside, past a card's far side, so the picture outside the card showed on its edge. It is now worked out as the SVG demo does it, from the direction the bent ray really takes inside the glass: the picture at the rim comes from at most about 120 px inside, half as far as before in the middle of the bevel; the bevel's shape and how deep into it the bending shows stay as they were.
+
 ## 2.2.8
 
 - **Liquid glass parts the colours where you can see it.** Over the bevel, red and blue were taken through a slightly different index of refraction than green; at an index of 3 that moved them a pixel or two only, so the colours hardly parted. They now part by a share of the bend plus up to 9 px at the rim, fading out over the bevel's outer half: coloured fringes show on the edge of the glass, not deeper inside it.
