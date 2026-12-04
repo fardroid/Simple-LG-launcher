@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.3.0
+
+- **Switching the way of opening asks first** (Settings → Home screen → *How the launcher opens*). OK on a way used to need a second OK ("press OK again"); now the first OK opens a question, as *Restart the TV* does: the way's name, what the switch takes, and *Cancel* or *Switch*, starting on *Cancel*. The text for *Off* no longer says that the launcher closes and LG Home opens: that happens only when switching off *Swap*.
+- **Banners take their glass from what is under them.** They used the wallpaper's frosted glass and the cards' colour for it, so a banner that came up over Settings, dark, could be as light as over a bright picture. They are drawn last, over whatever screen is open: what is under them is now copied from the screen, blurred as *Frost* blurs, and measured, so the plate is light or dark for what is under it. It changes in the same frame as the screen under it (opening or leaving Settings), and costs about 1.5 ms a frame while a banner is up.
+
 ## 2.2.10
 
 - **Each step of Frost shows** (Settings → Appearance → *Frost*). 10 % and 20 % blurred the glass alike: the blur was made of three box passes sized as 0.9 times the blur wanted, which is near only for large blurs, with a floor of half a pixel under it, so both came out at about 2.5 px on the screen. The boxes are now sized to give the blur wanted exactly. The scale is new too: about a pixel more on the screen each step, from 0.9 px at 10 % (less did not show on the glass, which is half the screen's size) to 10 px at 100 %. Before, the blur grew as the square up to 28 px, so the picture was blurred away by 60 % and the steps above only made the glass murkier.
