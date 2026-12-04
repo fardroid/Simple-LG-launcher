@@ -14,6 +14,9 @@
 #include <string>
 #include <vector>
 
+/** How much the glass's frost blurs at `strength` % (Settings → Frost): px of the 960 x 540 glass, 0 for clear glass. */
+float frost_blur (int strength);
+
 class Wallpaper {
 public:
 	/** Settings opened: the glass for the Frost steps beside the one in use is made ahead, so even the first step shows at once. */

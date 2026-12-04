@@ -17,3 +17,7 @@ constexpr float CARD_RADIUS = 60;
  *  plate has come (Wallpaper::fade on the picture of the board, Wallpaper::change on a card drawn over it every frame). */
 void draw_plate (Rect card, const Wallpaper &wallpaper, const UserConfig &cfg, const PlateLook &look, const PlateLook &old_look,
 	float focus, float fade);
+/** A plate over `glass`: what is under it on the screen made into glass (gfx::frost_under), already as dark as it shows there.
+ *  Its colour, in "auto" (Settings → Card background), is chosen on the GPU for how bright it is under rects[band] of
+ *  gfx::measure_under, in the same frame. The banners, which come over any screen. */
+void draw_plate_over (Rect card, const TexturePtr &glass, const UserConfig &cfg, int band);

@@ -92,7 +92,7 @@ float region_brightness (const BrightnessMap &map, const std::array<int, 4> &r) 
 
 PlateLook look_for (float b, const std::string &theme) {
 	// one of the two looks, the same as Light and Dark: in between ones read as a third colour
-	return b <= 0.34f ? light_look(theme) : dark_look(theme);
+	return b <= LIGHT_PLATE_BELOW ? light_look(theme) : dark_look(theme);
 }
 
 PlateLook plate_look (const std::string &mode, const std::string &theme, const BrightnessMap &map, const std::vector<std::array<int, 4>> &rects) {
@@ -102,6 +102,11 @@ PlateLook plate_look (const std::string &mode, const std::string &theme, const B
 	if (mode == "dark") return dark_look(theme);
 	float brightest = brightest_of(map.empty() ? theme_map(theme) : map, rects);
 	return brightest < 0 ? light_look(theme) : look_for(brightest, theme);
+}
+
+PlateLook plate_look_at (const std::string &mode, const std::string &theme, float brightness) {
+	if (mode == "neutral" || mode == "light" || mode == "dark") return plate_look(mode, theme, {}, {});
+	return look_for(brightness, theme);
 }
 
 float brightest_of (const BrightnessMap &map, const std::vector<std::array<int, 4>> &rects) {

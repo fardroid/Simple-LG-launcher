@@ -36,7 +36,9 @@ public:
 	void show (NoticeKind kind, const std::string &title, const std::string &text, double now);
 	/** true while any banner is up (their rings run down every frame). */
 	bool animating (double now) const;
-	/** What they are drawn with: the wallpaper's glass and the plates' colour, as the cards on the home screen. */
+	/** Drawn last, over the screen: their glass is made of what is under them (gfx::frost_under) and their colour chosen for how
+	 *  bright that is, so a banner over the dark Settings is not as light as one over a bright wallpaper. The wallpaper's glass
+	 *  and the plates' colour (as the cards on the home screen) where the GPU cannot copy the screen. */
 	void draw (double now, const Wallpaper *wp, const UserConfig &cfg, const PlateLook &look, const PlateLook &old_look);
 
 private:
@@ -54,4 +56,6 @@ private:
 	void measure (Item &it) const;
 	void settle (double now);         // drops the ones gone, takes in the waiting ones, moves each to its place
 	double gone_at (const Item &it) const;
+	/** Where it is now and how far it has come in (0-1; 0: not shown). */
+	Rect place (const Item &it, double now, float &k) const;
 };

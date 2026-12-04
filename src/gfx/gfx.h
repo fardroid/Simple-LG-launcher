@@ -7,6 +7,7 @@
 #include <SDL_opengles2.h>
 
 #include <memory>
+#include <vector>
 
 struct Color {
 	float r = 0, g = 0, b = 0, a = 1;
@@ -31,6 +32,10 @@ using TexturePtr = std::shared_ptr<Texture>;
 struct Target {
 	GLuint fbo = 0;
 	TexturePtr tex;
+	Target () = default;
+	Target (const Target &) = delete;
+	Target &operator= (const Target &) = delete;
+	~Target ();
 };
 /** Uploads decoded pixels (main thread). */
 TexturePtr make_texture (const Pixels &p);
@@ -44,6 +49,8 @@ namespace gfx {
 bool init (int width, int height);
 /** A target the size of the screen (null when the GPU cannot make one). */
 std::unique_ptr<Target> make_target ();
+/** A target of its own size, in real pixels (null when the GPU cannot make one). */
+std::unique_ptr<Target> make_target_sized (int w, int h);
 /** Starts drawing into `t` (null: the screen), cleared to `clear` (its alpha too: 0 leaves a target see-through). */
 void begin_frame (Color clear, Target *t = nullptr);
 
@@ -72,6 +79,18 @@ struct LiquidGlass { float bevel = 35, thickness = 50, dispersion = 1, ior = 3; 
 void liquid (const Texture &frost, Rect r, float radius, float opacity, float brightness, const LiquidGlass &g);
 /** The GPU built the liquid glass's shader (false: the cards keep the frosted glass). */
 bool liquid_available ();
+/** What is on the screen under `r` (layout px), as drawn so far this frame, made into glass as the wallpaper's frost is: half
+ *  size (a picture of the whole screen, of which only the part under `r` is filled) and blurred by `blur` px of that size. For
+ *  the banners, which are drawn last, over whatever screen is open. Null when the GPU cannot copy the screen. */
+TexturePtr frost_under (Rect r, float blur);
+/** After frost_under: how bright its picture is under each of `rects` (at most 3), worked out on the GPU (a grid of points of
+ *  each, averaged), for under_rect; nothing comes back to the CPU, so it can be done every frame. */
+void measure_under (const std::vector<Rect> &rects);
+/** A rounded rectangle of `light` where the picture under rects[i] of measure_under is at most `below` bright, else of `dark`:
+ *  the banners' colour, chosen on the GPU for what is under them in the same frame. */
+void under_rect (Rect r, float radius, int i, Color light, Color dark, float below);
+/** The video memory of frost_under given back (no banner is up). */
+void release_under ();
 /** A CSS linear-gradient(angle, stops) over `r` (angle in degrees, 180 = top to bottom), clipped to a rounded rectangle. */
 void gradient (Rect r, float angle, const GradientStop *stops, int count, float opacity = 1, float radius = 0);
 
