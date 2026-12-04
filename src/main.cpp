@@ -1313,51 +1313,66 @@ void uninstall_launcher () {
 	});
 }
 
+/** What the screen says while `mode` is being switched to, and the question says before: how long it takes and what is seen. */
+std::string switch_wait_text (const std::string &mode) {
+	// Off and the Helper: what comes after is in the way's name (the launcher does not always close: only where it was in LG Home's
+	// place, the Swap)
+	return mode == "none" || mode == "helper" ? tr("This takes a few seconds.", "Это займёт несколько секунд.")
+		: tr("This takes a few seconds. The screen blinks once: the launcher starts again.", "Это займёт несколько секунд. Экран один раз моргнёт: лаунчер запустится заново.");
+}
+
+void switch_home_way (const std::string &mode);
+
 void setup_home_method () {
 	app.home_method.on_close = [] { app.screen = App::Screen::settings; refresh_settings(); };
+	// OK on a way asks first, as Restart the TV does (the question starts on Cancel): a stray press never switches
 	app.home_method.on_pick = [] (const std::string &mode) {
-		// switched on the TV by tools/homemode.sh (the helper by tools/helper.sh), which first switches off whatever is on
-		app.mode_busy = mode;
-		app.home_method.set_busy(mode);
-		app.menu.open_working(fmt(tr("Switching: {0}…", "Переключаю: {0}…"), mode_text(mode).name), mode == "none"
-			? tr("This takes a few seconds. The launcher closes and LG Home opens.", "Это займёт несколько секунд. Лаунчер закроется, откроется LG Home.")
-			: mode == "helper" ? tr("This takes a few seconds.", "Это займёт несколько секунд.")
-			: tr("This takes a few seconds. The screen blinks once: the launcher starts again.", "Это займёт несколько секунд. Экран один раз моргнёт: лаунчер запустится заново."), now_ms());
+		app.menu.open_question(tr("Switch the way of opening?", "Переключить способ открытия?"),
+			mode_text(mode).name + ". " + switch_wait_text(mode),
+			tr("Switch", "Переключить"), [mode] { switch_home_way(mode); }, now_ms());
 		app.dirty = true;
-		logf("home mode: switching to %s", mode.c_str());
-		bool wipe = app.cfg.wipeOnUninstall;
-		run_background([mode, wipe] {
-			// off the Swap and the Helper: the TV's own last input back first (so the official way keeps that one to put back, and
-			// names the launcher there itself)
-			if (mode != "mount" && mode != "helper") hbc_exec(restore_last_input_command(APP_ID), 10000);
-			SwitchResult r = switch_home_mode(APP_ID, mode);
-			hbc_exec(guard_sync_command(APP_ID, wipe), 15000);
-			auto info = read_home_mode(APP_ID);
-			post_main([mode, r, info] {
-				logf("home mode: %s %s%s%s", r.ok ? "ok" : "failed", mode.c_str(), r.why.empty() ? "" : ": ", r.why.c_str());
-				app.mode_busy.clear();
-				app.home_method.set_busy("");
-				app.menu.close();
-				app.home_mode = info;
-				if (info) { app.default_home = info->mode == "default"; app.helper_on = info->mode == "helper"; }
-				app.home_method.set_info(info, false);
-				refresh_settings();
-				show_restart();
-				std::string name = mode_text(mode).name;
-				notify(!r.ok ? NoticeKind::error : NoticeKind::done, r.ok ? fmt(tr("Done: {0}", "Готово: {0}"), name) : fmt(tr("Could not switch: {0}", "Не удалось переключить: {0}"), r.why));
-				// the Home app way on: the TV reads its start-up rules only at a full start (until then the red notice says so)
-				if (r.ok && mode == "default" && info && info->restart)
-					app.menu.open_question(tr("Restart the TV now?", "Перезагрузить ТВ сейчас?"), tr("Restart the TV to apply all start-up settings", "Перезагрузите ТВ для применения всех настроек запуска"),
-						tr("Restart", "Перезагрузить"), [] { restart_tv(); }, now_ms());
-				// Off while the TV keeps the Home app way's start-up rules: it would still open the launcher when switched on
-				else if (r.ok && mode == "none" && rules_in_memory())
-					app.menu.open_question(tr("Restart the TV now?", "Перезагрузить ТВ сейчас?"), tr("Until a full restart the TV still opens the launcher when switched on: it read the launcher's start-up rules when it last started.",
-						"До полной перезагрузки ТВ ещё будет открывать лаунчер при включении: правила запуска лаунчера он прочитал при последнем старте."),
-						tr("Restart", "Перезагрузить"), [] { restart_tv(); }, now_ms());
-				app.dirty = true;
-			});
-		});
 	};
+}
+
+/** Switches the way of opening on the TV: tools/homemode.sh (the helper: tools/helper.sh), which first switches off whatever is on. */
+void switch_home_way (const std::string &mode) {
+	app.mode_busy = mode;
+	app.home_method.set_busy(mode);
+	app.menu.open_working(fmt(tr("Switching: {0}…", "Переключаю: {0}…"), mode_text(mode).name), switch_wait_text(mode), now_ms());
+	app.dirty = true;
+	logf("home mode: switching to %s", mode.c_str());
+	bool wipe = app.cfg.wipeOnUninstall;
+	run_background([mode, wipe] {
+		// off the Swap and the Helper: the TV's own last input back first (so the official way keeps that one to put back, and
+		// names the launcher there itself)
+		if (mode != "mount" && mode != "helper") hbc_exec(restore_last_input_command(APP_ID), 10000);
+		SwitchResult r = switch_home_mode(APP_ID, mode);
+		hbc_exec(guard_sync_command(APP_ID, wipe), 15000);
+		auto info = read_home_mode(APP_ID);
+		post_main([mode, r, info] {
+			logf("home mode: %s %s%s%s", r.ok ? "ok" : "failed", mode.c_str(), r.why.empty() ? "" : ": ", r.why.c_str());
+			app.mode_busy.clear();
+			app.home_method.set_busy("");
+			app.menu.close();
+			app.home_mode = info;
+			if (info) { app.default_home = info->mode == "default"; app.helper_on = info->mode == "helper"; }
+			app.home_method.set_info(info, false);
+			refresh_settings();
+			show_restart();
+			std::string name = mode_text(mode).name;
+			notify(!r.ok ? NoticeKind::error : NoticeKind::done, r.ok ? fmt(tr("Done: {0}", "Готово: {0}"), name) : fmt(tr("Could not switch: {0}", "Не удалось переключить: {0}"), r.why));
+			// the Home app way on: the TV reads its start-up rules only at a full start (until then the red notice says so)
+			if (r.ok && mode == "default" && info && info->restart)
+				app.menu.open_question(tr("Restart the TV now?", "Перезагрузить ТВ сейчас?"), tr("Restart the TV to apply all start-up settings", "Перезагрузите ТВ для применения всех настроек запуска"),
+					tr("Restart", "Перезагрузить"), [] { restart_tv(); }, now_ms());
+			// Off while the TV keeps the Home app way's start-up rules: it would still open the launcher when switched on
+			else if (r.ok && mode == "none" && rules_in_memory())
+				app.menu.open_question(tr("Restart the TV now?", "Перезагрузить ТВ сейчас?"), tr("Until a full restart the TV still opens the launcher when switched on: it read the launcher's start-up rules when it last started.",
+					"До полной перезагрузки ТВ ещё будет открывать лаунчер при включении: правила запуска лаунчера он прочитал при последнем старте."),
+					tr("Restart", "Перезагрузить"), [] { restart_tv(); }, now_ms());
+			app.dirty = true;
+		});
+	});
 }
 
 // ---------- quick settings ----------

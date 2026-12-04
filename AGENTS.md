@@ -64,7 +64,7 @@ Undo: on webOS 26 first `sh …/tools/webos26-access.sh remove` (as above), then
 
 ## 5. Make it the home screen (ask first; explain the ways)
 
-There are four ways. The person can pick one on the TV: Settings (the last tile on the row) → Home screen → *How the launcher opens*, which shows each with its pros and cons (OK twice switches); the launcher sets everything up itself, no SSH is needed. From here, use `homemode.sh`, which ships in the installed app. It switches off the way that is on, turns the new one on, checks it, and turns the old one back on if the new one does not take:
+There are four ways. The person can pick one on the TV: Settings (the last tile on the row) → Home screen → *How the launcher opens*, which shows each with its pros and cons (OK on a way, then *Switch* in the question); the launcher sets everything up itself, no SSH is needed. From here, use `homemode.sh`, which ships in the installed app. It switches off the way that is on, turns the new one on, checks it, and turns the old one back on if the new one does not take:
 
 ```bash
 APP=/media/developer/apps/usr/palm/applications/tld.my.simplelauncher

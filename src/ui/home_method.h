@@ -1,6 +1,6 @@
 // Settings → Home screen → How the launcher opens (screens/HomeMethod.tsx): the four ways, the one that is on ticked, and for the
-// focused one how it works, its pros and cons. OK on another way asks once more ("press OK again") before switching, so a stray
-// press never changes what the Home button does.
+// focused one how it works, its pros and cons. OK on another way hands it to on_pick, which asks in a question (Cancel or Switch)
+// before switching, so a stray press never changes what the Home button does.
 #pragma once
 
 #include "data/homemode.h"
@@ -11,6 +11,7 @@
 
 class HomeMethod {
 public:
+	/** OK on a way that can be switched to (not the one on, not blocked, nothing switching): ask, then switch. */
 	std::function<void(const std::string &mode)> on_pick;
 	std::function<void()> on_close;
 
@@ -21,7 +22,7 @@ public:
 	void set_busy (const std::string &mode) { busy_ = mode; }
 	void set_theme (const std::string &theme) { theme_ = theme; }
 	bool key_down (int scancode, double now);
-	/** The Magic Remote: the pointer on a way focuses it, a click is OK on it (asking once more, as OK does). */
+	/** The Magic Remote: the pointer on a way focuses it, a click is OK on it. */
 	void pointer (float x, float y, double now);
 	void click (float x, float y, double now);
 	bool animating (double now) const;
@@ -33,7 +34,7 @@ private:
 	std::string theme_ = "dusk";
 	std::optional<HomeModeInfo> info_;
 	bool reading_ = true;
-	std::string busy_, armed_;
+	std::string busy_;
 	int index_ = 0;
 	double focus_at_ = -1e9;
 };
