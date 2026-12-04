@@ -23,5 +23,10 @@ float region_brightness (const BrightnessMap &map, const std::array<int, 4> &rec
 float brightest_of (const BrightnessMap &map, const std::vector<std::array<int, 4>> &rects);
 /** The plate's colour for a background of this brightness. */
 PlateLook look_for (float brightness, const std::string &theme = "dusk");
+/** At most this bright behind it, a plate is light (look_for); brighter, dark. */
+constexpr float LIGHT_PLATE_BELOW = 0.34f;
+/** The look of a plate over a background of this brightness, as `mode` (Settings → Card background) chooses it: the banners,
+ *  each over what is under it. */
+PlateLook plate_look_at (const std::string &mode, const std::string &theme, float brightness);
 /** The one look of all the plates: `rects` the cards on the screen, `map` the wallpaper's grid (empty: the theme's). */
 PlateLook plate_look (const std::string &mode, const std::string &theme, const BrightnessMap &map, const std::vector<std::array<int, 4>> &rects);

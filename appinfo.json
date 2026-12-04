@@ -1,6 +1,6 @@
 {
   "id": "tld.my.simplelauncher",
-  "version": "2.2.10",
+  "version": "2.3.0",
   "vendor": "tld.my.simplelauncher",
   "type": "native",
   "main": "simplelauncher",

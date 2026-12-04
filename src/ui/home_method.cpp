@@ -39,7 +39,6 @@ void HomeMethod::open (double now) {
 	info_.reset();
 	reading_ = true;
 	busy_.clear();
-	armed_.clear();
 	index_ = 0;
 	focus_at_ = now;
 }
@@ -48,14 +47,12 @@ void HomeMethod::set_info (const std::optional<HomeModeInfo> &info, bool reading
 	bool changed = (info ? info->mode : "") != (info_ ? info_->mode : "");
 	info_ = info;
 	reading_ = reading;
-	if (info && changed) { index_ = index_of(info->mode); armed_.clear(); }
+	if (info && changed) index_ = index_of(info->mode);
 }
 
 void HomeMethod::activate (int i) {
 	const std::string &mode = HOME_MODES[i];
 	if (!busy_.empty() || !info_ || mode == info_->mode || mode_note(mode, info_).blocked) return;
-	if (armed_ != mode) { armed_ = mode; return; }
-	armed_.clear();
 	if (on_pick) on_pick(mode);
 }
 
@@ -65,7 +62,7 @@ bool HomeMethod::key_down (int sc, double now) {
 	else if (sc == SDL_SCANCODE_DOWN) index_ = std::min((int)HOME_MODES.size() - 1, index_ + 1);
 	else if (sc == SDL_SCANCODE_RETURN || sc == SDL_SCANCODE_KP_ENTER) activate(index_);
 	else if (sc == SDL_SCANCODE_WEBOS_BACK || sc == SDL_SCANCODE_ESCAPE) { if (busy_.empty() && on_close) on_close(); }
-	if (index_ != before) { focus_at_ = now; armed_.clear(); }
+	if (index_ != before) focus_at_ = now;
 	return true;
 }
 
@@ -82,7 +79,6 @@ void HomeMethod::pointer (float x, float y, double now) {
 	if (i < 0 || i == index_) return;
 	index_ = i;
 	focus_at_ = now;
-	armed_.clear();
 }
 
 void HomeMethod::click (float x, float y, double now) {
@@ -142,7 +138,6 @@ void HomeMethod::draw (double now) {
 	else if (!busy_.empty()) action = busy_ == focused_mode ? tr("Switching… The screen may blink.", "Переключаю… Экран может мигнуть.") : tr("Switching…", "Переключаю…");
 	else if (focused_mode == current) action = tr("This way is on now", "Этот способ включён сейчас");
 	else if (note.blocked) action = note.text;
-	else if (armed_ == focused_mode) action = tr("Press OK again to switch", "Нажмите OK ещё раз, чтобы переключить");
 	auto action_lines = text::wrap(action, act, (int)inner, 2);
 	h += 26 + 22 + action_lines.size() * 28.f + 30;
 	gfx::rect({px, y0, pw, h}, 28, {1, 1, 1, 0.075f});
@@ -158,5 +153,5 @@ void HomeMethod::draw (double now) {
 	y += 18;
 	gfx::rect({x, y + 26, inner, 1}, 0, {1, 1, 1, 0.09f});
 	y += 26 + 22;
-	for (auto &l : action_lines) { put(l, act, x, y, 28, armed_ == focused_mode ? t.textPrimary : t.textMuted); y += 28; }
+	for (auto &l : action_lines) { put(l, act, x, y, 28, t.textMuted); y += 28; }
 }

@@ -118,23 +118,44 @@ void Notices::settle (double now) {
 	}
 }
 
+Rect Notices::place (const Item &it, double now, float &k) const {
+	double t = now - it.at;
+	k = t < IN_MS ? (float)ease(Ease::ease_out, t / IN_MS)
+		: t > IN_MS + it.hold ? 1 - (float)ease(Ease::ease_in_out, std::min(1.0, (t - IN_MS - it.hold) / OUT_MS)) : 1;
+	return {(1920 - it.w) / 2, std::round((float)it.y.at(now) - 24 * (1 - k)), it.w, it.h};
+}
+
 void Notices::draw (double now, const Wallpaper *wp, const UserConfig &cfg, const PlateLook &look, const PlateLook &old_look) {
 	settle(now);
+	if (items_.empty()) { gfx::release_under(); return; }
 	const Theme &th = theme_named(cfg.theme);
+	// What is under them, made into glass before any of them is drawn (so one is not in the glass of another): the area of all.
+	std::vector<Rect> rects;
+	float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f;
+	for (auto &it : items_) {
+		float k;
+		Rect r = place(it, now, k);
+		rects.push_back(r);
+		if (k <= 0) continue;
+		x0 = std::min(x0, r.x); y0 = std::min(y0, r.y); x1 = std::max(x1, r.x + r.w); y1 = std::max(y1, r.y + r.h);
+	}
+	TexturePtr under = x1 > x0 ? gfx::frost_under({x0, y0, x1 - x0, y1 - y0}, cfg.glass ? frost_blur(cfg.frost) : 0) : nullptr;
+	// how bright it is under each, worked out on the GPU for their colour in this same frame
+	if (under) gfx::measure_under(rects);
 	// the oldest first, so that a new one coming in at the top is over the ones moving down from under it
 	for (auto i = items_.rbegin(); i != items_.rend(); ++i) {
 		const Item &it = *i;
 		double t = now - it.at;
-		float k = t < IN_MS ? (float)ease(Ease::ease_out, t / IN_MS)
-			: t > IN_MS + it.hold ? 1 - (float)ease(Ease::ease_in_out, std::min(1.0, (t - IN_MS - it.hold) / OUT_MS)) : 1;
+		float k;
+		Rect r = place(it, now, k);
 		if (k <= 0) continue;
-		Rect r{(1920 - it.w) / 2, std::round((float)it.y.at(now) - 24 * (1 - k)), it.w, it.h};
 		gfx::set_alpha(k);
 		gfx::shadow(r, CARD_RADIUS, 30, 80, {0, 0, 0, 0.5f});
 		// under the glass, so that what is under the banner never shows through (with Glass off the plate's colour alone is not
 		// opaque)
 		gfx::rect(r, CARD_RADIUS, th.bg);
-		if (wp) draw_plate(r, *wp, cfg, look, old_look, 0, wp->change(now));
+		if (under) draw_plate_over(r, under, cfg, (int)(&it - &items_[0]));
+		else if (wp) draw_plate(r, *wp, cfg, look, old_look, 0, wp->change(now));
 		round_icon({r.x + PAD, std::round(r.y + (it.h - ICON) / 2), ICON, ICON}, notice_color(it.kind), notice_glyph(it.kind));
 		float tx = r.x + PAD + ICON + ICON_GAP;
 		float block = it.title_lines.size() * TITLE_LINE + (it.text_lines.empty() ? 0 : LINES_GAP + it.text_lines.size() * TEXT_LINE);

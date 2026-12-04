@@ -14,6 +14,8 @@ Color Color::hex (const char *rgb, float a) {
 
 Texture::~Texture () { if (id) glDeleteTextures(1, &id); }
 
+Target::~Target () { if (fbo) glDeleteFramebuffers(1, &fbo); }
+
 TexturePtr make_texture (const Pixels &p) {
 	auto t = std::make_shared<Texture>();
 	t->w = p.w;
@@ -223,15 +225,79 @@ void main () {
 }
 )";
 
+// One pass of a gaussian blur along u_step (a texel of the picture, across or down) with a spread of u_sigma texels, for the glass
+// under the banners (gfx::frost_under): the frost's blur, worked out on the GPU every frame instead of once on the CPU. Read at
+// the place on the screen (v_at), as the liquid glass reads the frost; the texels in high precision (see IMAGE).
+const char *BLUR = R"(
+uniform sampler2D u_tex;
+uniform vec2 u_screen;
+uniform vec2 u_step;
+uniform float u_sigma;
+varying vec2 v_at;
+void main () {
+	vec2 uv = v_at / u_screen;
+	vec4 sum = texture2D(u_tex, uv);
+	float total = 1.0;
+	float reach = ceil(3.0 * u_sigma);
+	for (int i = 1; i <= 24; i++) {
+		float d = float(i);
+		if (d > reach) break;
+		float w = exp(-d * d / (2.0 * u_sigma * u_sigma));
+		sum += w * (texture2D(u_tex, uv + u_step * d) + texture2D(u_tex, uv - u_step * d));
+		total += 2.0 * w;
+	}
+	gl_FragColor = vec4(sum.rgb / total, 1.0);
+}
+)";
+
+// The brightness under each banner (gfx::measure_under): the grid of points of each (a band of TINY_ROWS rows of the tiny
+// target) averaged into one texel of a 1 x TINY_MAX target, as the plates measure brightness (Rec. 709 luma).
+const char *MEAN = R"(
+uniform sampler2D u_tex;
+uniform vec2 u_screen;
+varying vec2 v_at;
+void main () {
+	float band = floor(v_at.y / u_screen.y * 3.0);
+	float sum = 0.0;
+	for (int y = 0; y < 8; y++)
+		for (int x = 0; x < 32; x++) {
+			vec2 uv = vec2((float(x) + 0.5) / 32.0, (band * 8.0 + float(y) + 0.5) / 24.0);
+			sum += dot(texture2D(u_tex, uv).rgb, vec3(0.2126, 0.7152, 0.0722));
+		}
+	float l = sum / 256.0;
+	gl_FragColor = vec4(l, l, l, 1.0);
+}
+)";
+
+// A rounded box of one of two colours, by the brightness measured under a banner (gfx::under_rect): its texel u_band of
+// measure_under's picture.
+const char *UNDER = R"(
+uniform sampler2D u_tex;
+uniform float u_band;
+uniform vec4 u_light;
+uniform vec4 u_dark;
+uniform float u_below;
+uniform vec2 u_half;
+uniform float u_radius;
+uniform float u_opacity;
+varying vec2 v_p;
+void main () {
+	float l = texture2D(u_tex, vec2(0.5, u_band)).r;
+	vec4 c = l <= u_below ? u_light : u_dark;
+	float a = c.a * u_opacity * clamp(0.5 - box(v_p, u_half, u_radius), 0.0, 1.0);
+	gl_FragColor = vec4(c.rgb * a, a);
+}
+)";
+
 struct Program {
 	GLuint id = 0;
 	GLint flip, grow, quad, layout, center, color, half, radius, soft, dy, mode, tex, src, tint, tint2, across, opacity, bright;
 	GLint c[5], at0, at4, count, dir, len;
-	GLint screen, glass, shift, premul;
+	GLint screen, glass, shift, premul, step, sigma, band, light, dark, below;
 	GLint loc (const char *n) { return glGetUniformLocation(id, n); }
 };
 
-Program shape, img, grad, lens;
+Program shape, img, grad, lens, blur_prog, mean_prog, under_prog;
 GLuint quad_buffer;
 std::vector<Rect> clips;
 float group_alpha = 1;
@@ -239,6 +305,14 @@ float outer_alpha = 1;      // a whole screen faded (set_outer_alpha), times eac
 bool into_target = false;
 float grow_x = 0, grow_y = 0, grow_k = 1, shift_x = 0, shift_y = 0;
 bool liquid_ok = false;
+bool blur_ok = false;
+
+// frost_under's pictures: the screen copied (its size, RGB: the screen may have no alpha to copy), and the glass made of it at
+// half size in two (the blur goes from one to the other and back); the tiny ones of measure_under. Made when a banner comes.
+TexturePtr under_copy;
+std::unique_ptr<Target> under_a, under_b, under_tiny, under_mean;
+bool under_failed = false, under_checked = false;
+const int TINY_W = 32, TINY_ROWS = 8, TINY_MAX = 3;
 
 GLuint compile (GLenum type, const std::string &src) {
 	GLuint s = glCreateShader(type);
@@ -275,7 +349,8 @@ bool build (Program &p, const char *fragment, const char *head = SDF) {
 	const char *cs[5] = {"u_c0", "u_c1", "u_c2", "u_c3", "u_c4"};
 	for (int i = 0; i < 5; i++) p.c[i] = p.loc(cs[i]);
 	p.at0 = p.loc("u_at0"); p.at4 = p.loc("u_at4"); p.count = p.loc("u_count"); p.dir = p.loc("u_dir"); p.len = p.loc("u_len");
-	p.screen = p.loc("u_screen"); p.glass = p.loc("u_glass");
+	p.screen = p.loc("u_screen"); p.glass = p.loc("u_glass"); p.step = p.loc("u_step"); p.sigma = p.loc("u_sigma");
+	p.band = p.loc("u_band"); p.light = p.loc("u_light"); p.dark = p.loc("u_dark"); p.below = p.loc("u_below");
 	return true;
 }
 
@@ -333,6 +408,9 @@ bool init (int width, int height) {
 	// the liquid glass is an extra: without it the cards fall back to the frosted glass
 	liquid_ok = build(lens, LIQUID, LIQUID_HEAD);
 	if (!liquid_ok) logf("gl: no liquid glass (its shader did not build)");
+	// the banners' glass over what is under them: without it they keep the wallpaper's glass
+	blur_ok = build(blur_prog, BLUR, LIQUID_HEAD) && build(mean_prog, MEAN, LIQUID_HEAD) && build(under_prog, UNDER);
+	if (!blur_ok) logf("gl: no blur for the banners (its shader did not build)");
 	const float corners[] = {0, 0, 1, 0, 0, 1, 1, 1};
 	glGenBuffers(1, &quad_buffer);
 	glBindBuffer(GL_ARRAY_BUFFER, quad_buffer);
@@ -350,18 +428,20 @@ bool init (int width, int height) {
 	return true;
 }
 
-std::unique_ptr<Target> make_target () {
+std::unique_ptr<Target> make_target () { return make_target_sized(screen_w, screen_h); }
+
+std::unique_ptr<Target> make_target_sized (int w, int h) {
 	auto t = std::make_unique<Target>();
 	t->tex = std::make_shared<Texture>();
-	t->tex->w = screen_w;
-	t->tex->h = screen_h;
+	t->tex->w = w;
+	t->tex->h = h;
 	glGenTextures(1, &t->tex->id);
 	glBindTexture(GL_TEXTURE_2D, t->tex->id);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, screen_w, screen_h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
 	glGenFramebuffers(1, &t->fbo);
 	glBindFramebuffer(GL_FRAMEBUFFER, t->fbo);
 	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, t->tex->id, 0);
@@ -556,6 +636,167 @@ void push_clip (Rect r) {
 void pop_clip () {
 	if (!clips.empty()) clips.pop_back();
 	apply_clip();
+}
+
+}  // namespace gfx
+
+// ---- the glass under the banners ----
+
+namespace {
+
+// What drawing into frost_under's pictures changes, kept to be put back: the banners go on being drawn to the screen after it.
+struct Saved {
+	float alpha = group_alpha, outer = outer_alpha, gx = grow_x, gy = grow_y, gk = grow_k, sx = shift_x, sy = shift_y;
+	std::vector<Rect> clip = clips;
+	Saved () {
+		group_alpha = outer_alpha = 1;
+		grow_k = 1;
+		shift_x = shift_y = 0;
+		clips.clear();
+		apply_clip();
+	}
+	~Saved () {
+		glBindFramebuffer(GL_FRAMEBUFFER, 0);
+		into_target = false;
+		glViewport(0, 0, screen_w, screen_h);
+		group_alpha = alpha; outer_alpha = outer; grow_x = gx; grow_y = gy; grow_k = gk; shift_x = sx; shift_y = sy;
+		clips = clip;
+		apply_clip();
+	}
+};
+
+// Drawing into `t` from now on, at its own size (the layout is scaled to it), without clearing it.
+void into (Target &t) {
+	glBindFramebuffer(GL_FRAMEBUFFER, t.fbo);
+	into_target = true;
+	glViewport(0, 0, t.tex->w, t.tex->h);
+}
+
+// One pass of the blur over `r` (layout px), from `from` into `to`, along (dx, dy) texels.
+void blur_pass (const Texture &from, Target &to, Rect r, float dx, float dy, float sigma) {
+	into(to);
+	use(blur_prog, r, r, 0);
+	glActiveTexture(GL_TEXTURE0);
+	glBindTexture(GL_TEXTURE_2D, from.id);
+	glUniform1i(blur_prog.tex, 0);
+	glUniform2f(blur_prog.screen, LAYOUT_W, LAYOUT_H);
+	glUniform2f(blur_prog.step, dx / from.w, dy / from.h);
+	glUniform1f(blur_prog.sigma, sigma);
+	draw();
+}
+
+bool make_under () {
+	if (under_copy && under_a && under_b && under_tiny && under_mean) return true;
+	under_copy = std::make_shared<Texture>();
+	under_copy->w = screen_w;
+	under_copy->h = screen_h;
+	glGenTextures(1, &under_copy->id);
+	glBindTexture(GL_TEXTURE_2D, under_copy->id);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, screen_w, screen_h, 0, GL_RGB, GL_UNSIGNED_BYTE, nullptr);
+	under_a = gfx::make_target_sized(screen_w / 2, screen_h / 2);
+	under_b = gfx::make_target_sized(screen_w / 2, screen_h / 2);
+	under_tiny = gfx::make_target_sized(TINY_W, TINY_ROWS * TINY_MAX);
+	under_mean = gfx::make_target_sized(1, TINY_MAX);
+	if (!under_a || !under_b || !under_tiny || !under_mean) { logf("gl: no targets for the banners' glass"); return false; }
+	for (Target *t : {under_a.get(), under_b.get()}) {
+		glBindFramebuffer(GL_FRAMEBUFFER, t->fbo);
+		glClearColor(0, 0, 0, 1);
+		glClear(GL_COLOR_BUFFER_BIT);
+	}
+	glBindFramebuffer(GL_FRAMEBUFFER, 0);
+	return true;
+}
+
+}  // namespace
+
+namespace gfx {
+
+TexturePtr frost_under (Rect r, float blur) {
+	if (under_failed || !blur_ok || r.w <= 0 || r.h <= 0) return nullptr;
+	Saved saved;
+	if (!make_under()) { under_failed = true; release_under(); return nullptr; }
+	// the part copied: what is under `r` and round it as far as the blur reaches, twice (a pass reads its edge from outside it)
+	float m = 2 * 2 * std::ceil(3 * std::max(blur, 0.f)) + 8;
+	float x0 = std::max(0.f, std::floor(r.x - m)), y0 = std::max(0.f, std::floor(r.y - m));
+	float x1 = std::min(LAYOUT_W, std::ceil(r.x + r.w + m)), y1 = std::min(LAYOUT_H, std::ceil(r.y + r.h + m));
+	Rect area{x0, y0, x1 - x0, y1 - y0};
+	float sx = screen_w / LAYOUT_W, sy = screen_h / LAYOUT_H;
+	int px = (int)(area.x * sx), pw = (int)std::ceil(area.w * sx), ph = (int)std::ceil(area.h * sy);
+	int py = screen_h - (int)(area.y * sy) - ph;      // the screen's rows go up from its bottom
+	py = std::max(0, py);
+	pw = std::min(pw, screen_w - px);
+	ph = std::min(ph, screen_h - py);
+	if (pw <= 0 || ph <= 0) return nullptr;
+	// an error left by something else is not this copy's
+	if (!under_checked) while (glGetError() != GL_NO_ERROR) {}
+	// the screen as drawn so far (the frame is drawn straight to it): into the copy at the same place
+	glBindFramebuffer(GL_FRAMEBUFFER, 0);
+	glBindTexture(GL_TEXTURE_2D, under_copy->id);
+	glCopyTexSubImage2D(GL_TEXTURE_2D, 0, px, py, px, py, pw, ph);
+	if (!under_checked) {
+		under_checked = true;
+		GLenum e = glGetError();
+		if (e != GL_NO_ERROR) { logf("gl: the screen cannot be copied (0x%x): the banners keep the wallpaper's glass", (unsigned)e); under_failed = true; return nullptr; }
+		logf("gl: the banners' glass is made of what is under them");
+	}
+	// at half size into A (the copy's rows go up: read upside down), then blurred across into B and down back into A
+	into(*under_a);
+	image(*under_copy, area, 1, 0, {1, 1, 1, 1}, 1, {area.x * sx, screen_h - area.y * sy, area.w * sx, -area.h * sy});
+	if (blur > 0) {
+		blur_pass(*under_a->tex, *under_b, area, 1, 0, blur);
+		blur_pass(*under_b->tex, *under_a, area, 0, 1, blur);
+	}
+	return under_a->tex;
+}
+
+void measure_under (const std::vector<Rect> &rects) {
+	if (!under_a || !under_tiny || !under_mean || under_failed) return;
+	Saved saved;
+	into(*under_tiny);
+	int n = std::min((int)rects.size(), TINY_MAX);
+	float kx = under_a->tex->w / LAYOUT_W, ky = under_a->tex->h / LAYOUT_H, band = LAYOUT_H / TINY_MAX;
+	// each banner's part of the glass squeezed into its own band of rows: a grid of TINY_W x TINY_ROWS points of it
+	for (int i = 0; i < n; i++) {
+		const Rect &r = rects[i];
+		image(*under_a->tex, {0, i * band, LAYOUT_W, band}, 1, 0, {1, 1, 1, 1}, 1, {r.x * kx, r.y * ky, r.w * kx, r.h * ky});
+	}
+	// and each band averaged into a texel
+	into(*under_mean);
+	use(mean_prog, {0, 0, LAYOUT_W, LAYOUT_H}, {0, 0, LAYOUT_W, LAYOUT_H}, 0);
+	glActiveTexture(GL_TEXTURE0);
+	glBindTexture(GL_TEXTURE_2D, under_tiny->tex->id);
+	glUniform1i(mean_prog.tex, 0);
+	glUniform2f(mean_prog.screen, LAYOUT_W, LAYOUT_H);
+	draw();
+}
+
+void under_rect (Rect r, float radius, int i, Color light, Color dark, float below) {
+	float opacity = group_alpha * outer_alpha;
+	if (!under_mean || opacity <= 0 || r.w <= 0 || r.h <= 0 || i < 0 || i >= TINY_MAX) return;
+	Rect q{r.x - 1, r.y - 1, r.w + 2, r.h + 2};
+	use(under_prog, q, r, radius);
+	glActiveTexture(GL_TEXTURE0);
+	glBindTexture(GL_TEXTURE_2D, under_mean->tex->id);
+	glUniform1i(under_prog.tex, 0);
+	// the target's first row is the top of the layout: band i is its row i
+	glUniform1f(under_prog.band, (i + 0.5f) / TINY_MAX);
+	glUniform4f(under_prog.light, light.r, light.g, light.b, light.a);
+	glUniform4f(under_prog.dark, dark.r, dark.g, dark.b, dark.a);
+	glUniform1f(under_prog.below, below);
+	glUniform1f(under_prog.opacity, opacity);
+	draw();
+}
+
+void release_under () {
+	under_copy.reset();
+	under_a.reset();
+	under_b.reset();
+	under_tiny.reset();
+	under_mean.reset();
 }
 
 }  // namespace gfx
