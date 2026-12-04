@@ -14,18 +14,18 @@
       "fullDescriptionUrl": "https://raw.githubusercontent.com/fardroid/Simple-LG-launcher/main/repo/description.html",
       "manifest": {
         "id": "tld.my.simplelauncher",
-        "version": "2.2.10",
+        "version": "2.3.0",
         "type": "native",
         "title": "Simple LG launcher",
         "appDescription": "A native, quieter home screen for LG TVs: clock, weather, your calendar, the news and a row of apps over your wallpaper.",
         "iconUri": "https://raw.githubusercontent.com/fardroid/Simple-LG-launcher/main/assets/app/largeIcon.png",
         "sourceUrl": "https://github.com/fardroid/Simple-LG-launcher",
         "rootRequired": true,
-        "ipkUrl": "https://github.com/fardroid/Simple-LG-launcher/releases/download/v2.2.10/tld.my.simplelauncher_2.2.10_arm.ipk",
+        "ipkUrl": "https://github.com/fardroid/Simple-LG-launcher/releases/download/v2.3.0/tld.my.simplelauncher_2.3.0_arm.ipk",
         "ipkHash": {
-          "sha256": "afdd5e20f0cba7cd9503559d7e7b7e929d9ffdaa98eaea4664bd8417fa1d929c"
+          "sha256": "88f259043b8bf69f25c0df0759b2e785ccc7168e40ad4ebd8a0557124738cd61"
         },
-        "ipkSize": 6422972
+        "ipkSize": 6434972
       }
     }
   ]
