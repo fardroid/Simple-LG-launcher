@@ -627,5 +627,13 @@
 	"How much the glass blurs the picture behind it: 100% is the most; off leaves it clear, so that liquid glass only bends it.": "Camın arkasındaki resmi ne kadar bulanıklaştıracağı: en fazla %100; kapalıyken cam saydam kalır ve sıvı cam resmi yalnızca kırar.",
 	"After this long without a key, only the wallpaper stays on the screen. Any key brings everything back.": "Bu süre boyunca tuşa basılmazsa ekranda yalnızca duvar kağıdı kalır. Herhangi bir tuş her şeyi geri getirir.",
 	"Neutral": "Nötr",
-	"Light or dark, in the hue of the colour theme; neutral: no colour, only the glass. Auto: all the cards turn light or dark together, depending on the picture behind them, so the text stays readable on each.": "Renk temasının tonunda açık ya da koyu; nötr: renksiz, yalnızca cam. Otomatik: arkadaki resme göre tüm widget'lar birlikte açık ya da koyu olur, böylece yazı her birinde okunur kalır."
+	"Light or dark, in the hue of the colour theme; neutral: no colour, only the glass. Auto: all the cards turn light or dark together, depending on the picture behind them, so the text stays readable on each.": "Renk temasının tonunda açık ya da koyu; nötr: renksiz, yalnızca cam. Otomatik: arkadaki resme göre tüm widget'lar birlikte açık ya da koyu olur, böylece yazı her birinde okunur kalır.",
+	"Close app": "Uygulamayı kapat",
+	"Close this app?": "Bu uygulama kapatılsın mı?",
+	"Closing app…": "Uygulama kapatılıyor…",
+	"App closed": "Uygulama kapatıldı",
+	"App is already closed": "Uygulama zaten kapalı",
+	"App reopened": "Uygulama yeniden açıldı",
+	"This app cannot be closed here": "Bu uygulama buradan kapatılamaz",
+	"Could not confirm that the app closed": "Uygulamanın kapatıldığı doğrulanamadı"
 }

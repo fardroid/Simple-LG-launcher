@@ -627,5 +627,13 @@
 	"How much the glass blurs the picture behind it: 100% is the most; off leaves it clear, so that liquid glass only bends it.": "À quel point le verre floute l'image derrière lui : 100 % au maximum ; désactivé, il reste clair et le verre liquide ne fait que la réfracter.",
 	"After this long without a key, only the wallpaper stays on the screen. Any key brings everything back.": "Après ce délai sans appui, seul le fond d'écran reste à l'écran. N'importe quelle touche ramène tout.",
 	"Neutral": "Neutre",
-	"Light or dark, in the hue of the colour theme; neutral: no colour, only the glass. Auto: all the cards turn light or dark together, depending on the picture behind them, so the text stays readable on each.": "Clair ou sombre, dans la teinte du thème de couleur ; neutre : sans couleur, seulement le verre. Auto : tous les widgets deviennent clairs ou sombres ensemble selon l'image derrière eux, pour que le texte reste lisible sur chacun."
+	"Light or dark, in the hue of the colour theme; neutral: no colour, only the glass. Auto: all the cards turn light or dark together, depending on the picture behind them, so the text stays readable on each.": "Clair ou sombre, dans la teinte du thème de couleur ; neutre : sans couleur, seulement le verre. Auto : tous les widgets deviennent clairs ou sombres ensemble selon l'image derrière eux, pour que le texte reste lisible sur chacun.",
+	"Close app": "Fermer l’application",
+	"Close this app?": "Fermer cette application ?",
+	"Closing app…": "Fermeture de l’application…",
+	"App closed": "Application fermée",
+	"App is already closed": "L’application est déjà fermée",
+	"App reopened": "L’application s’est rouverte",
+	"This app cannot be closed here": "Cette application ne peut pas être fermée ici",
+	"Could not confirm that the app closed": "Impossible de confirmer la fermeture de l’application"
 }

@@ -629,6 +629,14 @@ static const Entry LOCALE_DE[] = {
 	{"After this long without a key, only the wallpaper stays on the screen. Any key brings everything back.", "Nach dieser Zeit ohne Tastendruck bleibt auf dem Bildschirm nur das Hintergrundbild. Jede Taste holt alles zurück."},
 	{"Neutral", "Neutral"},
 	{"Light or dark, in the hue of the colour theme; neutral: no colour, only the glass. Auto: all the cards turn light or dark together, depending on the picture behind them, so the text stays readable on each.", "Hell oder dunkel, im Farbton des Farbschemas; neutral: ohne Farbe, nur das Glas. Auto: Alle Widgets werden je nach Bild dahinter gemeinsam hell oder dunkel, damit der Text auf jedem gut lesbar bleibt."},
+	{"Close app", "App schließen"},
+	{"Close this app?", "Diese App schließen?"},
+	{"Closing app…", "App wird geschlossen…"},
+	{"App closed", "App geschlossen"},
+	{"App is already closed", "App ist bereits geschlossen"},
+	{"App reopened", "App wurde erneut geöffnet"},
+	{"This app cannot be closed here", "Diese App kann hier nicht geschlossen werden"},
+	{"Could not confirm that the app closed", "Schließen der App konnte nicht bestätigt werden"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_ES[] = {
@@ -1261,6 +1269,14 @@ static const Entry LOCALE_ES[] = {
 	{"After this long without a key, only the wallpaper stays on the screen. Any key brings everything back.", "Tras este tiempo sin pulsar nada, en la pantalla solo queda el fondo. Cualquier tecla lo devuelve todo."},
 	{"Neutral", "Neutro"},
 	{"Light or dark, in the hue of the colour theme; neutral: no colour, only the glass. Auto: all the cards turn light or dark together, depending on the picture behind them, so the text stays readable on each.", "Claro u oscuro, en el tono del tema de color; neutro: sin color, solo el cristal. Auto: todos los widgets se vuelven claros u oscuros a la vez según la imagen de detrás, para que el texto se lea bien en cada uno."},
+	{"Close app", "Cerrar aplicación"},
+	{"Close this app?", "¿Cerrar esta aplicación?"},
+	{"Closing app…", "Cerrando la aplicación…"},
+	{"App closed", "Aplicación cerrada"},
+	{"App is already closed", "La aplicación ya está cerrada"},
+	{"App reopened", "La aplicación se volvió a abrir"},
+	{"This app cannot be closed here", "Esta aplicación no se puede cerrar aquí"},
+	{"Could not confirm that the app closed", "No se pudo confirmar que la aplicación se cerró"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_FR[] = {
@@ -1893,6 +1909,14 @@ static const Entry LOCALE_FR[] = {
 	{"After this long without a key, only the wallpaper stays on the screen. Any key brings everything back.", "Après ce délai sans appui, seul le fond d'écran reste à l'écran. N'importe quelle touche ramène tout."},
 	{"Neutral", "Neutre"},
 	{"Light or dark, in the hue of the colour theme; neutral: no colour, only the glass. Auto: all the cards turn light or dark together, depending on the picture behind them, so the text stays readable on each.", "Clair ou sombre, dans la teinte du thème de couleur ; neutre : sans couleur, seulement le verre. Auto : tous les widgets deviennent clairs ou sombres ensemble selon l'image derrière eux, pour que le texte reste lisible sur chacun."},
+	{"Close app", "Fermer l’application"},
+	{"Close this app?", "Fermer cette application ?"},
+	{"Closing app…", "Fermeture de l’application…"},
+	{"App closed", "Application fermée"},
+	{"App is already closed", "L’application est déjà fermée"},
+	{"App reopened", "L’application s’est rouverte"},
+	{"This app cannot be closed here", "Cette application ne peut pas être fermée ici"},
+	{"Could not confirm that the app closed", "Impossible de confirmer la fermeture de l’application"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_IT[] = {
@@ -2525,6 +2549,14 @@ static const Entry LOCALE_IT[] = {
 	{"After this long without a key, only the wallpaper stays on the screen. Any key brings everything back.", "Dopo questo tempo senza premere tasti, sullo schermo resta solo lo sfondo. Qualsiasi tasto riporta tutto."},
 	{"Neutral", "Neutro"},
 	{"Light or dark, in the hue of the colour theme; neutral: no colour, only the glass. Auto: all the cards turn light or dark together, depending on the picture behind them, so the text stays readable on each.", "Chiaro o scuro, nella tonalità del tema colore; neutro: senza colore, solo il vetro. Auto: tutti i widget diventano chiari o scuri insieme in base all'immagine dietro, così il testo resta leggibile su ciascuno."},
+	{"Close app", "Chiudi app"},
+	{"Close this app?", "Chiudere questa app?"},
+	{"Closing app…", "Chiusura dell’app…"},
+	{"App closed", "App chiusa"},
+	{"App is already closed", "L’app è già chiusa"},
+	{"App reopened", "L’app si è riaperta"},
+	{"This app cannot be closed here", "Non è possibile chiudere questa app qui"},
+	{"Could not confirm that the app closed", "Impossibile confermare la chiusura dell’app"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_JA[] = {
@@ -3157,6 +3189,14 @@ static const Entry LOCALE_JA[] = {
 	{"After this long without a key, only the wallpaper stays on the screen. Any key brings everything back.", "この時間キーを押さないと、画面には壁紙だけが残ります。いずれかのキーで元に戻ります。"},
 	{"Neutral", "ニュートラル"},
 	{"Light or dark, in the hue of the colour theme; neutral: no colour, only the glass. Auto: all the cards turn light or dark together, depending on the picture behind them, so the text stays readable on each.", "カラーテーマの色合いで明るくまたは暗く。ニュートラルは色なしでガラスのみ。自動では、背後の画像に合わせてすべてのウィジェットが一緒に明るくまたは暗くなり、どれでも文字が読みやすくなります。"},
+	{"Close app", "アプリを終了"},
+	{"Close this app?", "このアプリを終了しますか？"},
+	{"Closing app…", "アプリを終了しています…"},
+	{"App closed", "アプリを終了しました"},
+	{"App is already closed", "アプリはすでに終了しています"},
+	{"App reopened", "アプリが再起動しました"},
+	{"This app cannot be closed here", "このアプリはここでは終了できません"},
+	{"Could not confirm that the app closed", "アプリの終了を確認できませんでした"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_KO[] = {
@@ -3789,6 +3829,14 @@ static const Entry LOCALE_KO[] = {
 	{"After this long without a key, only the wallpaper stays on the screen. Any key brings everything back.", "이 시간 동안 키를 누르지 않으면 화면에 배경 화면만 남습니다. 아무 키나 누르면 모두 돌아옵니다."},
 	{"Neutral", "중립"},
 	{"Light or dark, in the hue of the colour theme; neutral: no colour, only the glass. Auto: all the cards turn light or dark together, depending on the picture behind them, so the text stays readable on each.", "색상 테마의 색조로 밝게 또는 어둡게. 중립: 색 없이 유리만. 자동: 뒤의 사진에 따라 모든 위젯이 함께 밝거나 어두워져 어느 위젯에서나 글자가 잘 읽힙니다."},
+	{"Close app", "앱 종료"},
+	{"Close this app?", "이 앱을 종료할까요?"},
+	{"Closing app…", "앱 종료 중…"},
+	{"App closed", "앱이 종료되었습니다"},
+	{"App is already closed", "앱이 이미 종료되었습니다"},
+	{"App reopened", "앱이 다시 열렸습니다"},
+	{"This app cannot be closed here", "여기서는 이 앱을 종료할 수 없습니다"},
+	{"Could not confirm that the app closed", "앱 종료를 확인할 수 없습니다"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_PL[] = {
@@ -4421,6 +4469,14 @@ static const Entry LOCALE_PL[] = {
 	{"After this long without a key, only the wallpaper stays on the screen. Any key brings everything back.", "Po tym czasie bez naciśnięcia klawisza na ekranie zostaje tylko tapeta. Dowolny klawisz przywraca wszystko."},
 	{"Neutral", "Neutralne"},
 	{"Light or dark, in the hue of the colour theme; neutral: no colour, only the glass. Auto: all the cards turn light or dark together, depending on the picture behind them, so the text stays readable on each.", "Jasne lub ciemne, w odcieniu motywu kolorów; neutralne: bez koloru, samo szkło. Auto: wszystkie widżety razem stają się jasne lub ciemne zależnie od obrazu za nimi, aby tekst był czytelny na każdym."},
+	{"Close app", "Zamknij aplikację"},
+	{"Close this app?", "Zamknąć tę aplikację?"},
+	{"Closing app…", "Zamykanie aplikacji…"},
+	{"App closed", "Aplikacja zamknięta"},
+	{"App is already closed", "Aplikacja jest już zamknięta"},
+	{"App reopened", "Aplikacja otworzyła się ponownie"},
+	{"This app cannot be closed here", "Tej aplikacji nie można tu zamknąć"},
+	{"Could not confirm that the app closed", "Nie udało się potwierdzić zamknięcia aplikacji"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_PT[] = {
@@ -5053,6 +5109,14 @@ static const Entry LOCALE_PT[] = {
 	{"After this long without a key, only the wallpaper stays on the screen. Any key brings everything back.", "Após esse tempo sem nenhuma tecla, só o papel de parede fica na tela. Qualquer tecla traz tudo de volta."},
 	{"Neutral", "Neutro"},
 	{"Light or dark, in the hue of the colour theme; neutral: no colour, only the glass. Auto: all the cards turn light or dark together, depending on the picture behind them, so the text stays readable on each.", "Claro ou escuro, no tom do tema de cores; neutro: sem cor, só o vidro. Auto: todos os widgets ficam claros ou escuros juntos conforme a imagem por trás, para que o texto se leia bem em cada um."},
+	{"Close app", "Fechar aplicação"},
+	{"Close this app?", "Fechar esta aplicação?"},
+	{"Closing app…", "A fechar a aplicação…"},
+	{"App closed", "Aplicação fechada"},
+	{"App is already closed", "A aplicação já está fechada"},
+	{"App reopened", "A aplicação voltou a abrir"},
+	{"This app cannot be closed here", "Não é possível fechar esta aplicação aqui"},
+	{"Could not confirm that the app closed", "Não foi possível confirmar que a aplicação fechou"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_TR[] = {
@@ -5685,6 +5749,14 @@ static const Entry LOCALE_TR[] = {
 	{"After this long without a key, only the wallpaper stays on the screen. Any key brings everything back.", "Bu süre boyunca tuşa basılmazsa ekranda yalnızca duvar kağıdı kalır. Herhangi bir tuş her şeyi geri getirir."},
 	{"Neutral", "Nötr"},
 	{"Light or dark, in the hue of the colour theme; neutral: no colour, only the glass. Auto: all the cards turn light or dark together, depending on the picture behind them, so the text stays readable on each.", "Renk temasının tonunda açık ya da koyu; nötr: renksiz, yalnızca cam. Otomatik: arkadaki resme göre tüm widget'lar birlikte açık ya da koyu olur, böylece yazı her birinde okunur kalır."},
+	{"Close app", "Uygulamayı kapat"},
+	{"Close this app?", "Bu uygulama kapatılsın mı?"},
+	{"Closing app…", "Uygulama kapatılıyor…"},
+	{"App closed", "Uygulama kapatıldı"},
+	{"App is already closed", "Uygulama zaten kapalı"},
+	{"App reopened", "Uygulama yeniden açıldı"},
+	{"This app cannot be closed here", "Bu uygulama buradan kapatılamaz"},
+	{"Could not confirm that the app closed", "Uygulamanın kapatıldığı doğrulanamadı"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_UK[] = {
@@ -6317,6 +6389,14 @@ static const Entry LOCALE_UK[] = {
 	{"After this long without a key, only the wallpaper stays on the screen. Any key brings everything back.", "Після цього часу без натискань на екрані лишаються самі шпалери. Будь-яка кнопка повертає все."},
 	{"Neutral", "Нейтральна"},
 	{"Light or dark, in the hue of the colour theme; neutral: no colour, only the glass. Auto: all the cards turn light or dark together, depending on the picture behind them, so the text stays readable on each.", "Світла або темна, у відтінку колірної теми; нейтральна: без кольору, лише скло. Авто: усі віджети разом стають світлими або темними залежно від картинки за ними, щоб текст добре читався на кожному."},
+	{"Close app", "Закрити застосунок"},
+	{"Close this app?", "Закрити цей застосунок?"},
+	{"Closing app…", "Закриваємо застосунок…"},
+	{"App closed", "Застосунок закрито"},
+	{"App is already closed", "Застосунок уже закрито"},
+	{"App reopened", "Застосунок відкрився знову"},
+	{"This app cannot be closed here", "Цей застосунок тут не можна закрити"},
+	{"Could not confirm that the app closed", "Не вдалося підтвердити закриття застосунку"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_ZH[] = {
@@ -6949,6 +7029,14 @@ static const Entry LOCALE_ZH[] = {
 	{"After this long without a key, only the wallpaper stays on the screen. Any key brings everything back.", "在这段时间内不按任何键，屏幕上只留下壁纸。按任意键即可恢复。"},
 	{"Neutral", "中性"},
 	{"Light or dark, in the hue of the colour theme; neutral: no colour, only the glass. Auto: all the cards turn light or dark together, depending on the picture behind them, so the text stays readable on each.", "浅色或深色，带有配色主题的色调；中性：无颜色，只有玻璃。自动：所有小组件会根据后面的图片一起变浅或变深，让每个上的文字都清晰易读。"},
+	{"Close app", "关闭应用"},
+	{"Close this app?", "要关闭此应用吗？"},
+	{"Closing app…", "正在关闭应用…"},
+	{"App closed", "应用已关闭"},
+	{"App is already closed", "应用已经关闭"},
+	{"App reopened", "应用已重新打开"},
+	{"This app cannot be closed here", "无法在此处关闭此应用"},
+	{"Could not confirm that the app closed", "无法确认应用是否已关闭"},
 	{nullptr, nullptr}
 };
 static const Locale LOCALES[] = {

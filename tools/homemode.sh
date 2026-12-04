@@ -56,13 +56,14 @@ helper_on () {
 
 # The Home app way's start-up rules (tools/defaulthome.sh) are read by the TV only at a full start: does it need one so that
 # what it has in memory is what is on disk? The boot link writes $RULES_MARK at a full start while the rules are ours (about 45 s
-# in); before it has run, rules on disk from before the start were read. Standby keeps both (/proc/uptime leaves out the time
-# asleep, so it is small only just after a full start).
+# in). A legacy or manually configured setup may have no boot link. In that case, use the kernel's full-boot time
+# to recognize rules that were already on disk. Standby does not change that time.
 rules_ours () { [ -f "$RULES" ] && grep -q "\"$APP_ID\"" "$RULES"; }
 rules_loaded () {
 	[ -f "$RULES_MARK" ] && return 0
-	up=$(cut -d. -f1 /proc/uptime 2>/dev/null)
-	[ -n "$up" ] && [ "$up" -lt 300 ] && rules_ours && [ $(( $(date +%s) - $(date -r "$RULES" +%s) )) -gt "$up" ]
+	boot=$(awk '$1 == "btime" { print $2; exit }' /proc/stat)
+	written=$(stat -c %Y "$RULES" 2>/dev/null) || return 1
+	[ -n "$boot" ] && [ "$written" -lt "$boot" ]
 }
 restart_needed () {
 	if rules_ours; then ! rules_loaded; else [ -f "$RULES_MARK" ]; fi

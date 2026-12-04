@@ -21,15 +21,15 @@
 class Home {
 public:
 	std::function<void(const TileModel &)> on_activate;
-	/** OK held on a tile of the row (its Move / Hide / Uninstall menu). */
+	/** OK held on a tile of the row (its move and app actions). */
 	std::function<void(const TileModel &)> on_long_press;
 	/** Down from the (last) row of apps: the quick settings. */
 	std::function<void()> on_quick;
 	// Moving a tile (after a long press the app calls lift): ← → move it along the row, OK keeps the place, Back puts it back;
-	// ↑ goes to the buttons over it (hide, and uninstall for an app that can be removed)
+	// ↑ goes to the available actions over it (close, hide, or uninstall).
 	std::function<void(const std::vector<std::string> &keys)> on_reorder;     // every tile's key, in the new order
-	std::function<void(const std::string &key)> on_hide, on_uninstall;
-	void lift (bool can_uninstall, double now);
+	std::function<void(const std::string &key)> on_hide, on_uninstall, on_force_close;
+	void lift (bool can_uninstall, bool can_close, double now);
 	void end_lift (double now);
 	bool lifting () const { return lifting_; }
 
@@ -158,8 +158,8 @@ private:
 	float lane_px () const { return (float)std::round(lane_drop_.at(now_ms())); }
 	void draw_lane (double now);
 	std::string lane_alert_, lane_notice_, lane_note_;     // what the line says (kept while it fades out)
-	bool lifting_ = false, lift_trash_ = false;
-	int lift_btn_ = -1;          // -1: on the tile; 0, 1: the buttons over it
+	bool lifting_ = false, lift_trash_ = false, lift_close_ = false;
+	int lift_btn_ = -1;          // -1: on the tile; other values: the buttons over it
 	std::vector<TileModel> lift_original_;
 	int lift_original_index_ = 0;
 	Tween lift_;
@@ -167,6 +167,8 @@ private:
 	bool lift_key (int scancode, double now);
 	void lift_ok (double now);
 	std::vector<std::string> lift_buttons () const;
+	std::vector<Rect> lift_button_bounds_;
+	int lift_button_at (float x, float y) const;
 	void draw_lift (float x, float top_y, double now);
 	bool ok_armed_ = false, ok_fired_ = false;
 	double ok_down_at_ = 0;

@@ -13,6 +13,7 @@
 #include "data/inputs.h"
 #include "data/quick.h"
 #include "data/uninstall.h"
+#include "data/running_apps.h"
 #include "data/storage.h"
 #include "data/collection.h"
 #include "data/collection_store.h"
@@ -118,6 +119,7 @@ struct App {
 	double last_input = 0;           // the last key, pointer move or click (the screen saver counts from it)
 	std::set<int> swallowed;         // keys that woke the screen saver: their repeats and release do nothing else
 	std::string version;
+	bool closing_app = false;
 	bool manual_refresh = false;     // the "Refresh list" button: say what was found
 	bool dirty = true, running = true, front = true;
 	bool wipe_on_exit = false;   // Settings → Reset the launcher without root: its data goes as it closes
@@ -1182,12 +1184,16 @@ void setup_gallery_and_menu () {
 			notify(NoticeKind::download, fmt(tr("The wallpaper downloads in the background: {0}", "Обои скачиваются в фоне: {0}"),
 				count(coming, "picture", "pictures", "картинка", "картинки", "картинок")));
 	};
-	// OK held on a tile: it is lifted to be moved, with buttons over it to hide it and (an app that can be removed) uninstall it
+	// Holding OK lifts a tile and shows the actions available for it.
 	app.home.on_long_press = [] (const TileModel &t) {
 		if (t.key == "lg-home" || t.key == "settings" || t.key == "system-settings" || t.key == "update") return;        // they stay in place
 		bool removable = false;
-		for (auto &a : app.apps) if (a.id == t.key) removable = uninstall_verdict(a.id, a.iconPath, a.removable).ok;
-		app.home.lift(removable, now_ms());
+		bool can_close = false;
+		for (auto &a : app.apps) if (a.id == t.key) {
+			removable = uninstall_verdict(a.id, a.iconPath, a.removable).ok;
+			can_close = app.root != Root::no && can_target_running_app(a.id, APP_ID);
+		}
+		app.home.lift(removable, can_close, now_ms());
 		app.dirty = true;
 	};
 	app.home.on_reorder = [] (const std::vector<std::string> &all) {
@@ -1221,6 +1227,30 @@ void setup_gallery_and_menu () {
 		for (auto &a : app.apps) if (a.id == key) title = a.title;
 		app.menu_key = key;
 		app.menu.open_confirm(title, now_ms());
+		app.dirty = true;
+	};
+	app.home.on_force_close = [] (const std::string &id) {
+		auto entry = std::find_if(app.apps.begin(), app.apps.end(), [&id] (const AppEntry &a) { return a.id == id; });
+		if (entry == app.apps.end()) return;
+		std::string title = entry->title;
+		app.menu.open_question(title, tr("Close this app?", "Закрыть это приложение?"), tr("Close app", "Закрыть приложение"), [id, title] {
+			// The dialog may be dismissed by Home or by losing the foreground. Keep the action single-flight.
+			if (app.closing_app) return;
+			app.closing_app = true;
+			notify(NoticeKind::info, title, tr("Closing app…", "Приложение закрывается…"));
+			run_background([id, title] {
+				auto result = close_running_app(id, APP_ID);
+				post_main([title, result] {
+					app.closing_app = false;
+					using Result = CloseAppResult;
+					if (result == Result::closed) notify(NoticeKind::done, title, tr("App closed", "Приложение закрыто"));
+					else if (result == Result::not_running) notify(NoticeKind::info, title, tr("App is already closed", "Приложение уже закрыто"));
+					else if (result == Result::reopened) notify(NoticeKind::info, title, tr("App reopened", "Приложение запустилось снова"));
+					else if (result == Result::protected_app) notify(NoticeKind::error, title, tr("This app cannot be closed here", "Это приложение здесь закрыть нельзя"));
+					else notify(NoticeKind::error, title, tr("Could not confirm that the app closed", "Не удалось подтвердить закрытие приложения"));
+				});
+			});
+		}, now_ms(), true);
 		app.dirty = true;
 	};
 	app.menu.on_close = [] { app.menu.close(); app.dirty = true; };
@@ -1879,8 +1909,16 @@ int main (int argc, char **argv) {
 		logf("guard sync: %s", ok ? g.c_str() : "the Homebrew Channel did not answer");
 		post_main([helper] { app.helper_on = helper; if (helper) mark_alive(); if ((helper || AS_HOME) && app.front) app.name_at = now_ms(); });
 		// does the TV need a restart for its start-up rules (the red notice on the home screen)
-		auto info = read_home_mode(APP_ID);
-		post_main([info] { if (info) { app.home_mode = info; show_restart(); } });
+		bool root = false;
+		std::string why;
+		auto info = read_home_mode(APP_ID, &root, &why);
+		post_main([info, root, why] {
+			if (app.root == Root::unknown) {
+				app.root = root ? Root::yes : Root::no;
+				app.root_detail = why;
+			}
+			if (info) { app.home_mode = info; show_restart(); }
+		});
 	});
 	// When the last app closes, the TV opens its "last input" through LG Home's own handler (last_input_handler), which opens
 	// LG Home whatever the Home app is (seen on webOS 10.3.2 after closing YouTube). While the official way is on, LG Home

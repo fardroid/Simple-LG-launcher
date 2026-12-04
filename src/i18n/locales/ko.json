@@ -627,5 +627,13 @@
 	"How much the glass blurs the picture behind it: 100% is the most; off leaves it clear, so that liquid glass only bends it.": "유리가 뒤의 사진을 얼마나 흐리게 할지 정합니다. 100%가 가장 강하고, 끄면 투명해져 리퀴드 글래스는 사진을 굴절만 시킵니다.",
 	"After this long without a key, only the wallpaper stays on the screen. Any key brings everything back.": "이 시간 동안 키를 누르지 않으면 화면에 배경 화면만 남습니다. 아무 키나 누르면 모두 돌아옵니다.",
 	"Neutral": "중립",
-	"Light or dark, in the hue of the colour theme; neutral: no colour, only the glass. Auto: all the cards turn light or dark together, depending on the picture behind them, so the text stays readable on each.": "색상 테마의 색조로 밝게 또는 어둡게. 중립: 색 없이 유리만. 자동: 뒤의 사진에 따라 모든 위젯이 함께 밝거나 어두워져 어느 위젯에서나 글자가 잘 읽힙니다."
+	"Light or dark, in the hue of the colour theme; neutral: no colour, only the glass. Auto: all the cards turn light or dark together, depending on the picture behind them, so the text stays readable on each.": "색상 테마의 색조로 밝게 또는 어둡게. 중립: 색 없이 유리만. 자동: 뒤의 사진에 따라 모든 위젯이 함께 밝거나 어두워져 어느 위젯에서나 글자가 잘 읽힙니다.",
+	"Close app": "앱 종료",
+	"Close this app?": "이 앱을 종료할까요?",
+	"Closing app…": "앱 종료 중…",
+	"App closed": "앱이 종료되었습니다",
+	"App is already closed": "앱이 이미 종료되었습니다",
+	"App reopened": "앱이 다시 열렸습니다",
+	"This app cannot be closed here": "여기서는 이 앱을 종료할 수 없습니다",
+	"Could not confirm that the app closed": "앱 종료를 확인할 수 없습니다"
 }
