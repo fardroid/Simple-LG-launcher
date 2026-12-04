@@ -635,5 +635,13 @@
 	"App is already closed": "应用已经关闭",
 	"App reopened": "应用已重新打开",
 	"This app cannot be closed here": "无法在此处关闭此应用",
-	"Could not confirm that the app closed": "无法确认应用是否已关闭"
+	"Could not confirm that the app closed": "无法确认应用是否已关闭",
+	"Running Apps": "运行中的应用",
+	"Close all apps": "关闭所有应用",
+	"Protected": "受保护",
+	"Closing apps…": "正在关闭应用…",
+	"Reading running apps…": "正在读取运行中的应用…",
+	"No running apps": "没有运行中的应用",
+	"Close all non-protected apps?": "要关闭所有未受保护的应用吗？",
+	"Closed: {0} · Already closed: {1} · Reopened: {2} · Failed: {3}": "已关闭：{0} · 原已关闭：{1} · 已重新打开：{2} · 失败：{3}"
 }

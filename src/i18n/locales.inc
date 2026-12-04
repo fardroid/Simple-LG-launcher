@@ -637,6 +637,14 @@ static const Entry LOCALE_DE[] = {
 	{"App reopened", "App wurde erneut geöffnet"},
 	{"This app cannot be closed here", "Diese App kann hier nicht geschlossen werden"},
 	{"Could not confirm that the app closed", "Schließen der App konnte nicht bestätigt werden"},
+	{"Running Apps", "Laufende Apps"},
+	{"Close all apps", "Alle Apps schließen"},
+	{"Protected", "Geschützt"},
+	{"Closing apps…", "Apps werden geschlossen…"},
+	{"Reading running apps…", "Laufende Apps werden gelesen…"},
+	{"No running apps", "Keine laufenden Apps"},
+	{"Close all non-protected apps?", "Alle ungeschützten Apps schließen?"},
+	{"Closed: {0} · Already closed: {1} · Reopened: {2} · Failed: {3}", "Geschlossen: {0} · Bereits geschlossen: {1} · Erneut geöffnet: {2} · Fehlgeschlagen: {3}"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_ES[] = {
@@ -1277,6 +1285,14 @@ static const Entry LOCALE_ES[] = {
 	{"App reopened", "La aplicación se volvió a abrir"},
 	{"This app cannot be closed here", "Esta aplicación no se puede cerrar aquí"},
 	{"Could not confirm that the app closed", "No se pudo confirmar que la aplicación se cerró"},
+	{"Running Apps", "Aplicaciones en ejecución"},
+	{"Close all apps", "Cerrar todas las aplicaciones"},
+	{"Protected", "Protegida"},
+	{"Closing apps…", "Cerrando aplicaciones…"},
+	{"Reading running apps…", "Leyendo las aplicaciones en ejecución…"},
+	{"No running apps", "No hay aplicaciones en ejecución"},
+	{"Close all non-protected apps?", "¿Cerrar todas las aplicaciones no protegidas?"},
+	{"Closed: {0} · Already closed: {1} · Reopened: {2} · Failed: {3}", "Cerradas: {0} · Ya cerradas: {1} · Reabiertas: {2} · Errores: {3}"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_FR[] = {
@@ -1917,6 +1933,14 @@ static const Entry LOCALE_FR[] = {
 	{"App reopened", "L’application s’est rouverte"},
 	{"This app cannot be closed here", "Cette application ne peut pas être fermée ici"},
 	{"Could not confirm that the app closed", "Impossible de confirmer la fermeture de l’application"},
+	{"Running Apps", "Applications en cours"},
+	{"Close all apps", "Fermer toutes les applications"},
+	{"Protected", "Protégée"},
+	{"Closing apps…", "Fermeture des applications…"},
+	{"Reading running apps…", "Lecture des applications en cours…"},
+	{"No running apps", "Aucune application en cours"},
+	{"Close all non-protected apps?", "Fermer toutes les applications non protégées ?"},
+	{"Closed: {0} · Already closed: {1} · Reopened: {2} · Failed: {3}", "Fermées : {0} · Déjà fermées : {1} · Rouvertes : {2} · Échecs : {3}"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_IT[] = {
@@ -2557,6 +2581,14 @@ static const Entry LOCALE_IT[] = {
 	{"App reopened", "L’app si è riaperta"},
 	{"This app cannot be closed here", "Non è possibile chiudere questa app qui"},
 	{"Could not confirm that the app closed", "Impossibile confermare la chiusura dell’app"},
+	{"Running Apps", "App in esecuzione"},
+	{"Close all apps", "Chiudi tutte le app"},
+	{"Protected", "Protetta"},
+	{"Closing apps…", "Chiusura delle app…"},
+	{"Reading running apps…", "Lettura delle app in esecuzione…"},
+	{"No running apps", "Nessuna app in esecuzione"},
+	{"Close all non-protected apps?", "Chiudere tutte le app non protette?"},
+	{"Closed: {0} · Already closed: {1} · Reopened: {2} · Failed: {3}", "Chiuse: {0} · Già chiuse: {1} · Riaperte: {2} · Errori: {3}"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_JA[] = {
@@ -3197,6 +3229,14 @@ static const Entry LOCALE_JA[] = {
 	{"App reopened", "アプリが再起動しました"},
 	{"This app cannot be closed here", "このアプリはここでは終了できません"},
 	{"Could not confirm that the app closed", "アプリの終了を確認できませんでした"},
+	{"Running Apps", "実行中のアプリ"},
+	{"Close all apps", "すべてのアプリを終了"},
+	{"Protected", "保護対象"},
+	{"Closing apps…", "アプリを終了しています…"},
+	{"Reading running apps…", "実行中のアプリを確認しています…"},
+	{"No running apps", "実行中のアプリはありません"},
+	{"Close all non-protected apps?", "保護対象外のアプリをすべて終了しますか？"},
+	{"Closed: {0} · Already closed: {1} · Reopened: {2} · Failed: {3}", "終了: {0} · 終了済み: {1} · 再起動: {2} · 失敗: {3}"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_KO[] = {
@@ -3837,6 +3877,14 @@ static const Entry LOCALE_KO[] = {
 	{"App reopened", "앱이 다시 열렸습니다"},
 	{"This app cannot be closed here", "여기서는 이 앱을 종료할 수 없습니다"},
 	{"Could not confirm that the app closed", "앱 종료를 확인할 수 없습니다"},
+	{"Running Apps", "실행 중인 앱"},
+	{"Close all apps", "모든 앱 종료"},
+	{"Protected", "보호됨"},
+	{"Closing apps…", "앱을 종료하는 중…"},
+	{"Reading running apps…", "실행 중인 앱을 확인하는 중…"},
+	{"No running apps", "실행 중인 앱이 없습니다"},
+	{"Close all non-protected apps?", "보호되지 않은 앱을 모두 종료할까요?"},
+	{"Closed: {0} · Already closed: {1} · Reopened: {2} · Failed: {3}", "종료됨: {0} · 이미 종료됨: {1} · 다시 열림: {2} · 실패: {3}"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_PL[] = {
@@ -4477,6 +4525,14 @@ static const Entry LOCALE_PL[] = {
 	{"App reopened", "Aplikacja otworzyła się ponownie"},
 	{"This app cannot be closed here", "Tej aplikacji nie można tu zamknąć"},
 	{"Could not confirm that the app closed", "Nie udało się potwierdzić zamknięcia aplikacji"},
+	{"Running Apps", "Uruchomione aplikacje"},
+	{"Close all apps", "Zamknij wszystkie aplikacje"},
+	{"Protected", "Chroniona"},
+	{"Closing apps…", "Zamykanie aplikacji…"},
+	{"Reading running apps…", "Odczytywanie listy uruchomionych aplikacji…"},
+	{"No running apps", "Brak uruchomionych aplikacji"},
+	{"Close all non-protected apps?", "Zamknąć wszystkie niechronione aplikacje?"},
+	{"Closed: {0} · Already closed: {1} · Reopened: {2} · Failed: {3}", "Zamknięte: {0} · Już zamknięte: {1} · Otwarte ponownie: {2} · Błędy: {3}"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_PT[] = {
@@ -5117,6 +5173,14 @@ static const Entry LOCALE_PT[] = {
 	{"App reopened", "A aplicação voltou a abrir"},
 	{"This app cannot be closed here", "Não é possível fechar esta aplicação aqui"},
 	{"Could not confirm that the app closed", "Não foi possível confirmar que a aplicação fechou"},
+	{"Running Apps", "Aplicações em execução"},
+	{"Close all apps", "Fechar todas as aplicações"},
+	{"Protected", "Protegida"},
+	{"Closing apps…", "A fechar aplicações…"},
+	{"Reading running apps…", "A ler as aplicações em execução…"},
+	{"No running apps", "Não há aplicações em execução"},
+	{"Close all non-protected apps?", "Fechar todas as aplicações não protegidas?"},
+	{"Closed: {0} · Already closed: {1} · Reopened: {2} · Failed: {3}", "Fechadas: {0} · Já fechadas: {1} · Reabertas: {2} · Falhas: {3}"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_TR[] = {
@@ -5757,6 +5821,14 @@ static const Entry LOCALE_TR[] = {
 	{"App reopened", "Uygulama yeniden açıldı"},
 	{"This app cannot be closed here", "Bu uygulama buradan kapatılamaz"},
 	{"Could not confirm that the app closed", "Uygulamanın kapatıldığı doğrulanamadı"},
+	{"Running Apps", "Çalışan uygulamalar"},
+	{"Close all apps", "Tüm uygulamaları kapat"},
+	{"Protected", "Korumalı"},
+	{"Closing apps…", "Uygulamalar kapatılıyor…"},
+	{"Reading running apps…", "Çalışan uygulamalar okunuyor…"},
+	{"No running apps", "Çalışan uygulama yok"},
+	{"Close all non-protected apps?", "Korumasız uygulamaların tümü kapatılsın mı?"},
+	{"Closed: {0} · Already closed: {1} · Reopened: {2} · Failed: {3}", "Kapatılan: {0} · Zaten kapalı: {1} · Yeniden açılan: {2} · Başarısız: {3}"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_UK[] = {
@@ -6397,6 +6469,14 @@ static const Entry LOCALE_UK[] = {
 	{"App reopened", "Застосунок відкрився знову"},
 	{"This app cannot be closed here", "Цей застосунок тут не можна закрити"},
 	{"Could not confirm that the app closed", "Не вдалося підтвердити закриття застосунку"},
+	{"Running Apps", "Запущені застосунки"},
+	{"Close all apps", "Закрити всі застосунки"},
+	{"Protected", "Захищено"},
+	{"Closing apps…", "Застосунки закриваються…"},
+	{"Reading running apps…", "Зчитуємо список запущених застосунків…"},
+	{"No running apps", "Немає запущених застосунків"},
+	{"Close all non-protected apps?", "Закрити всі незахищені застосунки?"},
+	{"Closed: {0} · Already closed: {1} · Reopened: {2} · Failed: {3}", "Закрито: {0} · Уже закрито: {1} · Відкрились знову: {2} · Помилки: {3}"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_ZH[] = {
@@ -7037,6 +7117,14 @@ static const Entry LOCALE_ZH[] = {
 	{"App reopened", "应用已重新打开"},
 	{"This app cannot be closed here", "无法在此处关闭此应用"},
 	{"Could not confirm that the app closed", "无法确认应用是否已关闭"},
+	{"Running Apps", "运行中的应用"},
+	{"Close all apps", "关闭所有应用"},
+	{"Protected", "受保护"},
+	{"Closing apps…", "正在关闭应用…"},
+	{"Reading running apps…", "正在读取运行中的应用…"},
+	{"No running apps", "没有运行中的应用"},
+	{"Close all non-protected apps?", "要关闭所有未受保护的应用吗？"},
+	{"Closed: {0} · Already closed: {1} · Reopened: {2} · Failed: {3}", "已关闭：{0} · 原已关闭：{1} · 已重新打开：{2} · 失败：{3}"},
 	{nullptr, nullptr}
 };
 static const Locale LOCALES[] = {

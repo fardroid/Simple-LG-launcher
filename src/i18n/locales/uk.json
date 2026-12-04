@@ -635,5 +635,13 @@
 	"App is already closed": "Застосунок уже закрито",
 	"App reopened": "Застосунок відкрився знову",
 	"This app cannot be closed here": "Цей застосунок тут не можна закрити",
-	"Could not confirm that the app closed": "Не вдалося підтвердити закриття застосунку"
+	"Could not confirm that the app closed": "Не вдалося підтвердити закриття застосунку",
+	"Running Apps": "Запущені застосунки",
+	"Close all apps": "Закрити всі застосунки",
+	"Protected": "Захищено",
+	"Closing apps…": "Застосунки закриваються…",
+	"Reading running apps…": "Зчитуємо список запущених застосунків…",
+	"No running apps": "Немає запущених застосунків",
+	"Close all non-protected apps?": "Закрити всі незахищені застосунки?",
+	"Closed: {0} · Already closed: {1} · Reopened: {2} · Failed: {3}": "Закрито: {0} · Уже закрито: {1} · Відкрились знову: {2} · Помилки: {3}"
 }

@@ -11,6 +11,8 @@
 
 class AppMenu {
 public:
+	struct Row { std::string key, label, detail; bool disabled = false; };
+	std::function<void(const std::string &)> on_select;
 	std::function<void(MoveAction)> on_move;
 	std::function<void()> on_hide, on_uninstall, on_close;
 
@@ -24,6 +26,9 @@ public:
 	/** "Please wait" with a title and a line of its own, no buttons (Restart the TV, a switch of the way of opening on Home);
 	 *  closed with close(). */
 	void open_working (const std::string &title, const std::string &text, double now);
+	void open_list (const std::string &title, const std::string &hint, std::vector<Row> rows, double now);
+	void set_list (const std::string &hint, std::vector<Row> rows, double now);
+	void wheel (int dy, double now);
 	bool open () const { return open_; }
 	void close () { open_ = false; }
 	bool key_down (int scancode, bool repeat, double now);
@@ -35,7 +40,6 @@ public:
 	void draw (const std::string &theme, double now);
 
 private:
-	struct Row { std::string key, label, detail; bool disabled = false; };
 	std::vector<Row> rows () const;
 	int first_enabled () const;
 	void run (const Row &row);
@@ -44,8 +48,12 @@ private:
 	std::string title_, hide_detail_, blocked_;
 	Moves moves_{};
 	bool app_ = false;
-	enum class Step { menu, confirm, working } step_ = Step::menu;
+	enum class Step { menu, confirm, working, list } step_ = Step::menu;
 	int index_ = 0;
+	int first_visible_ = 0;
+	std::vector<Row> list_rows_;
+	std::string list_hint_;
+	void reveal_selection ();
 	std::string q_title_, q_text_, q_yes_;
 	std::function<void()> q_fn_;     // set: the question of open_question
 	bool q_danger_ = false;
@@ -53,7 +61,8 @@ private:
 	bool confirm_only_ = false;   // opened as the question alone: Back closes it
 	bool ok_armed_ = false;      // OK acts on its release; the release of the hold that opened the menu is not a press
 	double focus_at_ = -1e9;
-	std::vector<std::pair<float, float>> row_spans_;     // where each row was drawn (top, bottom), for the pointer
+	struct RowSpan { float top, bottom; int index; };
+	std::vector<RowSpan> row_spans_;     // positions and indices from the last drawn frame
 	float rows_x_ = 0, rows_w_ = 0;
 	int row_at (float x, float y) const;
 };

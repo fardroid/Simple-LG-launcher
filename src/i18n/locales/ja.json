@@ -635,5 +635,13 @@
 	"App is already closed": "アプリはすでに終了しています",
 	"App reopened": "アプリが再起動しました",
 	"This app cannot be closed here": "このアプリはここでは終了できません",
-	"Could not confirm that the app closed": "アプリの終了を確認できませんでした"
+	"Could not confirm that the app closed": "アプリの終了を確認できませんでした",
+	"Running Apps": "実行中のアプリ",
+	"Close all apps": "すべてのアプリを終了",
+	"Protected": "保護対象",
+	"Closing apps…": "アプリを終了しています…",
+	"Reading running apps…": "実行中のアプリを確認しています…",
+	"No running apps": "実行中のアプリはありません",
+	"Close all non-protected apps?": "保護対象外のアプリをすべて終了しますか？",
+	"Closed: {0} · Already closed: {1} · Reopened: {2} · Failed: {3}": "終了: {0} · 終了済み: {1} · 再起動: {2} · 失敗: {3}"
 }

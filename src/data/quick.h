@@ -9,7 +9,7 @@
 #include <vector>
 
 struct QuickSetting {
-	std::string id;          // picture sound energy screenoff tvsettings
+	std::string id;          // picture sound energy runningapps screenoff tvsettings
 	std::string category;    // the TV's settings category ("picture", "sound"); empty: an action
 	std::string key;         // its key ("pictureMode")
 	std::vector<std::string> values;     // the values tried, in order, when the TV does not list its own

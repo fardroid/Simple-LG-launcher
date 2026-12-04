@@ -635,5 +635,13 @@
 	"App is already closed": "L’app è già chiusa",
 	"App reopened": "L’app si è riaperta",
 	"This app cannot be closed here": "Non è possibile chiudere questa app qui",
-	"Could not confirm that the app closed": "Impossibile confermare la chiusura dell’app"
+	"Could not confirm that the app closed": "Impossibile confermare la chiusura dell’app",
+	"Running Apps": "App in esecuzione",
+	"Close all apps": "Chiudi tutte le app",
+	"Protected": "Protetta",
+	"Closing apps…": "Chiusura delle app…",
+	"Reading running apps…": "Lettura delle app in esecuzione…",
+	"No running apps": "Nessuna app in esecuzione",
+	"Close all non-protected apps?": "Chiudere tutte le app non protette?",
+	"Closed: {0} · Already closed: {1} · Reopened: {2} · Failed: {3}": "Chiuse: {0} · Già chiuse: {1} · Riaperte: {2} · Errori: {3}"
 }

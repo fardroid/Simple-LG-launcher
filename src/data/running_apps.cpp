@@ -7,6 +7,7 @@
 #include <regex>
 #include <set>
 #include <thread>
+#include <utility>
 
 namespace {
 
@@ -31,13 +32,25 @@ json call (const std::string &method, const json &payload = json::object()) {
 	return reply;
 }
 
-// Missing optional: the running list could not be read. Null value: the app is absent.
-std::optional<json> running_app (const std::string &id) {
+std::optional<json> running_list () {
 	auto reply = call(SAM + "running");
 	if (!reply.is_object() || !reply["running"].is_array()) return std::nullopt;
-	for (const auto &app : reply["running"])
-		if (app.is_object() && app.contains("id") && app["id"] == id) return app;
+	return std::move(reply["running"]);
+}
+
+// Missing optional: the running list could not be read. Null value: the app is absent.
+std::optional<json> running_app (const std::string &id) {
+	auto list = running_list();
+	if (!list) return std::nullopt;
+	for (auto &app : *list)
+		if (app.is_object() && app.contains("id") && app["id"] == id) return std::move(app);
 	return json(nullptr);
+}
+
+bool closeable_type (const json &app) {
+	auto type = app.find("appType");
+	return type != app.end() && type->is_string() && TYPES.count(type->get<std::string>())
+		&& !("home" == app.value("defaultWindowType", json{}));
 }
 
 }  // namespace
@@ -52,9 +65,8 @@ CloseAppResult close_running_app (const std::string &id, const std::string &laun
 	auto app = running_app(id);
 	if (!app) return Result::failed;
 	if (app->is_null()) return Result::not_running;
+	if (!closeable_type(*app)) return Result::protected_app;
 	const auto type = (*app)["appType"];
-	if (!type.is_string() || !TYPES.count(type.get<std::string>()) || (*app)["defaultWindowType"] == "home")
-		return Result::protected_app;
 	const auto pid = (*app)["processid"];
 	const auto reply = type == "web" ? call(WAM + "killApp", {{"appId", id}})
 		: call(SAM + "closeByAppId", {{"id", id}, {"forceMode", true}});
@@ -70,4 +82,38 @@ CloseAppResult close_running_app (const std::string &id, const std::string &laun
 		std::this_thread::sleep_for(std::chrono::milliseconds(500));
 	} while (true);
 	return Result::failed;
+}
+
+std::optional<std::vector<RunningApp>> list_running_apps (const std::string &launcher_id) {
+	auto list = running_list();
+	if (!list) return std::nullopt;
+	std::vector<RunningApp> apps;
+	std::set<std::string> seen;
+	for (const auto &app : *list) {
+		if (!app.is_object()) continue;
+		auto value = app.find("id");
+		if (value == app.end() || !value->is_string()) continue;
+		auto id = value->get<std::string>();
+		if (!std::regex_match(id, APP_ID) || !seen.insert(id).second) continue;
+		apps.push_back({id, can_target_running_app(id, launcher_id) && closeable_type(app)});
+	}
+	return apps;
+}
+
+std::optional<CloseAppsResult> close_all_running_apps (const std::string &launcher_id) {
+	auto apps = list_running_apps(launcher_id);
+	if (!apps) return std::nullopt;
+	CloseAppsResult result;
+	for (const auto &app : *apps) {
+		if (!app.can_close) continue;
+		// Look each app up again before acting. It may have stopped or changed since the first snapshot.
+		switch (close_running_app(app.id, launcher_id)) {
+		case CloseAppResult::closed: ++result.closed; break;
+		case CloseAppResult::not_running: ++result.not_running; break;
+		case CloseAppResult::reopened: ++result.reopened; break;
+		case CloseAppResult::protected_app:
+		case CloseAppResult::failed: ++result.failed; break;
+		}
+	}
+	return result;
 }
