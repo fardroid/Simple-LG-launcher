@@ -1,8 +1,12 @@
 #include "ui/app_menu.h"
 
+#include "data/apps.h"
 #include "gfx/text.h"
 #include "i18n/i18n.h"
+#include "sys/fs.h"
+#include "ui/icons.h"
 #include "ui/anim.h"
+#include "ui/card.h"
 #include "ui/theme.h"
 #include "ui/tokens.h"
 
@@ -12,6 +16,8 @@
 #include <cmath>
 
 namespace {
+
+constexpr int LIST_ROWS = 8;
 
 const Color PILL = Color::hex("#F2F2F7"), ON_PILL = Color::hex("#111216"), ON_PILL_DETAIL = Color::hex("#3C3F47");
 // what deletes or uninstalls: the system red, deeper on the light pill
@@ -27,6 +33,11 @@ Color mix (Color a, Color b, float t) { return {a.r + (b.r - a.r) * t, a.g + (b.
 }  // namespace
 
 void AppMenu::open (const std::string &title, Moves moves, const std::string &hide_detail, bool app, const std::string &blocked, double now) {
+	// it comes in (fades in and rises a little); one already open only changes what it says
+	if (!open_) {
+		shown_.jump(0);
+		shown_.set(1, now, OPEN_MS, Ease::ease_out);
+	}
 	open_ = true;
 	title_ = title;
 	moves_ = moves;
@@ -40,6 +51,7 @@ void AppMenu::open (const std::string &title, Moves moves, const std::string &hi
 	w_text_.clear();
 	ok_armed_ = false;
 	index_ = first_enabled();
+	row_spans_.clear();
 	focus_at_ = now;
 }
 
@@ -65,7 +77,43 @@ void AppMenu::open_working (const std::string &title, const std::string &text, d
 	w_text_ = text;
 }
 
+void AppMenu::open_list (const std::string &title, const std::string &hint, std::vector<Row> list, double now) {
+	open(title, Moves{}, "", false, "", now);
+	step_ = Step::list;
+	list_rows_.clear();
+	first_visible_ = 0;
+	set_list(hint, std::move(list), now);
+}
+
+void AppMenu::set_list (const std::string &hint, std::vector<Row> list, double now) {
+	std::string selected = index_ < (int)list_rows_.size() ? list_rows_[index_].key : "";
+	int before = index_;
+	list_hint_ = hint;
+	list_rows_ = std::move(list);
+	auto at = std::find_if(list_rows_.begin(), list_rows_.end(), [&selected] (const Row &r) { return r.key == selected; });
+	if (at != list_rows_.end()) index_ = (int)(at - list_rows_.begin());
+	else index_ = std::clamp(index_, 0, std::max(0, (int)list_rows_.size() - 1));
+	reveal_selection();
+	row_spans_.clear();
+	ok_armed_ = false;
+	// the list read again: the focus moves only if its row went
+	if (index_ != before) focus_at_ = now;
+}
+
+void AppMenu::reveal_selection () {
+	if (step_ != Step::list) return;
+	int latest = std::max(0, (int)list_rows_.size() - LIST_ROWS);
+	if (index_ < first_visible_) first_visible_ = index_;
+	else if (index_ >= first_visible_ + LIST_ROWS) first_visible_ = index_ - LIST_ROWS + 1;
+	first_visible_ = std::min(first_visible_, latest);
+}
+
+void AppMenu::wheel (int dy, double now) {
+	if (step_ == Step::list && dy != 0) key_down(dy > 0 ? SDL_SCANCODE_UP : SDL_SCANCODE_DOWN, false, now);
+}
+
 std::vector<AppMenu::Row> AppMenu::rows () const {
+	if (step_ == Step::list) return list_rows_;
 	if (step_ == Step::working) return {};
 	if (step_ == Step::confirm && q_fn_) return {{"cancel", tr("Cancel", "Отмена"), ""}, {"yes", q_yes_, ""}};
 	if (step_ == Step::confirm)
@@ -91,6 +139,7 @@ int AppMenu::first_enabled () const {
 
 void AppMenu::run (const Row &row) {
 	if (row.disabled) return;
+	if (step_ == Step::list) { if (on_select) on_select(row.key); return; }
 	if (row.key == "start" && on_move) on_move(MoveAction::start);
 	else if (row.key == "left" && on_move) on_move(MoveAction::left);
 	else if (row.key == "right" && on_move) on_move(MoveAction::right);
@@ -104,15 +153,15 @@ void AppMenu::run (const Row &row) {
 
 bool AppMenu::key_down (int sc, bool repeat, double now) {
 	if (step_ == Step::working) return true;
-	int n = (int)rows().size(), before = index_;
+	int n = step_ == Step::list ? (int)list_rows_.size() : (int)rows().size(), before = index_;
 	if (sc == SDL_SCANCODE_UP) index_ = std::max(0, index_ - 1);
-	else if (sc == SDL_SCANCODE_DOWN) index_ = std::min(n - 1, index_ + 1);
+	else if (sc == SDL_SCANCODE_DOWN) index_ = std::min(std::max(0, n - 1), index_ + 1);
 	else if (sc == SDL_SCANCODE_RETURN || sc == SDL_SCANCODE_KP_ENTER) { if (!repeat) ok_armed_ = true; }
 	else if (sc == SDL_SCANCODE_WEBOS_BACK || sc == SDL_SCANCODE_ESCAPE) {
 		if (step_ == Step::confirm && !confirm_only_) { step_ = Step::menu; index_ = first_enabled(); }
 		else if (on_close) on_close();
 	}
-	if (index_ != before) focus_at_ = now;
+	if (index_ != before) { focus_at_ = now; reveal_selection(); }
 	return true;
 }
 
@@ -128,7 +177,7 @@ bool AppMenu::key_up (int sc, double now) {
 
 int AppMenu::row_at (float x, float y) const {
 	if (x < rows_x_ || x > rows_x_ + rows_w_) return -1;
-	for (size_t i = 0; i < row_spans_.size(); i++) if (y >= row_spans_[i].first && y < row_spans_[i].second) return (int)i;
+	for (const auto &span : row_spans_) if (y >= span.top && y < span.bottom) return span.index;
 	return -1;
 }
 
@@ -149,25 +198,38 @@ void AppMenu::click (float x, float y, double now) {
 	if (i < (int)r.size()) run(r[i]);
 }
 
-bool AppMenu::animating (double now) const { return now - focus_at_ < motion::FOCUS_MS; }
+bool AppMenu::animating (double now) const { return now - focus_at_ < motion::FOCUS_MS || shown_.moving(now); }
 
-void AppMenu::draw (const std::string &theme, double now) {
+void AppMenu::draw (const std::string &theme, double now, const UserConfig *cfg) {
 	if (!open_) return;
 	const Theme &t = theme_named(theme);
-	gfx::rect({0, 0, 1920, 1080}, 0, {0, 0, 0, 0.72f});
 	// global.css .dialog: 900 px wide, in the middle
 	auto r = rows();
 	bool own = step_ == Step::working && !w_text_.empty();
 	std::string title = own ? title_ : q_fn_ ? q_title_ : step_ == Step::confirm ? fmt(tr("Uninstall {0}?", "Удалить {0}?"), title_) : step_ == Step::working ? fmt(tr("Uninstalling {0}…", "Удаляется {0}…"), title_) : title_;
-	std::string text = own ? w_text_ : q_fn_ ? q_text_ : step_ == Step::confirm ? tr("The app will be removed from the TV.", "Приложение будет удалено с ТВ.")
+	std::string text = step_ == Step::list ? list_hint_ : own ? w_text_ : q_fn_ ? q_text_ : step_ == Step::confirm ? tr("The app will be removed from the TV.", "Приложение будет удалено с ТВ.")
 		: step_ == Step::working ? tr("Please wait, this can take a few seconds.", "Подождите, это может занять несколько секунд.") : "";
 	TextStyle tst{Face::ui, 40, 600, 0}, xst{Face::ui, 20, 400, 0}, lst{Face::ui, 26, 400, 0}, dst{Face::ui, 20, 400, 0};
 	float w = 900, inner = w - 88;
 	auto text_lines = text.empty() ? std::vector<std::string>() : text::wrap(text, xst, (int)inner, 4);
-	float h = 40 + 48 + 8 + (text_lines.empty() ? 0 : text_lines.size() * 28.f + 22) + r.size() * (84.f + 8) + 32;
-	Rect box{(1920 - w) / 2, std::round((1080 - h) / 2), w, std::round(h)};
-	gfx::shadow(box, 36, 30, 80, {0, 0, 0, 0.6f});
-	gfx::rect(box, 36, Color::hex("#1C1C20"));
+	int first = step_ == Step::list ? first_visible_ : 0;
+	int end = step_ == Step::list ? std::min(first + LIST_ROWS, (int)r.size()) : (int)r.size();
+	bool scrolling = end - first < (int)r.size();
+	int lines = 0;
+	for (int i = first; i < end; i++) if (r[i].separated) lines++;
+	float h = 40 + 48 + 8 + (text_lines.empty() ? 0 : text_lines.size() * 28.f + 22) + (end - first) * (84.f + 8) + lines * 24.f + 44;
+	float p = (float)shown_.at(now);
+	Rect box{(1920 - w) / 2, std::round((1080 - h) / 2 + (1 - p) * 24), w, std::round(h)};
+	// the screen dimmed first, then the cards' glass made of it as it is now under the dialog (as the banners'), so the glass is
+	// as dark as what is round it
+	gfx::rect({0, 0, 1920, 1080}, 0, {0, 0, 0, (cfg ? 0.5f : 0.72f) * p});
+	TexturePtr glass = cfg ? popup_glass(box, *cfg) : nullptr;
+	gfx::set_alpha(p);
+	if (glass) draw_popup_plate(box, CARD_RADIUS, glass, *cfg, t.bg);
+	else {
+		gfx::shadow(box, 36, 30, 80, {0, 0, 0, 0.6f});
+		gfx::rect(box, 36, Color::hex("#1C1C20"));
+	}
 	float x = box.x + 44, y = box.y + 40;
 	put(text::ellipsize(title, tst, (int)inner), tst, x, y, 48, t.textPrimary);
 	y += 48 + 8;
@@ -177,21 +239,55 @@ void AppMenu::draw (const std::string &theme, double now) {
 	row_spans_.clear();
 	rows_x_ = x;
 	rows_w_ = inner;
-	for (size_t i = 0; i < r.size(); i++) {
+	if (scrolling) {
+		float track = (end - first) * 92.f - 8;
+		float grip = track * (end - first) / r.size();
+		float top = y + 8 + track * first / r.size();
+		gfx::rect({x + inner + 12, y + 8, 6, track}, 3, Color{1, 1, 1, 0.12f});
+		gfx::rect({x + inner + 12, top, 6, grip}, 3, Color{1, 1, 1, 0.55f});
+	}
+	for (int i = first; i < end; i++) {
+		if (r[i].separated) {
+			y += 12;
+			gfx::rect({x + 4, y + 4, inner - 8, 1}, 0, Color{1, 1, 1, 0.1f});
+			y += 12;
+		}
 		y += 8;
 		Rect row{x, y, inner, 84};
-		row_spans_.push_back({y, y + 84});
-		bool focused = (int)i == index_;
+		row_spans_.push_back({y, y + 84, i});
+		bool focused = i == index_;
 		float pill = focused ? f : 0;
 		float opacity = r[i].disabled ? 0.5f : 1;
-		gfx::set_alpha(opacity);
-		gfx::rect(row, 22, mix(Color{1, 1, 1, 0.075f}, PILL, pill));
-		float th = 34 + (r[i].detail.empty() ? 0 : 4 + 26), ty = y + (84 - th) / 2;
+		gfx::set_alpha(p * opacity);
 		// the button that deletes (an uninstall, or a question asked as dangerous) in red
-		bool red = r[i].key == "yes" && (q_fn_ ? q_danger_ : step_ == Step::confirm);
-		put(text::ellipsize(r[i].label, lst, (int)inner - 56), lst, x + 28, ty, 34, red ? mix(RED, RED_ON_PILL, pill) : mix(t.textPrimary, ON_PILL, pill));
-		if (!r[i].detail.empty()) put(text::ellipsize(r[i].detail, dst, (int)inner - 56), dst, x + 28, ty + 38, 26, mix(t.textSecondary, ON_PILL_DETAIL, pill));
-		gfx::set_alpha(1);
+		bool red = r[i].danger || (r[i].key == "yes" && (q_fn_ ? q_danger_ : step_ == Step::confirm));
+		gfx::rect(row, 22, mix(r[i].danger ? Color{1, 0.41f, 0.38f, 0.1f} : Color{1, 1, 1, 0.075f}, PILL, pill));
+		Color ink = red ? mix(RED, RED_ON_PILL, pill) : mix(t.textPrimary, ON_PILL, pill);
+		float tx = x + 28;
+		if (!r[i].art.key.empty()) {
+			draw_tile_art(r[i].art, {x + 18, y + 16, 52, 52}, 12, 0, 52, 100, t, Color{1, 1, 1, 0.12f});
+			tx = x + 90;
+		} else if (!r[i].glyph.empty()) {
+			if (TexturePtr g = icons::get(join_path(package_dir(), "glyphs/" + r[i].glyph + ".png"), 36))
+				gfx::image(*g, {x + 26, y + 24, 36, 36}, 1, 0, ink);
+			tx = x + 90;
+		}
+		// what OK does, at the right end of the focused row
+		float action_w = 0;
+		if (!r[i].action.empty() && pill > 0) {
+			const TextLine &al = text::line(r[i].action, dst);
+			action_w = al.w + 22 + 10;
+			float ax = x + inner - 24 - al.w;
+			put(r[i].action, dst, ax, y, 84, ON_PILL_DETAIL, pill);
+			if (TexturePtr g = icons::get(join_path(package_dir(), "glyphs/close.png"), 22))
+				gfx::image(*g, {ax - 32, y + 31, 22, 22}, pill, 0, ON_PILL_DETAIL);
+		}
+		float tw = x + inner - tx - 28 - action_w;
+		float th = 34 + (r[i].detail.empty() ? 0 : 4 + 26), ty = y + (84 - th) / 2;
+		put(text::ellipsize(r[i].label, lst, (int)tw), lst, tx, ty, 34, ink);
+		if (!r[i].detail.empty()) put(text::ellipsize(r[i].detail, dst, (int)tw), dst, tx, ty + 38, 26, mix(t.textSecondary, ON_PILL_DETAIL, pill));
+		gfx::set_alpha(p);
 		y += 84;
 	}
+	gfx::set_alpha(1);
 }

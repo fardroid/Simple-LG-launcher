@@ -34,12 +34,16 @@ public:
 	/** A banner; `text` (may be empty) is the dimmer line under the title. The same title and text while it is up: its time
 	 *  starts again instead. */
 	void show (NoticeKind kind, const std::string &title, const std::string &text, double now);
+	/** The same, but in the place of the banner of this title that says `instead` while it is up (it turns into this one, with
+	 *  its time starting again), so that "Closing app…" and "App closed" are not two banners at once. */
+	void show_instead (NoticeKind kind, const std::string &title, const std::string &text, const std::string &instead, double now);
 	/** true while any banner is up (their rings run down every frame). */
 	bool animating (double now) const;
 	/** Drawn last, over the screen: their glass is made of what is under them (gfx::frost_under) and their colour chosen for how
 	 *  bright that is, so a banner over the dark Settings is not as light as one over a bright wallpaper. The wallpaper's glass
 	 *  and the plates' colour (as the cards on the home screen) where the GPU cannot copy the screen. */
-	void draw (double now, const Wallpaper *wp, const UserConfig &cfg, const PlateLook &look, const PlateLook &old_look);
+	/** `keep_under`: a dialog or list drew its glass from the same copy this frame, so its memory is kept with no banner up. */
+	void draw (double now, const Wallpaper *wp, const UserConfig &cfg, const PlateLook &look, const PlateLook &old_look, bool keep_under = false);
 
 private:
 	struct Item {

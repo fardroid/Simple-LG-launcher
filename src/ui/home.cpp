@@ -349,16 +349,21 @@ int Home::movable_count () const {
 }
 
 std::vector<std::string> Home::lift_buttons () const {
-	std::vector<std::string> b{"hide"};
+	std::vector<std::string> b;
+	if (lift_close_) b.push_back("close");
+	b.push_back("hide");
 	if (lift_trash_) b.push_back("trash");
 	return b;
 }
 
-void Home::lift (bool can_uninstall, double now) {
+void Home::lift (bool can_uninstall, bool can_close, double now) {
 	int i = selected_index();
 	if (i < 0 || i >= movable_count()) return;
 	lifting_ = true;
 	lift_trash_ = can_uninstall;
+	lift_close_ = can_close;
+	lift_button_bounds_.clear();
+	edge_dir_ = 0;
 	lift_btn_ = -1;
 	lift_original_ = items_;
 	lift_original_index_ = i;
@@ -421,6 +426,10 @@ void Home::lift_ok (double now) {
 		items_ = lift_original_;
 		anim_.assign(items_.size(), TileAnim());
 		end_lift(now);
+		pos_.cols[pos_.row] = lift_original_index_ - row_offsets(sizes())[pos_.row];
+		anim_[lift_original_index_].focus.jump(1);
+		moved(now);
+		if (b == "close" && on_force_close) on_force_close(key);
 		if (b == "hide" && on_hide) on_hide(key);
 		if (b == "trash" && on_uninstall) on_uninstall(key);
 		return;
@@ -574,7 +583,19 @@ void Home::edge_glide (double now) {
 	if (cur <= 0 || cur >= max) edge_dir_ = 0;
 }
 
+int Home::lift_button_at (float x, float y) const {
+	for (size_t i = 0; i < lift_button_bounds_.size(); i++) {
+		const Rect &b = lift_button_bounds_[i];
+		if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) return (int)i;
+	}
+	return -1;
+}
+
 void Home::pointer (float x, float y, double now) {
+	if (lifting_) {
+		lift_btn_ = lift_button_at(x, y);
+		return;
+	}
 	px_ = x;
 	py_ = y;
 	pointing_ = true;
@@ -648,6 +669,11 @@ bool Home::click_card (float x, float y, double now) {
 }
 
 void Home::click (float x, float y, double now) {
+	if (lifting_) {
+		lift_btn_ = lift_button_at(x, y);
+		if (lift_btn_ >= 0) lift_ok(now);
+		return;
+	}
 	int row = 0, i = tile_at(x, y, row);
 	if (i < 0) { click_card(x, y, now); return; }
 	pointer(x, y, now);
@@ -655,6 +681,7 @@ void Home::click (float x, float y, double now) {
 }
 
 void Home::wheel (int dy, double now) {
+	if (lifting_) return;
 	auto s = sizes();
 	if (s.empty()) return;
 	int r = pos_.row;
@@ -829,20 +856,23 @@ void Home::draw_lift (float x, float top_y, double now) {
 	const float B = 76, GAP = 22;
 	float total = buttons.size() * B + (buttons.size() - 1) * GAP;
 	float by = top_y - LIFT_PX - ts * (float)(motion::FOCUS_SCALE - 1) - 36 - B;
-	float bx = std::round(x + ts / 2.f - total / 2);
+	float bx = std::clamp(std::round(x + ts / 2.f - total / 2), 24.f, 1896.f - total);
+	lift_button_bounds_.clear();
 	gfx::set_alpha(lift);
 	for (size_t k = 0; k < buttons.size(); k++) {
 		Rect b{bx + k * (B + GAP), by, B, B};
+		lift_button_bounds_.push_back(b);
 		bool on = lift_btn_ == (int)k;
 		gfx::shadow(b, B / 2, 8, 24, {0, 0, 0, 0.45f});
 		gfx::rect(b, B / 2, on ? Color::hex("#F2F2F7") : Color{1, 1, 1, 0.16f});
 		if (TexturePtr g = icons::get(join_path(package_dir(), "glyphs/" + buttons[k] + ".png"), 40))
 			gfx::image(*g, {b.x + (B - 40) / 2, b.y + (B - 40) / 2, 40, 40}, 1, 0, on ? Color::hex("#111216") : Color{1, 1, 1, 1});
 		if (on) {
-			std::string name = buttons[k] == "trash" ? tr("Uninstall", "Удалить") : tr("Hide from the home screen", "Скрыть с главного экрана");
+			std::string name = buttons[k] == "close" ? tr("Close app", "Закрыть приложение")
+				: buttons[k] == "trash" ? tr("Uninstall", "Удалить") : tr("Hide from the home screen", "Скрыть с главного экрана");
 			TextStyle st{Face::ui, 24, 500, 0};
 			const TextLine &l = text::line(name, st);
-			text::draw(name, st, std::round(b.x + B / 2 - l.w / 2.f), std::round(b.y - 14 - l.h), {1, 1, 1, 1});
+			text::draw(name, st, std::clamp(std::round(b.x + B / 2 - l.w / 2.f), 16.f, 1904.f - l.w), std::round(b.y - 14 - l.h), {1, 1, 1, 1});
 		}
 	}
 	gfx::set_alpha(1);

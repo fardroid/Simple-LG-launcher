@@ -13,6 +13,7 @@ const std::vector<QuickSetting> &quick_settings () {
 		{"picture", "picture", "pictureMode", {"personalized", "vivid", "normal", "eco", "cinema", "sports", "game", "filmMaker", "expert1", "expert2"}},
 		{"sound", "sound", "soundMode", {"personalized", "aiSoundPlus", "standard", "movie", "news", "sports", "music", "game"}},
 		{"energy", "picture", "energySaving", {"auto", "off", "min", "med", "max"}},
+		{"runningapps", "", "", {}},
 		{"screenoff", "", "", {}},
 		{"tvsettings", "", "", {}},
 	};
@@ -28,6 +29,7 @@ std::string quick_label (const std::string &id) {
 	if (id == "picture") return tr("Picture mode", "Режим изображения");
 	if (id == "sound") return tr("Sound mode", "Режим звука");
 	if (id == "energy") return tr("Energy saving", "Энергосбережение");
+	if (id == "runningapps") return tr("Running Apps", "Запущенные приложения");
 	if (id == "screenoff") return tr("Screen off", "Выключить экран");
 	return tr("All TV settings", "Все настройки ТВ");
 }

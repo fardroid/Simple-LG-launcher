@@ -95,8 +95,12 @@ TEST_SRCS := src/data/rows.cpp src/data/order.cpp src/data/config.cpp src/data/p
 build/tests: $(TEST_SRCS) $(shell find src tests -name '*.h') src/i18n/dates.inc src/i18n/locales.inc src/data/editions.inc
 	@mkdir -p build
 	c++ -std=c++17 -O1 -Wall -Isrc -Ithird_party -o $@ $(TEST_SRCS) -lcurl -liconv
-test: build/tests
+build/test-running-apps: tests/test-running-apps.cpp src/data/running_apps.cpp src/data/running_apps.h src/sys/luna.h
+	@mkdir -p build
+	c++ -std=c++17 -O1 -Wall -Isrc -Ithird_party -o $@ $(filter %.cpp,$^)
+test: build/tests build/test-running-apps
 	./build/tests
+	./build/test-running-apps
 	node scripts/check-i18n.mjs
 	sh tests/test-homehook.sh
 

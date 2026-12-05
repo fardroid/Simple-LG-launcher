@@ -13,6 +13,7 @@
 #include "data/inputs.h"
 #include "data/quick.h"
 #include "data/uninstall.h"
+#include "data/running_apps.h"
 #include "data/storage.h"
 #include "data/collection.h"
 #include "data/collection_store.h"
@@ -110,7 +111,10 @@ struct App {
 	Picker picker;
 	Gallery gallery;
 	CollectionStore collection;      // the wallpaper collection: its list and its downloads, which go on in the background
-	AppMenu menu;                    // over the home screen: OK held on a tile
+	AppMenu menu;                    // confirmations and tile actions
+	AppMenu running_menu;            // Running Apps in Quick settings
+	std::optional<std::vector<std::string>> running_apps;     // Running Apps: what it lists (none: not read)
+	bool reading_running_apps = false;
 	QuickPanel quick;                // over the home screen: Down from the row
 	std::string menu_key;            // the tile it is for
 	Notices notices;                 // the banners at the top, over every screen
@@ -118,6 +122,7 @@ struct App {
 	double last_input = 0;           // the last key, pointer move or click (the screen saver counts from it)
 	std::set<int> swallowed;         // keys that woke the screen saver: their repeats and release do nothing else
 	std::string version;
+	bool closing_app = false;
 	bool manual_refresh = false;     // the "Refresh list" button: say what was found
 	bool dirty = true, running = true, front = true;
 	bool wipe_on_exit = false;   // Settings → Reset the launcher without root: its data goes as it closes
@@ -152,6 +157,11 @@ double wall_ms () {
 }
 
 App app;
+
+AppMenu *active_menu () {
+	if (app.menu.open()) return &app.menu;
+	return app.running_menu.open() ? &app.running_menu : nullptr;
+}
 
 /** A banner at the top of the screen (ui/notices.h), over whatever screen is open. */
 void notify (NoticeKind kind, const std::string &title, const std::string &text = "") {
@@ -1159,6 +1169,160 @@ void setup_settings () {
 
 // ---------- the wallpaper gallery and the menu of a tile (app.tsx onChooseWallpaper, moveTile, hideTile, removeApp) ----------
 
+const AppEntry *running_entry (const std::string &id) {
+	auto entry = std::find_if(app.apps.begin(), app.apps.end(), [&id] (const AppEntry &a) { return a.id == id; });
+	return entry == app.apps.end() ? nullptr : &*entry;
+}
+
+std::string running_app_title (const std::string &id) {
+	const AppEntry *e = running_entry(id);
+	return e ? e->title : id;
+}
+
+// The launcher's own list of apps (hidden ones too): Running Apps shows and closes only these, never the TV's own parts.
+std::set<std::string> known_app_ids () {
+	std::set<std::string> ids;
+	for (const auto &a : app.apps) ids.insert(a.id);
+	return ids;
+}
+
+void render_running_apps () {
+	if (!app.running_menu.open()) return;
+	// the rows stay as they are while the list is read again (no flicker); only a close in progress holds them
+	const bool busy = app.closing_app;
+	std::vector<AppMenu::Row> rows;
+	if (app.running_apps) for (const auto &id : *app.running_apps) {
+		AppMenu::Row row{"app:" + id, running_app_title(id), "", busy};
+		if (const AppEntry *e = running_entry(id)) row.art = app_tile(*e);
+		row.action = tr("Close app", "Закрыть приложение");
+		rows.push_back(row);
+	}
+	if (!rows.empty()) {
+		AppMenu::Row all{"close-all", tr("Close all apps", "Закрыть все приложения"), "", busy};
+		all.glyph = "close";
+		all.danger = true;
+		all.separated = true;
+		rows.push_back(all);
+	}
+	std::string hint = app.closing_app ? tr("Closing apps…", "Приложения закрываются…")
+		: app.reading_running_apps && !app.running_apps ? tr("Reading running apps…", "Читаю список запущенных приложений…")
+		: !app.running_apps ? tr("Could not read the app list", "Не удалось прочитать список приложений")
+		: app.running_apps->empty() ? tr("No running apps", "Нет запущенных приложений")
+		: tr("OK closes the selected app", "OK — закрыть выбранное приложение");
+	app.running_menu.set_list(hint, std::move(rows), now_ms());
+	app.dirty = true;
+}
+
+void refresh_running_apps () {
+	if (app.reading_running_apps || app.closing_app) { render_running_apps(); return; }
+	app.reading_running_apps = true;
+	render_running_apps();
+	run_background([known = known_app_ids()] {
+		auto apps = list_running_apps(APP_ID, known);
+		post_main([apps = std::move(apps)] () mutable {
+			app.reading_running_apps = false;
+			app.running_apps = std::move(apps);
+			render_running_apps();
+		});
+	});
+}
+
+std::string closing_text () { return tr("Closing app…", "Приложение закрывается…"); }
+
+// in the place of the "Closing app…" banner, so that one banner says it all
+void notify_closed (const std::string &title, CloseAppResult result) {
+	using Result = CloseAppResult;
+	auto say = [&] (NoticeKind kind, const std::string &text) { app.notices.show_instead(kind, title, text, closing_text(), now_ms()); app.dirty = true; };
+	if (result == Result::closed) say(NoticeKind::done, tr("App closed", "Приложение закрыто"));
+	else if (result == Result::not_running) say(NoticeKind::info, tr("App is already closed", "Приложение уже закрыто"));
+	else if (result == Result::reopened) say(NoticeKind::info, tr("App reopened", "Приложение запустилось снова"));
+	else if (result == Result::protected_app) say(NoticeKind::error, tr("This app cannot be closed here", "Это приложение здесь закрыть нельзя"));
+	else say(NoticeKind::error, tr("Could not confirm that the app closed", "Не удалось подтвердить закрытие приложения"));
+}
+
+// One app, closed in the background; Running Apps reads the list again after it.
+void close_app_now (const std::string &id, const std::string &title) {
+	// the question may be dismissed by Home or by losing the foreground: one close at a time
+	if (app.closing_app) return;
+	app.closing_app = true;
+	render_running_apps();
+	notify(NoticeKind::info, title, closing_text());
+	run_background([id, title] {
+		auto result = close_running_app(id, APP_ID);
+		post_main([title, result] {
+			app.closing_app = false;
+			notify_closed(title, result);
+			if (app.running_menu.open()) refresh_running_apps();
+		});
+	});
+}
+
+// The Close button over a tile being moved: asks first.
+void ask_close_running_app (const std::string &id, const std::string &title) {
+	app.menu.open_question(title, tr("Close this app?", "Закрыть это приложение?"), tr("Close app", "Закрыть приложение"),
+		[id, title] { close_app_now(id, title); }, now_ms(), true);
+	app.dirty = true;
+}
+
+void ask_close_all_apps () {
+	if (!app.running_apps || app.running_apps->empty() || app.closing_app) return;
+	std::string names;
+	for (const auto &id : *app.running_apps) names += (names.empty() ? "" : ", ") + running_app_title(id);
+	app.menu.open_question(tr("Close all apps", "Закрыть все приложения"), fmt(tr("These apps will close: {0}", "Закроются: {0}"), names),
+		tr("Close all apps", "Закрыть все приложения"), [] {
+		if (app.closing_app) return;
+		app.closing_app = true;
+		render_running_apps();
+		run_background([known = known_app_ids()] {
+			auto result = close_all_running_apps(APP_ID, known);
+			post_main([result] {
+				app.closing_app = false;
+				std::string title = tr("Running Apps", "Запущенные приложения");
+				if (result) {
+					std::string detail = fmt(tr("Closed: {0}", "Закрыто: {0}"), std::to_string(result->closed));
+					if (result->reopened) detail += " · " + fmt(tr("Reopened: {0}", "Запустилось снова: {0}"), std::to_string(result->reopened));
+					if (result->failed) detail += " · " + fmt(tr("Not closed: {0}", "Не закрылось: {0}"), std::to_string(result->failed));
+					notify(result->failed ? NoticeKind::error : NoticeKind::done, title, detail);
+				} else notify(NoticeKind::error, title, tr("Could not read the app list", "Не удалось прочитать список приложений"));
+				if (app.running_menu.open()) refresh_running_apps();
+			});
+		});
+	}, now_ms(), true);
+	app.dirty = true;
+}
+
+// The list is read first and the dialog comes in with all of it at once (the quick settings stay up meanwhile, a moment).
+void open_running_apps () {
+	if (app.root == Root::no) {
+		app.quick.close(now_ms());
+		notify(NoticeKind::error, tr("Running Apps", "Запущенные приложения"), root_reason(app.root, app.root_detail));
+		return;
+	}
+	if (app.reading_running_apps || app.running_menu.open()) return;
+	app.reading_running_apps = true;
+	run_background([known = known_app_ids()] {
+		auto apps = list_running_apps(APP_ID, known);
+		post_main([apps = std::move(apps)] () mutable {
+			app.reading_running_apps = false;
+			// left meanwhile (Back, Home, another app): it does not pop up later
+			if (!app.quick.is_open() || app.screen != App::Screen::home || !app.front) return;
+			double now = now_ms();
+			app.quick.close(now);
+			app.running_apps = std::move(apps);
+			app.running_menu.open_list(tr("Running Apps", "Запущенные приложения"), "", {}, now);
+			render_running_apps();
+		});
+	});
+}
+
+void setup_running_apps () {
+	app.running_menu.on_close = [] { app.running_menu.close(); app.dirty = true; };
+	app.running_menu.on_select = [] (const std::string &key) {
+		if (key == "close-all") ask_close_all_apps();
+		else if (key.rfind("app:", 0) == 0) close_app_now(key.substr(4), running_app_title(key.substr(4)));
+	};
+}
+
 void setup_gallery_and_menu () {
 	app.gallery.set_store(&app.collection);
 	app.gallery.on_close = [] { app.gallery.release(); app.screen = App::Screen::settings; refresh_settings(); sync_collection(true); };
@@ -1182,12 +1346,16 @@ void setup_gallery_and_menu () {
 			notify(NoticeKind::download, fmt(tr("The wallpaper downloads in the background: {0}", "Обои скачиваются в фоне: {0}"),
 				count(coming, "picture", "pictures", "картинка", "картинки", "картинок")));
 	};
-	// OK held on a tile: it is lifted to be moved, with buttons over it to hide it and (an app that can be removed) uninstall it
+	// Holding OK lifts a tile and shows the actions available for it.
 	app.home.on_long_press = [] (const TileModel &t) {
 		if (t.key == "lg-home" || t.key == "settings" || t.key == "system-settings" || t.key == "update") return;        // they stay in place
 		bool removable = false;
-		for (auto &a : app.apps) if (a.id == t.key) removable = uninstall_verdict(a.id, a.iconPath, a.removable).ok;
-		app.home.lift(removable, now_ms());
+		bool can_close = false;
+		for (auto &a : app.apps) if (a.id == t.key) {
+			removable = uninstall_verdict(a.id, a.iconPath, a.removable).ok;
+			can_close = app.root != Root::no && can_target_running_app(a.id, APP_ID);
+		}
+		app.home.lift(removable, can_close, now_ms());
 		app.dirty = true;
 	};
 	app.home.on_reorder = [] (const std::vector<std::string> &all) {
@@ -1222,6 +1390,10 @@ void setup_gallery_and_menu () {
 		app.menu_key = key;
 		app.menu.open_confirm(title, now_ms());
 		app.dirty = true;
+	};
+	app.home.on_force_close = [] (const std::string &id) {
+		if (auto entry = std::find_if(app.apps.begin(), app.apps.end(), [&id] (const AppEntry &a) { return a.id == id; }); entry != app.apps.end())
+			ask_close_running_app(id, entry->title);
 	};
 	app.menu.on_close = [] { app.menu.close(); app.dirty = true; };
 	app.menu.on_uninstall = [] {
@@ -1416,6 +1588,7 @@ void setup_quick () {
 	app.quick.on_activate = [] (const std::string &id) {
 		double now = now_ms();
 		if (id == "tvsettings") { app.quick.close(now); launch_system_settings(); return; }
+		if (id == "runningapps") { open_running_apps(); return; }
 		if (id == "screenoff") {
 			// the picture off, the sound on: the TV's power service (energySaving "screen_off" is not on this model); the TV
 			// itself turns it back on at a key
@@ -1465,6 +1638,7 @@ void open_settings () {
 void close_screens () {
 	if (app.menu.open()) { app.menu.close(); app.dirty = true; }
 	if (app.quick.is_open()) { app.quick.close(now_ms()); app.dirty = true; }
+	if (app.running_menu.open()) app.running_menu.on_close();
 	if (app.screen == App::Screen::home) return;
 	// the gallery is left as by Back: what was ticked is the wallpaper (Home used to drop it, though the photos downloaded)
 	if (app.screen == App::Screen::gallery) app.gallery.leave();
@@ -1642,12 +1816,12 @@ bool saver_input (double now, int key = -1) {
 bool screen_moving (double now) {
 	if (app.saver.animating(now)) return true;
 	if (app.notices.animating(now)) return true;         // a banner's ring runs down, over any screen
-	if (app.menu.open() && app.menu.animating(now)) return true;      // over any screen (Restart the TV is asked over Settings)
+	if (auto menu = active_menu(); menu && menu->animating(now)) return true;      // over any screen (Restart the TV is asked over Settings)
 	if (app.screen == App::Screen::settings) return app.settings.animating(now);
 	if (app.screen == App::Screen::picker) return app.picker.animating(now);
 	if (app.screen == App::Screen::gallery) return app.gallery.animating(now);
 	if (app.screen == App::Screen::home_method) return app.home_method.animating(now);
-	return app.home.animating(now) || (app.menu.open() && app.menu.animating(now)) || app.quick.animating(now);
+	return app.home.animating(now) || app.quick.animating(now);
 }
 }  // namespace
 
@@ -1835,6 +2009,7 @@ int main (int argc, char **argv) {
 	app.home.on_activate = on_activate;
 	setup_settings();
 	setup_gallery_and_menu();
+	setup_running_apps();
 	setup_home_method();
 	setup_quick();
 	{
@@ -1879,8 +2054,16 @@ int main (int argc, char **argv) {
 		logf("guard sync: %s", ok ? g.c_str() : "the Homebrew Channel did not answer");
 		post_main([helper] { app.helper_on = helper; if (helper) mark_alive(); if ((helper || AS_HOME) && app.front) app.name_at = now_ms(); });
 		// does the TV need a restart for its start-up rules (the red notice on the home screen)
-		auto info = read_home_mode(APP_ID);
-		post_main([info] { if (info) { app.home_mode = info; show_restart(); } });
+		bool root = false;
+		std::string why;
+		auto info = read_home_mode(APP_ID, &root, &why);
+		post_main([info, root, why] {
+			if (app.root == Root::unknown) {
+				app.root = root ? Root::yes : Root::no;
+				app.root_detail = why;
+			}
+			if (info) { app.home_mode = info; show_restart(); }
+		});
 	});
 	// When the last app closes, the TV opens its "last input" through LG Home's own handler (last_input_handler), which opens
 	// LG Home whatever the Home app is (seen on webOS 10.3.2 after closing YouTube). While the official way is on, LG Home
@@ -1986,7 +2169,7 @@ int main (int argc, char **argv) {
 						app.dirty = true;
 						break;
 					}
-					if (app.menu.open()) app.menu.key_down(ev.key.keysym.scancode, ev.key.repeat != 0, now);      // over any screen
+					if (auto menu = active_menu()) menu->key_down(ev.key.keysym.scancode, ev.key.repeat != 0, now);      // over any screen
 					else if (app.screen == App::Screen::home_method) app.home_method.key_down(ev.key.keysym.scancode, now);
 					else if (app.quick.is_open()) app.quick.key_down(ev.key.keysym.scancode, ev.key.repeat != 0, now);
 					else if (app.screen == App::Screen::gallery) app.gallery.key_down(ev.key.keysym.scancode, now);
@@ -1997,7 +2180,7 @@ int main (int argc, char **argv) {
 					break;
 				case SDL_KEYUP:
 					if (app.swallowed.erase(ev.key.keysym.scancode)) break;
-					if (app.menu.open()) { if (app.menu.key_up(ev.key.keysym.scancode, now)) app.dirty = true; }
+					if (auto menu = active_menu()) { if (menu->key_up(ev.key.keysym.scancode, now)) app.dirty = true; }
 					else if (app.quick.is_open()) { if (app.quick.key_up(ev.key.keysym.scancode, now)) app.dirty = true; }
 					else if (app.screen == App::Screen::settings) { if (app.settings.key_up(ev.key.keysym.scancode, now)) app.dirty = true; }
 					else if (app.screen == App::Screen::home && app.home.key_up(ev.key.keysym.scancode, now)) app.dirty = true;
@@ -2012,7 +2195,7 @@ int main (int argc, char **argv) {
 				case SDL_MOUSEMOTION: {
 					if (saver_input(now)) break;
 					float x = ev.motion.x * sx, y = ev.motion.y * sy;
-					if (app.menu.open()) app.menu.pointer(x, y, now);
+					if (auto menu = active_menu()) menu->pointer(x, y, now);
 					else if (app.screen == App::Screen::settings) app.settings.pointer(x, y, now);
 					else if (app.screen == App::Screen::home_method) app.home_method.pointer(x, y, now);
 					else if (app.screen == App::Screen::home && !app.quick.is_open()) app.home.pointer(x, y, now);
@@ -2023,7 +2206,7 @@ int main (int argc, char **argv) {
 					if (saver_input(now)) break;
 					if (ev.button.button != SDL_BUTTON_LEFT) break;
 					float x = ev.button.x * sx, y = ev.button.y * sy;
-					if (app.menu.open()) app.menu.click(x, y, now);
+					if (auto menu = active_menu()) menu->click(x, y, now);
 					else if (app.screen == App::Screen::settings) app.settings.click(x, y, now);
 					else if (app.screen == App::Screen::home_method) app.home_method.click(x, y, now);
 					else if (app.screen == App::Screen::home && !app.quick.is_open()) app.home.click(x, y, now);
@@ -2032,7 +2215,7 @@ int main (int argc, char **argv) {
 				}
 				case SDL_MOUSEWHEEL:
 					if (saver_input(now)) break;
-					if (app.menu.open()) break;
+					if (auto menu = active_menu()) { menu->wheel(ev.wheel.y, now); app.dirty = true; break; }
 					if (app.screen == App::Screen::settings) app.settings.wheel(ev.wheel.y, now);
 					else if (app.screen == App::Screen::home) app.home.wheel(ev.wheel.y, now);
 					app.dirty = true;
@@ -2129,11 +2312,12 @@ int main (int argc, char **argv) {
 			else if (app.screen == App::Screen::gallery) app.gallery.draw(now);
 			else if (app.screen == App::Screen::home_method) app.home_method.draw(now);
 			if (app.screen == App::Screen::home) app.quick.draw(app.cfg.theme, now);
+			app.running_menu.draw(app.cfg.theme, now);
 			app.menu.draw(app.cfg.theme, now);
 		};
 		float saver_fade = 0;
 		if (saver) {
-			if (!have_cards) whole = app.screen != App::Screen::home || app.menu.open() || app.quick.is_open();
+			if (!have_cards) whole = app.screen != App::Screen::home || active_menu() || app.quick.is_open();
 			saver_fade = whole ? app.saver.progress(now) : app.saver.cards(now);
 			if (saver_fade < 1 && (!have_cards || (!whole && app.home.board_needed(now)))) {
 				gfx::begin_frame({0, 0, 0, 0}, cards.get());
@@ -2190,10 +2374,12 @@ int main (int argc, char **argv) {
 			else if (app.screen == App::Screen::picker) app.picker.draw(now);
 			else if (app.screen == App::Screen::gallery) app.gallery.draw(now);
 			else if (app.screen == App::Screen::home_method) app.home_method.draw(now);
-			if (app.screen == App::Screen::home) app.quick.draw(app.cfg.theme, now);
-			app.menu.draw(app.cfg.theme, now);
+			if (app.screen == App::Screen::home) app.quick.draw(app.cfg.theme, now, &app.cfg);
+			app.running_menu.draw(app.cfg.theme, now, &app.cfg);
+			app.menu.draw(app.cfg.theme, now, &app.cfg);
 		}
-		app.notices.draw(now, &app.wallpaper, app.cfg, app.home.plates_for(app.wallpaper.glass().map), app.home.plates_for(app.wallpaper.old_glass().map));
+		bool popup = !saver && (active_menu() || (app.screen == App::Screen::home && app.quick.list_showing(now)));
+		app.notices.draw(now, &app.wallpaper, app.cfg, app.home.plates_for(app.wallpaper.glass().map), app.home.plates_for(app.wallpaper.old_glass().map), popup);
 		double t2 = now_ms();
 		SDL_GL_SwapWindow(app.win);
 		double t3 = now_ms();

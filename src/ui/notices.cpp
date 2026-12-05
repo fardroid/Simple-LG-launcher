@@ -97,6 +97,28 @@ void Notices::show (NoticeKind kind, const std::string &title, const std::string
 	settle(now);
 }
 
+void Notices::show_instead (NoticeKind kind, const std::string &title, const std::string &text, const std::string &instead, double now) {
+	for (auto &it : items_)
+		if (it.title == title && it.text == instead) {
+			it.kind = kind;
+			it.text = text;
+			it.hold = hold_of(kind);
+			measure(it);
+			it.at = now - IN_MS;      // already in: it changes where it is
+			settle(now);
+			return;
+		}
+	for (auto &it : waiting_)
+		if (it.title == title && it.text == instead) {
+			it.kind = kind;
+			it.text = text;
+			it.hold = hold_of(kind);
+			measure(it);
+			return;
+		}
+	show(kind, title, text, now);
+}
+
 bool Notices::animating (double now) const {
 	(void)now;
 	return !items_.empty() || !waiting_.empty();
@@ -125,9 +147,9 @@ Rect Notices::place (const Item &it, double now, float &k) const {
 	return {(1920 - it.w) / 2, std::round((float)it.y.at(now) - 24 * (1 - k)), it.w, it.h};
 }
 
-void Notices::draw (double now, const Wallpaper *wp, const UserConfig &cfg, const PlateLook &look, const PlateLook &old_look) {
+void Notices::draw (double now, const Wallpaper *wp, const UserConfig &cfg, const PlateLook &look, const PlateLook &old_look, bool keep_under) {
 	settle(now);
-	if (items_.empty()) { gfx::release_under(); return; }
+	if (items_.empty()) { if (!keep_under) gfx::release_under(); return; }
 	const Theme &th = theme_named(cfg.theme);
 	// What is under them, made into glass before any of them is drawn (so one is not in the glass of another): the area of all.
 	std::vector<Rect> rects;

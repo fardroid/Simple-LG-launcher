@@ -35,11 +35,11 @@ void layer (Rect card, float radius, const TexturePtr &frost, const PlateLook &l
 
 // The rim: a bright edge along the top and a faint one all round (inset box-shadows). Liquid glass has none: only the lens, no
 // rim of light (it showed the glass's volume).
-void rim (Rect card, bool liquid) {
+void rim (Rect card, bool liquid, float radius = CARD_RADIUS) {
 	if (liquid) return;
-	gfx::ring({card.x + 1, card.y + 1, card.w - 2, card.h - 2}, CARD_RADIUS - 1, 1, {1, 1, 1, 0.07f});
-	gfx::push_clip({card.x, card.y, card.w, CARD_RADIUS * 0.6f});
-	gfx::ring({card.x + 1, card.y + 1, card.w - 2, card.h + 40}, CARD_RADIUS - 1, 1, {1, 1, 1, 0.28f});
+	gfx::ring({card.x + 1, card.y + 1, card.w - 2, card.h - 2}, radius - 1, 1, {1, 1, 1, 0.07f});
+	gfx::push_clip({card.x, card.y, card.w, radius * 0.6f});
+	gfx::ring({card.x + 1, card.y + 1, card.w - 2, card.h + 40}, radius - 1, 1, {1, 1, 1, 0.28f});
 	gfx::pop_clip();
 }
 
@@ -60,17 +60,32 @@ void draw_plate (Rect card, const Wallpaper &wp, const UserConfig &cfg, const Pl
 	rim(card, liquid);
 }
 
-void draw_plate_over (Rect card, const TexturePtr &glass, const UserConfig &cfg, int band) {
+void draw_plate_over (Rect card, const TexturePtr &glass, const UserConfig &cfg, int band, float radius) {
 	if (card.w <= 0 || card.h <= 0) return;
-	if (cfg.shadows) gfx::shadow(card, CARD_RADIUS, 34, 70, {0, 0, 0, 0.45f});
+	if (cfg.shadows) gfx::shadow(card, radius, 34, 70, {0, 0, 0, 0.45f});
 	bool liquid = liquid_on(cfg);
 	// the glass (and the shadow under the plate), then the colour: in "auto" the light or the dark one, as the GPU measured it
 	bool by_under = cfg.plates != "neutral" && cfg.plates != "light" && cfg.plates != "dark";
 	PlateLook glass_only = plate_look_at(cfg.plates, cfg.theme, 0);
 	if (by_under) glass_only.bg.a = 0;
-	layer(card, CARD_RADIUS, cfg.glass ? glass : nullptr, glass_only, 1, 0, liquid, cfg.shadows);
+	layer(card, radius, cfg.glass ? glass : nullptr, glass_only, 1, 0, liquid, cfg.shadows);
 	if (by_under)
-		gfx::under_rect(card, CARD_RADIUS, band, color(plate_look_at(cfg.plates, cfg.theme, 0).bg), color(plate_look_at(cfg.plates, cfg.theme, 1).bg),
+		gfx::under_rect(card, radius, band, color(plate_look_at(cfg.plates, cfg.theme, 0).bg), color(plate_look_at(cfg.plates, cfg.theme, 1).bg),
 			LIGHT_PLATE_BELOW);
-	rim(card, liquid);
+	rim(card, liquid, radius);
+}
+
+TexturePtr popup_glass (Rect box, const UserConfig &cfg) {
+	// at least as blurred as 80 % frost: under a dialog lie the cards' words and lines, not a picture, and at the cards' own
+	// strength (20 % on the TV) they could be read through it, mixed with the dialog's own (seen on the TV)
+	float blur = std::max(frost_blur(cfg.frost), frost_blur(80));
+	TexturePtr under = gfx::frost_under(box, cfg.glass ? blur : 0);
+	if (under) gfx::measure_under({box});
+	return under;
+}
+
+void draw_popup_plate (Rect box, float radius, const TexturePtr &glass, const UserConfig &cfg, Color base) {
+	// opaque under the glass: with Glass off the plate's colour alone does not hide what is under it
+	gfx::rect(box, radius, base);
+	draw_plate_over(box, glass, cfg, 0, radius);
 }
