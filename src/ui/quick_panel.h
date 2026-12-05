@@ -3,6 +3,8 @@
 // the others does what the tile says.
 #pragma once
 
+#include "data/config.h"
+
 #include "ui/anim.h"
 #include "ui/theme.h"
 
@@ -26,7 +28,10 @@ public:
 	bool key_down (int scancode, bool repeat, double now);
 	bool key_up (int scancode, double now);
 	bool animating (double now) const;
-	void draw (const std::string &theme, double now);
+	/** `cfg`: the cards' look, for the glass of the list over a setting; none: a plain box (drawn off the screen). */
+	void draw (const std::string &theme, double now, const UserConfig *cfg = nullptr);
+	/** A list of values is (still) showing over a setting. */
+	bool list_showing (double now) const { return list_shown_.at(now) > 0; }
 
 private:
 	bool open_ = false, ok_armed_ = false;
@@ -45,5 +50,5 @@ private:
 	void open_list (double now);
 	void close_list (double now);
 	void move_tile (int to, double now);
-	void draw_list (const Theme &t, double now);
+	void draw_list (const Theme &t, double now, const UserConfig *cfg);
 };

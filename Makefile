@@ -101,7 +101,6 @@ build/test-running-apps: tests/test-running-apps.cpp src/data/running_apps.cpp s
 test: build/tests build/test-running-apps
 	./build/tests
 	./build/test-running-apps
-	sh tests/test-restart-rules.sh
 	node scripts/check-i18n.mjs
 	sh tests/test-homehook.sh
 

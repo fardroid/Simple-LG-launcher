@@ -638,10 +638,12 @@
 	"Could not confirm that the app closed": "Schließen der App konnte nicht bestätigt werden",
 	"Running Apps": "Laufende Apps",
 	"Close all apps": "Alle Apps schließen",
-	"Protected": "Geschützt",
 	"Closing apps…": "Apps werden geschlossen…",
 	"Reading running apps…": "Laufende Apps werden gelesen…",
 	"No running apps": "Keine laufenden Apps",
-	"Close all non-protected apps?": "Alle ungeschützten Apps schließen?",
-	"Closed: {0} · Already closed: {1} · Reopened: {2} · Failed: {3}": "Geschlossen: {0} · Bereits geschlossen: {1} · Erneut geöffnet: {2} · Fehlgeschlagen: {3}"
+	"OK closes the selected app": "OK schließt die ausgewählte App",
+	"These apps will close: {0}": "Diese Apps werden geschlossen: {0}",
+	"Closed: {0}": "Geschlossen: {0}",
+	"Reopened: {0}": "Erneut geöffnet: {0}",
+	"Not closed: {0}": "Nicht geschlossen: {0}"
 }

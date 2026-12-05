@@ -1,5 +1,7 @@
 #include "ui/quick_panel.h"
 
+#include "ui/card.h"
+
 #include "data/apps.h"
 #include "data/quick.h"
 #include "gfx/text.h"
@@ -124,7 +126,7 @@ bool QuickPanel::animating (double now) const {
 	return shown_.moving(now) || focus_.moving(now) || list_shown_.moving(now) || list_focus_.moving(now);
 }
 
-void QuickPanel::draw_list (const Theme &t, double now) {
+void QuickPanel::draw_list (const Theme &t, double now, const UserConfig *cfg) {
 	float p = (float)list_shown_.at(now);
 	if (p <= 0) return;
 	const std::string &id = quick_settings()[list_tile_].id;
@@ -141,9 +143,14 @@ void QuickPanel::draw_list (const Theme &t, double now) {
 	float h = list.size() * ROW + 2 * PAD;
 	float cx = x0 + list_tile_ * (TILE_W + GAP) + TILE_W / 2;
 	Rect box{std::round(std::max(40.f, std::min(1920 - 40 - w, cx - w / 2))), std::round(tile_top - 20 - h + (1 - p) * 24), std::round(w), h};
+	// the cards' glass, made of what is under the list (before it is faded in: the copy is taken whole)
+	TexturePtr glass = cfg ? popup_glass(box, *cfg) : nullptr;
 	gfx::set_alpha(p * (float)shown_.at(now));
-	gfx::shadow(box, 28, 16, 50, {0, 0, 0, 0.55f});
-	gfx::rect(box, 28, Color::hex("#1C1C20"));
+	if (glass) draw_popup_plate(box, 28, glass, *cfg, t.bg);
+	else {
+		gfx::shadow(box, 28, 16, 50, {0, 0, 0, 0.55f});
+		gfx::rect(box, 28, Color::hex("#1C1C20"));
+	}
 	float f = (float)list_focus_.at(now);
 	const std::string &cur = values_.count(id) ? values_.at(id) : std::string();
 	for (size_t i = 0; i < list.size(); i++) {
@@ -159,7 +166,7 @@ void QuickPanel::draw_list (const Theme &t, double now) {
 	gfx::set_alpha(1);
 }
 
-void QuickPanel::draw (const std::string &theme, double now) {
+void QuickPanel::draw (const std::string &theme, double now, const UserConfig *cfg) {
 	float p = (float)shown_.at(now);
 	if (p <= 0) return;
 	const Theme &t = theme_named(theme);
@@ -193,6 +200,6 @@ void QuickPanel::draw (const std::string &theme, double now) {
 		put(text::ellipsize(value, vst, (int)(box.w - 48)), vst, box.x + 24, box.y + box.h - 42, 26, sub);
 	}
 	gfx::set_alpha(1);
-	draw_list(t, now);
+	draw_list(t, now, cfg);
 	gfx::set_alpha(1);
 }

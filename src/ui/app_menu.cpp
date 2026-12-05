@@ -1,8 +1,12 @@
 #include "ui/app_menu.h"
 
+#include "data/apps.h"
 #include "gfx/text.h"
 #include "i18n/i18n.h"
+#include "sys/fs.h"
+#include "ui/icons.h"
 #include "ui/anim.h"
+#include "ui/card.h"
 #include "ui/theme.h"
 #include "ui/tokens.h"
 
@@ -29,6 +33,11 @@ Color mix (Color a, Color b, float t) { return {a.r + (b.r - a.r) * t, a.g + (b.
 }  // namespace
 
 void AppMenu::open (const std::string &title, Moves moves, const std::string &hide_detail, bool app, const std::string &blocked, double now) {
+	// it comes in (fades in and rises a little); one already open only changes what it says
+	if (!open_) {
+		shown_.jump(0);
+		shown_.set(1, now, OPEN_MS, Ease::ease_out);
+	}
 	open_ = true;
 	title_ = title;
 	moves_ = moves;
@@ -78,6 +87,7 @@ void AppMenu::open_list (const std::string &title, const std::string &hint, std:
 
 void AppMenu::set_list (const std::string &hint, std::vector<Row> list, double now) {
 	std::string selected = index_ < (int)list_rows_.size() ? list_rows_[index_].key : "";
+	int before = index_;
 	list_hint_ = hint;
 	list_rows_ = std::move(list);
 	auto at = std::find_if(list_rows_.begin(), list_rows_.end(), [&selected] (const Row &r) { return r.key == selected; });
@@ -86,7 +96,8 @@ void AppMenu::set_list (const std::string &hint, std::vector<Row> list, double n
 	reveal_selection();
 	row_spans_.clear();
 	ok_armed_ = false;
-	focus_at_ = now;
+	// the list read again: the focus moves only if its row went
+	if (index_ != before) focus_at_ = now;
 }
 
 void AppMenu::reveal_selection () {
@@ -187,12 +198,11 @@ void AppMenu::click (float x, float y, double now) {
 	if (i < (int)r.size()) run(r[i]);
 }
 
-bool AppMenu::animating (double now) const { return now - focus_at_ < motion::FOCUS_MS; }
+bool AppMenu::animating (double now) const { return now - focus_at_ < motion::FOCUS_MS || shown_.moving(now); }
 
-void AppMenu::draw (const std::string &theme, double now) {
+void AppMenu::draw (const std::string &theme, double now, const UserConfig *cfg) {
 	if (!open_) return;
 	const Theme &t = theme_named(theme);
-	gfx::rect({0, 0, 1920, 1080}, 0, {0, 0, 0, 0.72f});
 	// global.css .dialog: 900 px wide, in the middle
 	auto r = rows();
 	bool own = step_ == Step::working && !w_text_.empty();
@@ -205,10 +215,21 @@ void AppMenu::draw (const std::string &theme, double now) {
 	int first = step_ == Step::list ? first_visible_ : 0;
 	int end = step_ == Step::list ? std::min(first + LIST_ROWS, (int)r.size()) : (int)r.size();
 	bool scrolling = end - first < (int)r.size();
-	float h = 40 + 48 + 8 + (text_lines.empty() ? 0 : text_lines.size() * 28.f + 22) + (end - first) * (84.f + 8) + 32;
-	Rect box{(1920 - w) / 2, std::round((1080 - h) / 2), w, std::round(h)};
-	gfx::shadow(box, 36, 30, 80, {0, 0, 0, 0.6f});
-	gfx::rect(box, 36, Color::hex("#1C1C20"));
+	int lines = 0;
+	for (int i = first; i < end; i++) if (r[i].separated) lines++;
+	float h = 40 + 48 + 8 + (text_lines.empty() ? 0 : text_lines.size() * 28.f + 22) + (end - first) * (84.f + 8) + lines * 24.f + 44;
+	float p = (float)shown_.at(now);
+	Rect box{(1920 - w) / 2, std::round((1080 - h) / 2 + (1 - p) * 24), w, std::round(h)};
+	// the screen dimmed first, then the cards' glass made of it as it is now under the dialog (as the banners'), so the glass is
+	// as dark as what is round it
+	gfx::rect({0, 0, 1920, 1080}, 0, {0, 0, 0, (cfg ? 0.5f : 0.72f) * p});
+	TexturePtr glass = cfg ? popup_glass(box, *cfg) : nullptr;
+	gfx::set_alpha(p);
+	if (glass) draw_popup_plate(box, CARD_RADIUS, glass, *cfg, t.bg);
+	else {
+		gfx::shadow(box, 36, 30, 80, {0, 0, 0, 0.6f});
+		gfx::rect(box, 36, Color::hex("#1C1C20"));
+	}
 	float x = box.x + 44, y = box.y + 40;
 	put(text::ellipsize(title, tst, (int)inner), tst, x, y, 48, t.textPrimary);
 	y += 48 + 8;
@@ -226,20 +247,47 @@ void AppMenu::draw (const std::string &theme, double now) {
 		gfx::rect({x + inner + 12, top, 6, grip}, 3, Color{1, 1, 1, 0.55f});
 	}
 	for (int i = first; i < end; i++) {
+		if (r[i].separated) {
+			y += 12;
+			gfx::rect({x + 4, y + 4, inner - 8, 1}, 0, Color{1, 1, 1, 0.1f});
+			y += 12;
+		}
 		y += 8;
 		Rect row{x, y, inner, 84};
 		row_spans_.push_back({y, y + 84, i});
 		bool focused = i == index_;
 		float pill = focused ? f : 0;
 		float opacity = r[i].disabled ? 0.5f : 1;
-		gfx::set_alpha(opacity);
-		gfx::rect(row, 22, mix(Color{1, 1, 1, 0.075f}, PILL, pill));
-		float th = 34 + (r[i].detail.empty() ? 0 : 4 + 26), ty = y + (84 - th) / 2;
+		gfx::set_alpha(p * opacity);
 		// the button that deletes (an uninstall, or a question asked as dangerous) in red
-		bool red = r[i].key == "yes" && (q_fn_ ? q_danger_ : step_ == Step::confirm);
-		put(text::ellipsize(r[i].label, lst, (int)inner - 56), lst, x + 28, ty, 34, red ? mix(RED, RED_ON_PILL, pill) : mix(t.textPrimary, ON_PILL, pill));
-		if (!r[i].detail.empty()) put(text::ellipsize(r[i].detail, dst, (int)inner - 56), dst, x + 28, ty + 38, 26, mix(t.textSecondary, ON_PILL_DETAIL, pill));
-		gfx::set_alpha(1);
+		bool red = r[i].danger || (r[i].key == "yes" && (q_fn_ ? q_danger_ : step_ == Step::confirm));
+		gfx::rect(row, 22, mix(r[i].danger ? Color{1, 0.41f, 0.38f, 0.1f} : Color{1, 1, 1, 0.075f}, PILL, pill));
+		Color ink = red ? mix(RED, RED_ON_PILL, pill) : mix(t.textPrimary, ON_PILL, pill);
+		float tx = x + 28;
+		if (!r[i].art.key.empty()) {
+			draw_tile_art(r[i].art, {x + 18, y + 16, 52, 52}, 12, 0, 52, 100, t, Color{1, 1, 1, 0.12f});
+			tx = x + 90;
+		} else if (!r[i].glyph.empty()) {
+			if (TexturePtr g = icons::get(join_path(package_dir(), "glyphs/" + r[i].glyph + ".png"), 36))
+				gfx::image(*g, {x + 26, y + 24, 36, 36}, 1, 0, ink);
+			tx = x + 90;
+		}
+		// what OK does, at the right end of the focused row
+		float action_w = 0;
+		if (!r[i].action.empty() && pill > 0) {
+			const TextLine &al = text::line(r[i].action, dst);
+			action_w = al.w + 22 + 10;
+			float ax = x + inner - 24 - al.w;
+			put(r[i].action, dst, ax, y, 84, ON_PILL_DETAIL, pill);
+			if (TexturePtr g = icons::get(join_path(package_dir(), "glyphs/close.png"), 22))
+				gfx::image(*g, {ax - 32, y + 31, 22, 22}, pill, 0, ON_PILL_DETAIL);
+		}
+		float tw = x + inner - tx - 28 - action_w;
+		float th = 34 + (r[i].detail.empty() ? 0 : 4 + 26), ty = y + (84 - th) / 2;
+		put(text::ellipsize(r[i].label, lst, (int)tw), lst, tx, ty, 34, ink);
+		if (!r[i].detail.empty()) put(text::ellipsize(r[i].detail, dst, (int)tw), dst, tx, ty + 38, 26, mix(t.textSecondary, ON_PILL_DETAIL, pill));
+		gfx::set_alpha(p);
 		y += 84;
 	}
+	gfx::set_alpha(1);
 }

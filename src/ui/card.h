@@ -20,4 +20,10 @@ void draw_plate (Rect card, const Wallpaper &wallpaper, const UserConfig &cfg, c
 /** A plate over `glass`: what is under it on the screen made into glass (gfx::frost_under), already as dark as it shows there.
  *  Its colour, in "auto" (Settings → Card background), is chosen on the GPU for how bright it is under rects[band] of
  *  gfx::measure_under, in the same frame. The banners, which come over any screen. */
-void draw_plate_over (Rect card, const TexturePtr &glass, const UserConfig &cfg, int band);
+void draw_plate_over (Rect card, const TexturePtr &glass, const UserConfig &cfg, int band, float radius = CARD_RADIUS);
+/** A popup's glass (the dialogs, the list over a quick setting), as the banners': what is on the screen under `box` now, made into
+ *  glass and measured for its colour. Call before anything is drawn over that part (the dimming round a dialog), then
+ *  draw_popup_plate. Null where the screen cannot be copied: the caller draws its own plain box. */
+TexturePtr popup_glass (Rect box, const UserConfig &cfg);
+/** The plate of a popup over popup_glass's picture, with the cards' shadow, glass, colour and rim. */
+void draw_popup_plate (Rect box, float radius, const TexturePtr &glass, const UserConfig &cfg, Color base);

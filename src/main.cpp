@@ -113,7 +113,7 @@ struct App {
 	CollectionStore collection;      // the wallpaper collection: its list and its downloads, which go on in the background
 	AppMenu menu;                    // confirmations and tile actions
 	AppMenu running_menu;            // Running Apps in Quick settings
-	std::optional<std::vector<RunningApp>> running_apps;
+	std::optional<std::vector<std::string>> running_apps;     // Running Apps: what it lists (none: not read)
 	bool reading_running_apps = false;
 	QuickPanel quick;                // over the home screen: Down from the row
 	std::string menu_key;            // the tile it is for
@@ -1169,28 +1169,46 @@ void setup_settings () {
 
 // ---------- the wallpaper gallery and the menu of a tile (app.tsx onChooseWallpaper, moveTile, hideTile, removeApp) ----------
 
-std::string running_app_title (const std::string &id) {
+const AppEntry *running_entry (const std::string &id) {
 	auto entry = std::find_if(app.apps.begin(), app.apps.end(), [&id] (const AppEntry &a) { return a.id == id; });
-	return entry == app.apps.end() ? id : entry->title;
+	return entry == app.apps.end() ? nullptr : &*entry;
+}
+
+std::string running_app_title (const std::string &id) {
+	const AppEntry *e = running_entry(id);
+	return e ? e->title : id;
+}
+
+// The launcher's own list of apps (hidden ones too): Running Apps shows and closes only these, never the TV's own parts.
+std::set<std::string> known_app_ids () {
+	std::set<std::string> ids;
+	for (const auto &a : app.apps) ids.insert(a.id);
+	return ids;
 }
 
 void render_running_apps () {
 	if (!app.running_menu.open()) return;
-	const bool busy = app.closing_app || app.reading_running_apps;
-	bool have_target = app.running_apps && std::any_of(app.running_apps->begin(), app.running_apps->end(), [] (const RunningApp &a) { return a.can_close; });
-	std::vector<AppMenu::Row> rows {
-		{"refresh", tr("Refresh list", "Обновить список"), "", busy},
-		{"close-all", tr("Close all apps", "Закрыть все приложения"), "", busy || !have_target}
-	};
-	if (app.running_apps) for (const auto &entry : *app.running_apps) {
-		const auto detail = entry.can_close ? tr("Close app", "Закрыть приложение") : tr("Protected", "Защищено");
-		rows.push_back({"app:" + entry.id, running_app_title(entry.id), detail, busy || !entry.can_close});
+	// the rows stay as they are while the list is read again (no flicker); only a close in progress holds them
+	const bool busy = app.closing_app;
+	std::vector<AppMenu::Row> rows;
+	if (app.running_apps) for (const auto &id : *app.running_apps) {
+		AppMenu::Row row{"app:" + id, running_app_title(id), "", busy};
+		if (const AppEntry *e = running_entry(id)) row.art = app_tile(*e);
+		row.action = tr("Close app", "Закрыть приложение");
+		rows.push_back(row);
 	}
-	rows.push_back({"back", tr("Cancel", "Отмена"), ""});
+	if (!rows.empty()) {
+		AppMenu::Row all{"close-all", tr("Close all apps", "Закрыть все приложения"), "", busy};
+		all.glyph = "close";
+		all.danger = true;
+		all.separated = true;
+		rows.push_back(all);
+	}
 	std::string hint = app.closing_app ? tr("Closing apps…", "Приложения закрываются…")
-		: app.reading_running_apps ? tr("Reading running apps…", "Читаю список запущенных приложений…")
+		: app.reading_running_apps && !app.running_apps ? tr("Reading running apps…", "Читаю список запущенных приложений…")
 		: !app.running_apps ? tr("Could not read the app list", "Не удалось прочитать список приложений")
-		: app.running_apps->empty() ? tr("No running apps", "Нет запущенных приложений") : "";
+		: app.running_apps->empty() ? tr("No running apps", "Нет запущенных приложений")
+		: tr("OK closes the selected app", "OK — закрыть выбранное приложение");
 	app.running_menu.set_list(hint, std::move(rows), now_ms());
 	app.dirty = true;
 }
@@ -1199,9 +1217,8 @@ void refresh_running_apps () {
 	if (app.reading_running_apps || app.closing_app) { render_running_apps(); return; }
 	app.reading_running_apps = true;
 	render_running_apps();
-	run_background([] {
-		auto apps = list_running_apps(APP_ID);
-		if (apps) std::stable_partition(apps->begin(), apps->end(), [] (const RunningApp &a) { return a.can_close; });
+	run_background([known = known_app_ids()] {
+		auto apps = list_running_apps(APP_ID, known);
 		post_main([apps = std::move(apps)] () mutable {
 			app.reading_running_apps = false;
 			app.running_apps = std::move(apps);
@@ -1210,22 +1227,63 @@ void refresh_running_apps () {
 	});
 }
 
+std::string closing_text () { return tr("Closing app…", "Приложение закрывается…"); }
+
+// in the place of the "Closing app…" banner, so that one banner says it all
+void notify_closed (const std::string &title, CloseAppResult result) {
+	using Result = CloseAppResult;
+	auto say = [&] (NoticeKind kind, const std::string &text) { app.notices.show_instead(kind, title, text, closing_text(), now_ms()); app.dirty = true; };
+	if (result == Result::closed) say(NoticeKind::done, tr("App closed", "Приложение закрыто"));
+	else if (result == Result::not_running) say(NoticeKind::info, tr("App is already closed", "Приложение уже закрыто"));
+	else if (result == Result::reopened) say(NoticeKind::info, tr("App reopened", "Приложение запустилось снова"));
+	else if (result == Result::protected_app) say(NoticeKind::error, tr("This app cannot be closed here", "Это приложение здесь закрыть нельзя"));
+	else say(NoticeKind::error, tr("Could not confirm that the app closed", "Не удалось подтвердить закрытие приложения"));
+}
+
+// One app, closed in the background; Running Apps reads the list again after it.
+void close_app_now (const std::string &id, const std::string &title) {
+	// the question may be dismissed by Home or by losing the foreground: one close at a time
+	if (app.closing_app) return;
+	app.closing_app = true;
+	render_running_apps();
+	notify(NoticeKind::info, title, closing_text());
+	run_background([id, title] {
+		auto result = close_running_app(id, APP_ID);
+		post_main([title, result] {
+			app.closing_app = false;
+			notify_closed(title, result);
+			if (app.running_menu.open()) refresh_running_apps();
+		});
+	});
+}
+
+// The Close button over a tile being moved: asks first.
 void ask_close_running_app (const std::string &id, const std::string &title) {
-	app.menu.open_question(title, tr("Close this app?", "Закрыть это приложение?"), tr("Close app", "Закрыть приложение"), [id, title] {
+	app.menu.open_question(title, tr("Close this app?", "Закрыть это приложение?"), tr("Close app", "Закрыть приложение"),
+		[id, title] { close_app_now(id, title); }, now_ms(), true);
+	app.dirty = true;
+}
+
+void ask_close_all_apps () {
+	if (!app.running_apps || app.running_apps->empty() || app.closing_app) return;
+	std::string names;
+	for (const auto &id : *app.running_apps) names += (names.empty() ? "" : ", ") + running_app_title(id);
+	app.menu.open_question(tr("Close all apps", "Закрыть все приложения"), fmt(tr("These apps will close: {0}", "Закроются: {0}"), names),
+		tr("Close all apps", "Закрыть все приложения"), [] {
 		if (app.closing_app) return;
 		app.closing_app = true;
 		render_running_apps();
-		notify(NoticeKind::info, title, tr("Closing app…", "Приложение закрывается…"));
-		run_background([id, title] {
-			auto result = close_running_app(id, APP_ID);
-			post_main([title, result] {
+		run_background([known = known_app_ids()] {
+			auto result = close_all_running_apps(APP_ID, known);
+			post_main([result] {
 				app.closing_app = false;
-				using Result = CloseAppResult;
-				if (result == Result::closed) notify(NoticeKind::done, title, tr("App closed", "Приложение закрыто"));
-				else if (result == Result::not_running) notify(NoticeKind::info, title, tr("App is already closed", "Приложение уже закрыто"));
-				else if (result == Result::reopened) notify(NoticeKind::info, title, tr("App reopened", "Приложение запустилось снова"));
-				else if (result == Result::protected_app) notify(NoticeKind::error, title, tr("This app cannot be closed here", "Это приложение здесь закрыть нельзя"));
-				else notify(NoticeKind::error, title, tr("Could not confirm that the app closed", "Не удалось подтвердить закрытие приложения"));
+				std::string title = tr("Running Apps", "Запущенные приложения");
+				if (result) {
+					std::string detail = fmt(tr("Closed: {0}", "Закрыто: {0}"), std::to_string(result->closed));
+					if (result->reopened) detail += " · " + fmt(tr("Reopened: {0}", "Запустилось снова: {0}"), std::to_string(result->reopened));
+					if (result->failed) detail += " · " + fmt(tr("Not closed: {0}", "Не закрылось: {0}"), std::to_string(result->failed));
+					notify(result->failed ? NoticeKind::error : NoticeKind::done, title, detail);
+				} else notify(NoticeKind::error, title, tr("Could not read the app list", "Не удалось прочитать список приложений"));
 				if (app.running_menu.open()) refresh_running_apps();
 			});
 		});
@@ -1233,48 +1291,35 @@ void ask_close_running_app (const std::string &id, const std::string &title) {
 	app.dirty = true;
 }
 
+// The list is read first and the dialog comes in with all of it at once (the quick settings stay up meanwhile, a moment).
 void open_running_apps () {
 	if (app.root == Root::no) {
+		app.quick.close(now_ms());
 		notify(NoticeKind::error, tr("Running Apps", "Запущенные приложения"), root_reason(app.root, app.root_detail));
 		return;
 	}
-	app.running_menu.open_list(tr("Running Apps", "Запущенные приложения"), "", {}, now_ms());
-	refresh_running_apps();
+	if (app.reading_running_apps || app.running_menu.open()) return;
+	app.reading_running_apps = true;
+	run_background([known = known_app_ids()] {
+		auto apps = list_running_apps(APP_ID, known);
+		post_main([apps = std::move(apps)] () mutable {
+			app.reading_running_apps = false;
+			// left meanwhile (Back, Home, another app): it does not pop up later
+			if (!app.quick.is_open() || app.screen != App::Screen::home || !app.front) return;
+			double now = now_ms();
+			app.quick.close(now);
+			app.running_apps = std::move(apps);
+			app.running_menu.open_list(tr("Running Apps", "Запущенные приложения"), "", {}, now);
+			render_running_apps();
+		});
+	});
 }
 
 void setup_running_apps () {
 	app.running_menu.on_close = [] { app.running_menu.close(); app.dirty = true; };
 	app.running_menu.on_select = [] (const std::string &key) {
-		if (key == "back") { app.running_menu.on_close(); return; }
-		if (key == "refresh") { refresh_running_apps(); return; }
-		if (key != "close-all") {
-			auto id = key.substr(4); // app:<id>
-			ask_close_running_app(id, running_app_title(id));
-			return;
-		}
-		app.menu.open_question(tr("Running Apps", "Запущенные приложения"),
-			tr("Close all non-protected apps?", "Закрыть все незащищённые приложения?"),
-			tr("Close all apps", "Закрыть все приложения"), [] {
-			if (app.closing_app) return;
-			app.closing_app = true;
-			render_running_apps();
-			run_background([] {
-				auto result = close_all_running_apps(APP_ID);
-				post_main([result] {
-					app.closing_app = false;
-					std::string title = tr("Running Apps", "Запущенные приложения");
-					if (result) {
-						auto detail = fmt(tr("Closed: {0} · Already closed: {1} · Reopened: {2} · Failed: {3}",
-							"Закрыто: {0} · Уже закрыто: {1} · Запустилось снова: {2} · Ошибок: {3}"),
-							{std::to_string(result->closed), std::to_string(result->not_running),
-							 std::to_string(result->reopened), std::to_string(result->failed)});
-						notify(result->failed ? NoticeKind::error : NoticeKind::done, title, detail);
-					} else notify(NoticeKind::error, title, tr("Could not read the app list", "Не удалось прочитать список приложений"));
-					if (app.running_menu.open()) refresh_running_apps();
-				});
-			});
-		}, now_ms(), true);
-		app.dirty = true;
+		if (key == "close-all") ask_close_all_apps();
+		else if (key.rfind("app:", 0) == 0) close_app_now(key.substr(4), running_app_title(key.substr(4)));
 	};
 }
 
@@ -1543,7 +1588,7 @@ void setup_quick () {
 	app.quick.on_activate = [] (const std::string &id) {
 		double now = now_ms();
 		if (id == "tvsettings") { app.quick.close(now); launch_system_settings(); return; }
-		if (id == "runningapps") { app.quick.close(now); open_running_apps(); return; }
+		if (id == "runningapps") { open_running_apps(); return; }
 		if (id == "screenoff") {
 			// the picture off, the sound on: the TV's power service (energySaving "screen_off" is not on this model); the TV
 			// itself turns it back on at a key
@@ -2329,11 +2374,12 @@ int main (int argc, char **argv) {
 			else if (app.screen == App::Screen::picker) app.picker.draw(now);
 			else if (app.screen == App::Screen::gallery) app.gallery.draw(now);
 			else if (app.screen == App::Screen::home_method) app.home_method.draw(now);
-			if (app.screen == App::Screen::home) app.quick.draw(app.cfg.theme, now);
-			app.running_menu.draw(app.cfg.theme, now);
-			app.menu.draw(app.cfg.theme, now);
+			if (app.screen == App::Screen::home) app.quick.draw(app.cfg.theme, now, &app.cfg);
+			app.running_menu.draw(app.cfg.theme, now, &app.cfg);
+			app.menu.draw(app.cfg.theme, now, &app.cfg);
 		}
-		app.notices.draw(now, &app.wallpaper, app.cfg, app.home.plates_for(app.wallpaper.glass().map), app.home.plates_for(app.wallpaper.old_glass().map));
+		bool popup = !saver && (active_menu() || (app.screen == App::Screen::home && app.quick.list_showing(now)));
+		app.notices.draw(now, &app.wallpaper, app.cfg, app.home.plates_for(app.wallpaper.glass().map), app.home.plates_for(app.wallpaper.old_glass().map), popup);
 		double t2 = now_ms();
 		SDL_GL_SwapWindow(app.win);
 		double t3 = now_ms();

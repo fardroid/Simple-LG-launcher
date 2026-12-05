@@ -638,10 +638,12 @@
 	"Could not confirm that the app closed": "Nie udało się potwierdzić zamknięcia aplikacji",
 	"Running Apps": "Uruchomione aplikacje",
 	"Close all apps": "Zamknij wszystkie aplikacje",
-	"Protected": "Chroniona",
 	"Closing apps…": "Zamykanie aplikacji…",
 	"Reading running apps…": "Odczytywanie listy uruchomionych aplikacji…",
 	"No running apps": "Brak uruchomionych aplikacji",
-	"Close all non-protected apps?": "Zamknąć wszystkie niechronione aplikacje?",
-	"Closed: {0} · Already closed: {1} · Reopened: {2} · Failed: {3}": "Zamknięte: {0} · Już zamknięte: {1} · Otwarte ponownie: {2} · Błędy: {3}"
+	"OK closes the selected app": "OK zamyka wybraną aplikację",
+	"These apps will close: {0}": "Te aplikacje zostaną zamknięte: {0}",
+	"Closed: {0}": "Zamknięte: {0}",
+	"Reopened: {0}": "Ponownie otwarte: {0}",
+	"Not closed: {0}": "Niezamknięte: {0}"
 }

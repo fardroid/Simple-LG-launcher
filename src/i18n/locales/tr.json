@@ -638,10 +638,12 @@
 	"Could not confirm that the app closed": "Uygulamanın kapatıldığı doğrulanamadı",
 	"Running Apps": "Çalışan uygulamalar",
 	"Close all apps": "Tüm uygulamaları kapat",
-	"Protected": "Korumalı",
 	"Closing apps…": "Uygulamalar kapatılıyor…",
 	"Reading running apps…": "Çalışan uygulamalar okunuyor…",
 	"No running apps": "Çalışan uygulama yok",
-	"Close all non-protected apps?": "Korumasız uygulamaların tümü kapatılsın mı?",
-	"Closed: {0} · Already closed: {1} · Reopened: {2} · Failed: {3}": "Kapatılan: {0} · Zaten kapalı: {1} · Yeniden açılan: {2} · Başarısız: {3}"
+	"OK closes the selected app": "OK seçili uygulamayı kapatır",
+	"These apps will close: {0}": "Şu uygulamalar kapanacak: {0}",
+	"Closed: {0}": "Kapatıldı: {0}",
+	"Reopened: {0}": "Yeniden açıldı: {0}",
+	"Not closed: {0}": "Kapatılamadı: {0}"
 }

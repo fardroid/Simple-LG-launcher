@@ -638,10 +638,12 @@
 	"Could not confirm that the app closed": "Не вдалося підтвердити закриття застосунку",
 	"Running Apps": "Запущені застосунки",
 	"Close all apps": "Закрити всі застосунки",
-	"Protected": "Захищено",
 	"Closing apps…": "Застосунки закриваються…",
 	"Reading running apps…": "Зчитуємо список запущених застосунків…",
 	"No running apps": "Немає запущених застосунків",
-	"Close all non-protected apps?": "Закрити всі незахищені застосунки?",
-	"Closed: {0} · Already closed: {1} · Reopened: {2} · Failed: {3}": "Закрито: {0} · Уже закрито: {1} · Відкрились знову: {2} · Помилки: {3}"
+	"OK closes the selected app": "OK — закрити вибраний застосунок",
+	"These apps will close: {0}": "Закриються: {0}",
+	"Closed: {0}": "Закрито: {0}",
+	"Reopened: {0}": "Запустилося знову: {0}",
+	"Not closed: {0}": "Не закрилося: {0}"
 }

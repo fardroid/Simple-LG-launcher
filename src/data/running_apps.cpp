@@ -2,6 +2,7 @@
 #include "sys/luna.h"
 
 #include <nlohmann/json.hpp>
+#include <algorithm>
 #include <chrono>
 #include <optional>
 #include <regex>
@@ -84,36 +85,74 @@ CloseAppResult close_running_app (const std::string &id, const std::string &laun
 	return Result::failed;
 }
 
-std::optional<std::vector<RunningApp>> list_running_apps (const std::string &launcher_id) {
-	auto list = running_list();
-	if (!list) return std::nullopt;
-	std::vector<RunningApp> apps;
+namespace {
+
+// The running apps that may be listed and closed: on the launcher's list, not protected, of a type that closes; once each.
+std::vector<json> eligible (const json &running, const std::string &launcher_id, const std::set<std::string> &known) {
+	std::vector<json> out;
 	std::set<std::string> seen;
-	for (const auto &app : *list) {
+	for (const auto &app : running) {
 		if (!app.is_object()) continue;
 		auto value = app.find("id");
 		if (value == app.end() || !value->is_string()) continue;
 		auto id = value->get<std::string>();
-		if (!std::regex_match(id, APP_ID) || !seen.insert(id).second) continue;
-		apps.push_back({id, can_target_running_app(id, launcher_id) && closeable_type(app)});
+		if (!known.count(id) || !can_target_running_app(id, launcher_id) || !closeable_type(app) || !seen.insert(id).second) continue;
+		out.push_back(app);
 	}
-	return apps;
+	return out;
 }
 
-std::optional<CloseAppsResult> close_all_running_apps (const std::string &launcher_id) {
-	auto apps = list_running_apps(launcher_id);
-	if (!apps) return std::nullopt;
+bool same_process (const json &before, const json &now) {
+	auto a = before.value("processid", json()), b = now.value("processid", json());
+	return a.is_null() || a == "" || b.is_null() || b == "" || a == b;
+}
+
+}  // namespace
+
+std::optional<std::vector<std::string>> list_running_apps (const std::string &launcher_id, const std::set<std::string> &known) {
+	auto list = running_list();
+	if (!list) return std::nullopt;
+	std::vector<std::string> ids;
+	for (const auto &app : eligible(*list, launcher_id, known)) ids.push_back(app["id"].get<std::string>());
+	return ids;
+}
+
+std::optional<CloseAppsResult> close_all_running_apps (const std::string &launcher_id, const std::set<std::string> &known) {
+	// a fresh list at the moment of the press: only what runs now is closed
+	auto list = running_list();
+	if (!list) return std::nullopt;
+	auto targets = eligible(*list, launcher_id, known);
 	CloseAppsResult result;
-	for (const auto &app : *apps) {
-		if (!app.can_close) continue;
-		// Look each app up again before acting. It may have stopped or changed since the first snapshot.
-		switch (close_running_app(app.id, launcher_id)) {
-		case CloseAppResult::closed: ++result.closed; break;
-		case CloseAppResult::not_running: ++result.not_running; break;
-		case CloseAppResult::reopened: ++result.reopened; break;
-		case CloseAppResult::protected_app:
-		case CloseAppResult::failed: ++result.failed; break;
+	if (targets.empty()) return result;
+	// every request at once, in one call; whether each app went is read from the running list below
+	std::string command;
+	for (const auto &app : targets) {
+		std::string id = app["id"].get<std::string>();
+		bool web = app["appType"] == "web";
+		json payload = web ? json{{"appId", id}} : json{{"id", id}, {"forceMode", true}};
+		command += "/usr/bin/luna-send -n 1 -w 2500 luna://" + (web ? WAM + "killApp" : SAM + "closeByAppId") + " " + shell_quote(payload.dump()) + " </dev/zero >/dev/null 2>&1 & ";
+	}
+	hbc_exec(command + "wait", 8000);
+
+	std::vector<int> state(targets.size(), 0);     // 0: still running, 1: closed, 2: reopened
+	const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(12500);
+	for (;;) {
+		auto now = running_list();
+		if (now) {
+			for (size_t i = 0; i < targets.size(); i++) {
+				if (state[i]) continue;
+				auto found = std::find_if(now->begin(), now->end(), [&] (const json &a) { return a.is_object() && a.value("id", json()) == targets[i]["id"]; });
+				if (found == now->end()) state[i] = 1;
+				else if (!same_process(targets[i], *found)) state[i] = 2;
+			}
 		}
+		if (std::all_of(state.begin(), state.end(), [] (int s) { return s != 0; }) || std::chrono::steady_clock::now() >= deadline) break;
+		std::this_thread::sleep_for(std::chrono::milliseconds(500));
+	}
+	for (int s : state) {
+		if (s == 1) ++result.closed;
+		else if (s == 2) ++result.reopened;
+		else ++result.failed;
 	}
 	return result;
 }

@@ -638,10 +638,12 @@
 	"Could not confirm that the app closed": "앱 종료를 확인할 수 없습니다",
 	"Running Apps": "실행 중인 앱",
 	"Close all apps": "모든 앱 종료",
-	"Protected": "보호됨",
 	"Closing apps…": "앱을 종료하는 중…",
 	"Reading running apps…": "실행 중인 앱을 확인하는 중…",
 	"No running apps": "실행 중인 앱이 없습니다",
-	"Close all non-protected apps?": "보호되지 않은 앱을 모두 종료할까요?",
-	"Closed: {0} · Already closed: {1} · Reopened: {2} · Failed: {3}": "종료됨: {0} · 이미 종료됨: {1} · 다시 열림: {2} · 실패: {3}"
+	"OK closes the selected app": "OK를 누르면 선택한 앱이 종료됩니다",
+	"These apps will close: {0}": "다음 앱이 종료됩니다: {0}",
+	"Closed: {0}": "종료됨: {0}",
+	"Reopened: {0}": "다시 열림: {0}",
+	"Not closed: {0}": "종료되지 않음: {0}"
 }
