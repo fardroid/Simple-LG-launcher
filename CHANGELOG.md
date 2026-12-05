@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.4.0
+
+- **Running Apps** in Quick settings (↓ from the app row). It lists the apps of your app row that are running, with their icons, and nothing else: the TV's own parts (Live TV, the inputs, LG Home, AirPlay, the settings, the Homebrew Channel) never show, even when the app row has them. OK closes an app at once. *Close all apps* asks first, naming the apps, then sends every close at once and waits for them together (12 s at most); a banner says how many closed, came back or did not close. The list is read before the dialog opens, so it comes in whole. LG's TVs keep some apps (YouTube, Netflix, LG Channels, as their preload service decides) loaded in the background by themselves and load them again a few seconds after they are closed (seen in the TV's log on webOS 10.3.2): they then show in the list again.
+- **Close app over a tile.** Holding OK on an app's tile shows *Close app* next to *Hide* and *Uninstall*; it asks first. The buttons over a tile also work with the pointer now.
+- **Dialogs and the lists of Quick settings are glass, like the cards.** Questions (Restart the TV, Uninstall, Reset) and *Please wait* were a plain grey box, and so was the list of values over a quick setting. They now take their glass from what is under them on the screen (the screen dimmed first, so the glass is as dark as what is round it), as the banners do, with the cards' corners, rim and liquid edge. Under a dialog lie words and lines, not a picture, so the glass is blurred at least as much as at 80 % *Frost*. Dialogs fade in and rise a little as they open.
+- **One banner while an app closes.** *App closed* (or what happened) takes the place of *Closing app…* instead of coming as a second banner.
+
+Running Apps and Close app are by [Sottio](https://github.com/Sottio) (pull requests 31 and 32), thank you!
+
 ## 2.3.0
 
 - **Switching the way of opening asks first** (Settings → Home screen → *How the launcher opens*). OK on a way used to need a second OK ("press OK again"); now the first OK opens a question, as *Restart the TV* does: the way's name, what the switch takes, and *Cancel* or *Switch*, starting on *Cancel*. The text for *Off* no longer says that the launcher closes and LG Home opens: that happens only when switching off *Swap*.
