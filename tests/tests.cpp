@@ -190,6 +190,11 @@ static void boardlayout () {
 static void config () {
 	UserConfig d = parse_config("");
 	eq(d.theme, std::string("dusk"), "defaults: dusk");
+	UserConfig f = fresh_config();
+	eq(S{f.plates, f.glass ? f.glassKind : "off", std::to_string(f.frost)}, S{"neutral", "liquid", "20"}, "a new install: liquid glass, neutral cards, 20 % frost");
+	UserConfig old = parse_config(R"({"theme":"black"})");
+	eq(S{old.plates, old.glass ? old.glassKind : "off", std::to_string(old.frost), d.plates, std::to_string(d.frost)}, S{"auto", "frost", "100", "auto", "100"},
+		"settings saved before keep the old defaults for what they lack");
 	eq(d.hiddenIds.has_value(), true, "defaults: an empty hide-list");
 	UserConfig c = parse_config(R"({"theme":"black","iconScale":87,"clock":{"weight":450,"font":"tv","size":999},"appIds":["a"],"wallpaper":{"mode":"pictures","paths":[]}})");
 	eq(c.theme, std::string("black"), "the theme is read");
@@ -554,6 +559,7 @@ static void settings () {
 	eq(S{r.theme, std::to_string(r.iconScale), std::to_string(r.sideMargin), std::to_string(r.bottomMargin), r.clockFormat, std::to_string(r.clock.size), r.clock.font},
 		S{"dusk", "100", "80", "50", "24h", "160", "inter"}, "reset restores the look, the clock and its font");
 	eq(S{r.appIds ? (*r.appIds)[0] : "", r.wallpaper.mode}, S{"a", "image"}, "reset keeps apps and wallpaper");
+	eq(S{r.plates, r.glass ? r.glassKind : "off", std::to_string(r.frost)}, S{"neutral", "liquid", "20"}, "reset gives the cards a new install's look");
 	for (const char *tab : {"look", "widgets", "wallpaper", "home"}) {
 		auto list = options_for(tab, c0, info);
 		eq(list.size() >= 1 && list.size() <= 20, true, std::string(tab) + " tab has a list of options");

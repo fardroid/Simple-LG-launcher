@@ -300,7 +300,9 @@ void load_config () {
 	if (read_file(join_path(DATA_DIR, "config.json"), raw)) logf("config: own");
 	else if (read_file(WEB_CONFIG, raw)) logf("config: from the web version");
 	else logf("config: defaults");
-	app.cfg = parse_config(raw);
+	// config.json is written only when the person changes something (a setting, the row, the city...): without it the
+	// launcher has the defaults, the new look included, whether it is new or was never changed
+	app.cfg = raw.empty() ? fresh_config() : parse_config(raw);
 	// taken over from the web version: kept as this version's own at once (that file is the web version's, and stays as it was)
 	if (!file_exists(join_path(DATA_DIR, "config.json")) && !raw.empty() && !write_file(join_path(DATA_DIR, "config.json"), config_json(app.cfg)))
 		logf("config: could not save");

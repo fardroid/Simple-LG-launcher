@@ -302,7 +302,7 @@ std::string font_label (const std::string &id) {
 }
 
 UserConfig reset_look (const UserConfig &c) {
-	UserConfig d, out = c;
+	UserConfig d, first = fresh_config(), out = c;
 	out.theme = d.theme;
 	out.iconScale = d.iconScale;
 	out.showLabels = true;
@@ -310,10 +310,11 @@ UserConfig reset_look (const UserConfig &c) {
 	out.sideMargin = d.sideMargin;
 	out.bottomMargin = d.bottomMargin;
 	out.cardSize = d.cardSize;
-	out.plates = "auto";
-	out.glass = true;
-	out.glassKind = "frost";
-	out.frost = d.frost;
+	// the cards as a new install has them
+	out.plates = first.plates;
+	out.glass = first.glass;
+	out.glassKind = first.glassKind;
+	out.frost = first.frost;
 	out.shadows = true;
 	out.clockFormat = "24h";
 	out.clock = ClockConfig();

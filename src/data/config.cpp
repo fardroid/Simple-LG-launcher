@@ -102,6 +102,15 @@ bool valid_feed_url (const std::string &url) {
 	return std::regex_match(url, re) && url.size() <= 600;
 }
 
+UserConfig fresh_config () {
+	UserConfig c;
+	c.plates = "neutral";
+	c.glass = true;
+	c.glassKind = "liquid";
+	c.frost = 20;
+	return c;
+}
+
 UserConfig parse_config (const std::string &raw) {
 	UserConfig d;
 	if (raw.empty()) return d;
