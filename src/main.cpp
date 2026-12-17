@@ -242,7 +242,8 @@ void rebuild_items () {
 	std::vector<TileModel> tiles = ordered_tiles();
 	// the fixed tiles at the end: each on its own colour, as the sections of Settings
 	// with the Swap on, LG Home's id opens the launcher itself: no tile for it then
-	if (!AS_HOME) tiles.push_back({"lg-home", "LG Home", "", "", "sys-home", "#A50034", false, ""});
+	// (on webOS 6 to 24 the launcher runs under its own id then too: the Swap's file says it is on)
+	if (!AS_HOME && !file_exists(takeover_flag_file(APP_ID))) tiles.push_back({"lg-home", "LG Home", "", "", "sys-home", "#A50034", false, ""});
 	// a new version of the launcher: its tile opens Settings on the update row (and starts the download)
 	// (not on a TV that cannot install it: the row says to update in the Homebrew Channel)
 	if (app.cfg.checkUpdates && app.update.step != UpdateState::Step::none && app.root != Root::no) tiles.push_back({"update", tr("Update the launcher", "Обновить лаунчер"), "", "", "sys-update", "#248A3D", false, ""});
@@ -1550,7 +1551,7 @@ void switch_home_way (const std::string &mode) {
 			app.home_mode = info;
 			if (info) { app.default_home = info->mode == "default"; app.helper_on = info->mode == "helper"; }
 			app.home_method.set_info(info, false);
-			refresh_settings();
+			rebuild_items();          // LG Home's tile goes with the Swap
 			show_restart();
 			std::string name = mode_text(mode).name;
 			notify(!r.ok ? NoticeKind::error : NoticeKind::done, r.ok ? fmt(tr("Done: {0}", "Готово: {0}"), name) : fmt(tr("Could not switch: {0}", "Не удалось переключить: {0}"), r.why));

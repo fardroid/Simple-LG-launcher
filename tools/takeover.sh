@@ -1,5 +1,12 @@
 #!/bin/sh
-# Puts the native launcher in LG Home's place (the Swap), the way ecklf/lg-luma does it on webOS 10/11 (tv-helper/src/home.rs):
+# Puts the native launcher in LG Home's place (the Swap). How depends on the webOS release; nothing restarts the app manager:
+#   folder   webOS 25 and 26 (releases 10 and 11) and newer: below
+#   gate     webOS 6, 22, 23 and 24 (releases 6 to 9): LG Home is a program there, and the app manager has no way to read a
+#            changed app folder again (blockSystemApp or its release is missing). The program itself is covered by a small
+#            script that opens the launcher: see homegate.sh
+#   none     older: refused. On webOS 4.5 and 5 the TV's own setting names the Home app (defaulthome.sh)
+#
+# The folder way is the one of ecklf/lg-luma on webOS 10/11 (tv-helper/src/home.rs):
 # a folder with an appinfo.json of LG Home's id (com.webos.app.home, type native) and links to the installed launcher's files
 # is bind-mounted over LG Home's app folder, and the TV's app manager is made to read that one app again (blockSystemApp,
 # then releaseBlockSystemApp). From then on everything that means "Home" starts the launcher: the Home key, Back out of the
@@ -13,6 +20,7 @@
 #   sh takeover.sh enable    put the launcher in place now, and again at every full start (boot link)
 #   sh takeover.sh disable   LG Home back, boot link removed
 #   sh takeover.sh apply     what the boot link runs (only when enabled)
+#   sh takeover.sh method    folder | gate | none: how it is done on this TV
 #   sh takeover.sh status
 #
 # Unlike the web version's Swap, LG Home's bus permissions are left alone: the program is a link to the installed one, so the
@@ -36,21 +44,58 @@ HOOK_LINK=/var/lib/webosbrew/init.d/48-launcher-homehook
 LOG=/tmp/launcher-homehook.log
 SAM=luna://com.webos.applicationManager
 HERE=$(cd "$(dirname "$0")" && pwd)
+EXE=/usr/bin/$HOME_ID
+GATE_DIR=/tmp/launcher-gate
+GATE=$GATE_DIR/home-gate
+GATE_ROOT=${GATE#/tmp}                   # how the mount table names it when /tmp is a file system of its own
+MOUNTINFO=/proc/self/mountinfo
+PROC=/proc
+RELEASE_FILE=/etc/starfish-release
+BLOCK_SCHEMA=/etc/palm/schemas/sam/applicationManager.blockSystemApp.schema
+CHECKPOINTS="/mnt/lg/cmn_data/checkpoint/$HOME_ID /tmp/checkpoint/$HOME_ID"
+# tests/test-takeover.sh sets the paths above to its own
+[ -n "$TAKEOVER_TEST" ] && . "$TAKEOVER_TEST"
 
 log () { echo "$(date '+%H:%M:%S') takeover: $*" | tee -a "$LOG"; }
 
-mounted () { grep -q " $APPDIR " /proc/mounts; }
+# The webOS release (10 is webOS 25); nothing when the TV does not say.
+major () {
+	m=$(sed -n 's/.*release \([0-9][0-9]*\)\..*/\1/p' "$RELEASE_FILE" 2>/dev/null | head -n 1)
+	[ -n "$m" ] || m=$(nyx-cmd OSInfo query webos_release 2>/dev/null | sed -n 's/^\([0-9][0-9]*\)\..*/\1/p')
+	echo "$m"
+}
+
+# How the Swap is done on this TV (see the top). The gate only where LG Home is the program the gate covers.
+method () {
+	m=$(major)
+	if [ -z "$m" ] || [ "$m" -ge 10 ]; then echo folder
+	elif [ "$m" -ge 6 ] && [ -f "$EXE" ] && grep -q '"main"[[:space:]]*:[[:space:]]*"file:///usr/bin/com\.webos\.app\.home"' "$APPDIR/appinfo.json" 2>/dev/null; then echo gate
+	else echo none
+	fi
+}
+
+folder_mounted () { grep -q " $APPDIR " /proc/mounts; }
+mounted () { if [ "$METHOD" = gate ]; then [ "$(gate_state)" = ours ]; else folder_mounted; fi; }
 
 # Is the launcher what the app manager has for Home now (its native manifest, not LG's)?
 is_ours () { luna-send -n 1 "$SAM/getAppInfo" "{\"id\":\"$HOME_ID\"}" 2>/dev/null | grep -q '"main"[[:space:]]*:[[:space:]]*"[^"]*'"$PROGRAM"'"'; }
 
 # The app manager reads one app's appinfo.json again: block it and release it at once.
+# A newer app manager (webOS 26) refuses a block without forceBlockSystemApp when its schema names it (as rawinek/webos-homebar
+# and lg-luma found). The release is sent whatever the block answered, so that Home is never left blocked.
 reread () {
-	luna-send -n 1 "$SAM/blockSystemApp" "{\"id\":\"$HOME_ID\"}" >/dev/null 2>&1
+	force=''
+	grep -q '"forceBlockSystemApp"' "$BLOCK_SCHEMA" 2>/dev/null && force=',"forceBlockSystemApp":false'
+	answer=$(luna-send -n 1 "$SAM/blockSystemApp" "{\"id\":\"$HOME_ID\"$force}" 2>/dev/null | tr -d ' \t\r\n')
+	case "$answer" in *'"returnValue":true'*|*[Aa]lready*blocked*) ;; *) log "the app manager refused to block Home: $(printf '%s' "${answer:-no answer}" | cut -c 1-200)" ;; esac
 	i=0
-	until luna-send -n 1 "$SAM/releaseBlockSystemApp" "{\"id\":\"$HOME_ID\"}" 2>/dev/null | grep -q '"returnValue":true'; do
+	while :; do
+		answer=$(luna-send -n 1 "$SAM/releaseBlockSystemApp" "{\"id\":\"$HOME_ID\"}" 2>/dev/null | tr -d ' \t\r\n')
+		case "$answer" in *'"returnValue":true'*|*[Nn]ot*blocked*) return 0 ;; esac
 		i=$((i + 1)); [ "$i" -ge 3 ] && break; sleep 1
 	done
+	log "the app manager refused to release Home: $(printf '%s' "${answer:-no answer}" | cut -c 1-200)"
+	return 1
 }
 
 wait_ours () {    # yes | no: wait up to 8 s for the app manager to report it
@@ -116,6 +161,149 @@ EOF
 	# refuses under a version 2 manifest; with an explicit 1 it did not start the launcher at all, seen on webOS 10.3.2)
 }
 
+# The Home key helper must not open the launcher over itself.
+helper_stop () {
+	[ -f "$HOOK/watch.sh" ] || return 0
+	pkill -9 -f '[l]auncher-homehook/watch.sh' 2>/dev/null
+	pkill -9 -f '[l]auncher-homehook/homekey.py' 2>/dev/null
+	rm -f /tmp/launcher-homehook-watch.pid /tmp/launcher-homekey.pid
+}
+
+# ---------- the gate (webOS 6 to 9; homegate.sh), as webosbrew/home-chooser's service/src/gate-mount.c and watcher/gate.c ----------
+
+# The places the gate is mounted at: LG Home's program, and the copies of it in jails, where a shared root takes the mount too.
+gate_points () { awk -v r="$GATE_ROOT" -v e="$EXE" '{ root = $4; sub(/\/\/deleted$/, "", root); if (substr(root, length(root) - length(r) + 1) == r && substr($5, length($5) - length(e) + 1) == e) print $5 }' "$MOUNTINFO"; }
+# What covers LG Home's program now (the last mount there is the one seen): ours | foreign | none
+gate_state () {
+	awk -v r="$GATE_ROOT" -v e="$EXE" '$5 == e { root = $4; sub(/\/\/deleted$/, "", root); s = substr(root, length(root) - length(r) + 1) == r ? "ours" : "foreign" } END { print s ? s : "none" }' "$MOUNTINFO"
+}
+
+# LG keeps a saved image of its running Home, which the app manager would bring back instead of starting the program: an empty
+# folder covers each while the gate is on (webos-homebar's home-takeover.sh, webOS 6 and 7).
+hide_checkpoints () {
+	mkdir -p "$DIR/no-checkpoint"
+	for c in $CHECKPOINTS; do
+		[ -d "$c" ] || continue
+		grep -qF " $c " "$MOUNTINFO" || mount --bind "$DIR/no-checkpoint" "$c"
+	done
+}
+show_checkpoints () {
+	for c in $CHECKPOINTS; do
+		awk -v c="$c" '$5 == c { r = $4 } END { exit r !~ /\/no-checkpoint$/ }' "$MOUNTINFO" && umount "$c" 2>/dev/null
+	done
+	return 0
+}
+
+gate_unmount () {
+	n=0
+	while [ -n "$(gate_points)" ] && [ "$n" -lt 8 ]; do
+		gate_points | while read -r point; do umount -l "$point" 2>/dev/null; done
+		n=$((n + 1))
+	done
+	show_checkpoints
+	if [ -n "$(gate_points)" ]; then log "the gate could not be taken off $EXE"; return 1; fi
+	rm -f "$GATE" "$GATE.new"
+	return 0
+}
+
+gate_mount () {
+	src=$DIR/homegate.sh
+	[ -f "$src" ] || { log "no $src"; return 1; }
+	case "$(gate_state)" in
+		ours) cmp -s "$src" "$GATE" && return 0; gate_unmount || return 1 ;;     # an update brought a new one
+	esac
+	[ "$(gate_state)" = none ] || { log "another launcher's program is mounted over LG Home: left alone"; return 1; }
+	# a copy in memory: the mount never holds a file of the launcher's, and a full start leaves nothing
+	mkdir -p "$GATE_DIR" && chmod 700 "$GATE_DIR" && cp -f "$src" "$GATE.new" && chmod 755 "$GATE.new" && mv -f "$GATE.new" "$GATE" || { log "could not write $GATE"; return 1; }
+	hide_checkpoints
+	mount --bind "$GATE" "$EXE"
+	if [ "$(gate_state)" != ours ]; then log "the mount over LG Home's program did not take"; gate_unmount; return 1; fi
+	log "the gate is in LG Home's place"
+}
+
+as_sam () { luna-send -n 1 -w 5000 -a com.webos.applicationManager "$@" </dev/zero 2>/dev/null | tr -d ' \t\r\n'; }
+
+# LG Home loaded ahead by the TV (in memory only: a full start puts LG's own policy back).
+preload () { as_sam luna://com.webos.service.preloadmanager/setPreloadPolicy "{\"application\":{\"id\":\"$HOME_ID\",\"isEnabled\":$1}}" | grep -q '"returnValue":true'; }
+
+# The LG Home that was already running goes, once: it is the old program still. Never the gate itself, which is "Home" to the
+# app manager for a moment. 0: not running, or closed; 1: no answer yet, or not sure what runs.
+close_stock () {
+	list=$(as_sam "$SAM/running" '{}')
+	case "$list" in *'"returnValue":true'*) ;; *) return 1 ;; esac
+	entry=$(printf '%s\n' "$list" | tr '{}' '\n\n' | grep "\"id\":\"$HOME_ID\"")
+	[ -n "$entry" ] || return 0
+	for pid in $(printf '%s\n' "$entry" | sed -n 's/.*"process[iI]d":"\([0-9]*\)".*/\1/p') none; do
+		[ "$pid" = none ] && break
+		case "$(readlink "$PROC/$pid/exe" 2>/dev/null)" in "$EXE"|"$EXE "*) ;; *) return 1 ;; esac
+	done
+	[ -n "$(printf '%s\n' "$entry" | sed -n 's/.*"process[iI]d":"\([0-9]*\)".*/\1/p')" ] || return 1
+	rm -f "$GATE_DIR/decided"
+	as_sam "$SAM/closeByAppId" "{\"id\":\"$HOME_ID\",\"forceMode\":true}" | grep -q '"returnValue":true' || return 1
+	closed=yes
+	log "closed LG Home"
+}
+
+# Closing LG Home can leave nothing on the screen, and the TV does not always open Home again then (seen by Home Chooser on
+# webOS 6.5.2 during a start): after 20 s with nothing in front and no run of the gate, Home is asked for once.
+settle () {
+	sleep 20
+	[ -f "$GATE_DIR/decided" ] && return 0
+	now=$(as_sam "$SAM/getForegroundAppInfo" '{}')
+	case "$now" in *'"returnValue":true'*) ;; *) return 0 ;; esac
+	case "$now" in *'"appId":"'[!\"]*) return 0 ;; esac
+	[ "$(gate_state)" = ours ] || return 0
+	log "nothing on the screen after LG Home closed: Home asked for"
+	as_sam "$SAM/launch" "{\"id\":\"$HOME_ID\"}" >/dev/null
+}
+
+# LG Home no longer loaded ahead, and the one running closed: tried every 10 s for 2 minutes, as the TV answers late in a start.
+clear_stock () {
+	tries=0; off=no; gone=no; closed=no
+	while [ "$(gate_state)" = ours ]; do
+		[ "$off" = yes ] || { preload false && off=yes; }
+		[ "$gone" = yes ] || { close_stock && gone=yes; }
+		[ "$off$gone" = yesyes ] && break
+		tries=$((tries + 1)); [ "$tries" -ge "${1:-12}" ] && break
+		sleep 10
+	done
+	[ "$closed" = yes ] && settle
+	return 0
+}
+
+take_gate () {
+	rm -f "$GATE_DIR/released" "$GATE_DIR/decided"
+	gate_mount || return 1
+	helper_stop
+	preload false
+	close_stock
+	# does this TV really start the gate as Home, and the launcher from it? Home is asked for, with a second launch after 6 s, and
+	# the launcher has to be in front, opened by the gate, within 15 s. If not, everything is taken back.
+	i=0
+	as_sam "$SAM/launch" "{\"id\":\"$HOME_ID\"}" >/dev/null
+	while [ "$i" -lt 15 ]; do
+		[ -f "$GATE_DIR/decided" ] && [ "$(front)" = "$APP_ID" ] && break
+		# a Home that was loaded already came up as itself: it is closed, and the next launch is the gate's
+		[ "$i" = 3 ] && close_stock
+		[ "$i" = 6 ] && as_sam "$SAM/launch" "{\"id\":\"$HOME_ID\"}" >/dev/null
+		sleep 1; i=$((i + 1))
+	done
+	if ! [ -f "$GATE_DIR/decided" ] || [ "$(front)" != "$APP_ID" ]; then
+		log "Home did not open the launcher: LG Home put back"
+		give_back_gate
+		as_sam "$SAM/launch" "{\"id\":\"$APP_ID\"}" >/dev/null
+		return 1
+	fi
+	log "the launcher is the TV's Home"
+}
+
+give_back_gate () {
+	gate_unmount; r=$?
+	preload true
+	rm -f "$GATE_DIR/released" "$GATE_DIR/decided"
+	return $r
+}
+
 give_back () {
 	if mounted; then umount "$APPDIR" 2>/dev/null || umount -l "$APPDIR"; fi
 	reread
@@ -137,12 +325,7 @@ take () {
 			return 1
 		fi
 	fi
-	# the Home key helper must not open the launcher over itself
-	if [ -f "$HOOK/watch.sh" ]; then
-		pkill -9 -f '[l]auncher-homehook/watch.sh' 2>/dev/null
-		pkill -9 -f '[l]auncher-homehook/homekey.py' 2>/dev/null
-		rm -f /tmp/launcher-homehook-watch.pid /tmp/launcher-homekey.pid
-	fi
+	helper_stop
 	was=$(front)
 	stop_lg_home
 	luna-send -n 1 "$SAM/closeByAppId" "{\"id\":\"$APP_ID\"}" >/dev/null 2>&1
@@ -168,19 +351,39 @@ take () {
 	log "the launcher is the TV's Home"
 }
 
+METHOD=$(method)
+
 case "$1" in
 	enable)
+		[ "$METHOD" = none ] && { echo "refused: this webOS ($(major)) has no way to put a launcher in LG Home's place"; exit 1; }
 		mkdir -p "$DIR"
 		touch "$FLAG"
 		cp -f "$0" "$DIR/takeover.sh" 2>/dev/null
+		[ "$HERE" = "$DIR" ] || cp -f "$HERE/homegate.sh" "$DIR/homegate.sh" 2>/dev/null
 		printf '#!/bin/sh\n# Puts the launcher in LG Home'"'"'s place at every full start. Remove with: sh %s disable\nsh %s apply >/dev/null 2>&1 &\n' "$DIR/takeover.sh" "$DIR/takeover.sh" > "$LINK"
 		chmod +x "$LINK" "$DIR/takeover.sh"
 		# the helper is not needed at start-up any more
 		[ -L "$HOOK_LINK" ] && mv -f "$HOOK_LINK" "$DIR/48-launcher-homehook.off"
+		if [ "$METHOD" = gate ]; then
+			take_gate || { rm -f "$FLAG" "$LINK"; exit 1; }
+			( clear_stock ) </dev/null >/dev/null 2>&1 &
+			exit 0
+		fi
 		take || { rm -f "$FLAG" "$LINK"; exit 1; }
 		;;
 	apply)
 		[ -f "$FLAG" ] || exit 0
+		if [ "$METHOD" = gate ]; then
+			# at a full start: at once, before LG Home is asked for; only the apps folder is waited for (it can come late)
+			i=0; until [ -f "$LAUNCHER/appinfo.json" ] || [ "$i" -ge 30 ]; do sleep 1; i=$((i + 1)); done
+			if [ ! -f "$LAUNCHER/appinfo.json" ]; then
+				[ -f "$GUARD" ] && { sh "$GUARD" check; [ $? = 3 ] && exit 0; }
+				[ -f "$LAUNCHER/appinfo.json" ] || { log "the launcher is not there: LG Home stays"; exit 0; }
+			fi
+			gate_mount && clear_stock
+			[ -f "$GUARD" ] && sh "$GUARD" watch-start
+			exit 0
+		fi
 		# at a full start: wait until the app manager answers
 		i=0; until luna-send -n 1 "$SAM/getAppInfo" "{\"id\":\"$HOME_ID\"}" 2>/dev/null | grep -q returnValue || [ "$i" -ge 30 ]; do sleep 1; i=$((i + 1)); done
 		# the launcher's folder empty: an uninstall is guard.sh's to decide (it takes this way back too: exit 3)
@@ -191,10 +394,12 @@ case "$1" in
 		;;
 	disable)
 		rm -f "$FLAG" "$LINK"
-		give_back
+		was=$(front)
+		if [ "$METHOD" = gate ]; then give_back_gate; else give_back; fi
 		[ -e "$DIR/48-launcher-homehook.off" ] && mv -f "$DIR/48-launcher-homehook.off" "$HOOK_LINK"
 		[ -x "$HOOK/apply.sh" ] && sh "$HOOK/apply.sh" >/dev/null 2>&1
-		luna-send -n 1 -w 10000 "$SAM/launch" "{\"id\":\"$HOME_ID\"}" >/dev/null 2>&1
+		# with the gate the launcher is an app of its own and keeps the screen; in the folder way it was Home, and went with it
+		[ "$METHOD" = gate ] && [ "$was" = "$APP_ID" ] && [ -f "$LAUNCHER/appinfo.json" ] || luna-send -n 1 -w 10000 "$SAM/launch" "{\"id\":\"$HOME_ID\"}" >/dev/null 2>&1
 		log "LG Home is back in its place"
 		;;
 	refresh)
@@ -204,14 +409,24 @@ case "$1" in
 		if [ "$HERE" != "$DIR" ] && ! cmp -s "$0" "$DIR/takeover.sh"; then
 			cp -f "$0" "$DIR/takeover.sh" && chmod +x "$DIR/takeover.sh" && log "updated its copy from the installed launcher"
 		fi
+		if [ "$METHOD" = gate ]; then
+			[ "$HERE" = "$DIR" ] || cmp -s "$HERE/homegate.sh" "$DIR/homegate.sh" || cp -f "$HERE/homegate.sh" "$DIR/homegate.sh"
+			# the gate gave LG Home back because the launcher was not there (Home pressed during an update): it is again. One that
+			# gave it back for another reason stays off until the Swap is chosen again or a full start.
+			[ "$(cat "$GATE_DIR/released" 2>/dev/null)" = missing ] && rm -f "$GATE_DIR/released"
+			[ -f "$GATE_DIR/released" ] || gate_mount >/dev/null
+			echo "ok"; exit 0
+		fi
 		stage >/dev/null 2>&1
 		echo "ok"
 		;;
+	method) echo "$METHOD" ;;
 	status)
+		echo "method: $METHOD"
 		echo "enabled: $([ -f "$FLAG" ] && echo yes || echo no)"
 		echo "mounted: $(mounted && echo yes || echo no)"
-		echo "Home is the launcher: $(is_ours && echo yes || echo no)"
+		[ "$METHOD" = gate ] || echo "Home is the launcher: $(is_ours && echo yes || echo no)"
 		echo "boot link: $([ -e "$LINK" ] && echo yes || echo no)"
 		;;
-	*) echo "usage: sh $0 enable | disable | apply | refresh | status"; exit 1 ;;
+	*) echo "usage: sh $0 enable | disable | apply | refresh | method | status"; exit 1 ;;
 esac

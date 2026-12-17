@@ -22,7 +22,8 @@
 #   (no argument, from the boot link) starts the watcher in the background and returns at once
 #
 # Based on Hearth's tools/webos11-permission.sh, by ganondorft (Hearth pull request #6). Here it also watches for updates.
-# The finding is webosbrew/webos-homebrew-channel#255; the Homebrew Channel's own fix (#233) is not in a release yet.
+# The finding is webosbrew/webos-homebrew-channel#255; the Homebrew Channel's own fix (#233) is in its release 0.8.0: with that
+# one this script is not needed.
 # Set FORCE=1 to run it on webOS 25 or older (for testing).
 
 APP_ID=tld.my.simplelauncher

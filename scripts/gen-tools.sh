@@ -10,7 +10,7 @@ ID=$1
 OUT=$2
 WEB_ID=tld.my.simplelauncher
 mkdir -p "$OUT/homehook"
-for f in homemode.sh defaulthome.sh webos26-access.sh takeover.sh helper.sh migrate.sh lastinput.sh guard.sh homehook/watch.sh homehook/apply.sh homehook/stock.sh homehook/diagnose.sh homehook/homekey.py homehook/boot.sh; do
+for f in homemode.sh defaulthome.sh webos26-access.sh takeover.sh homegate.sh helper.sh migrate.sh lastinput.sh guard.sh homehook/watch.sh homehook/apply.sh homehook/stock.sh homehook/diagnose.sh homehook/homekey.py homehook/boot.sh; do
 	src=tools/$f
 	if [ "$ID" = "$WEB_ID" ]; then cp "$src" "$OUT/$f"; continue; fi
 	# ([l]auncher-homehook: the pattern that finds the helper's processes without finding itself)

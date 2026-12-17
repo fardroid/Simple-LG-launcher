@@ -30,7 +30,7 @@ check "stock.sh reports itself done" "$(DRY_RUN=1 ALLOW="$T/allow" sh "$S/stock.
 check "stock.sh asks the watcher to stand down" "$([ -f "$T/allow" ] && echo yes)" "yes"
 rm -f "$T/allow"
 for f in watch.sh apply.sh stock.sh diagnose.sh; do check "$f is valid shell" "$(sh -n "$S/$f" && echo ok)" "ok"; done
-for f in defaulthome.sh lastinput.sh takeover.sh; do check "$f is valid shell" "$(sh -n "$S/../$f" && echo ok)" "ok"; done
+for f in defaulthome.sh lastinput.sh takeover.sh homegate.sh homemode.sh guard.sh; do check "$f is valid shell" "$(sh -n "$S/../$f" && echo ok)" "ok"; done
 
 # ---- watch.sh: when does it open the launcher? ----
 cat > "$T/luna.sh" <<'LUNA'

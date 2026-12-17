@@ -797,6 +797,15 @@ static void homemode () {
 	HomeModeInfo no_choice{"none", false, "10.3.2"};
 	eq(mode_note("default", no_choice).blocked, true, "the official way is blocked where the TV cannot choose a Home app");
 	eq(mode_note("default", HomeModeInfo{"none", true, "10.3.2"}).blocked, false, "and open where it can");
+	{
+		auto old = parse_mode_status("mode=none\ncan_default=yes\ncan_mount=no\nrelease=5.6.1\nrestart=no\n");
+		eq(old && mode_note("mount", old).blocked, true, "webOS 5: no Swap there");
+		eq(old && !mode_note("default", old).blocked && !mode_note("default", old).text.empty(), true, "webOS 5: the Home app way, with what it does not do");
+		auto gate = parse_mode_status("mode=none\ncan_default=no\ncan_mount=yes\nrelease=7.6.0\nrestart=no\n");
+		eq(gate && !mode_note("mount", gate).blocked && mode_note("default", gate).blocked, true, "webOS 22: the Swap, and no Home app to choose");
+		auto now = parse_mode_status("mode=none\ncan_default=yes\nrelease=10.3.2\n");
+		eq(now && !mode_note("mount", now).blocked && mode_note("default", now).text.empty(), true, "webOS 25: both, with nothing to add");
+	}
 	eq(!mode_note("mount", std::nullopt).blocked && !mode_note("helper", std::nullopt).blocked, true, "the Swap and the helper are in the native version");
 	eq(run_command("x.y", "helper"), std::string("sh '/media/developer/apps/usr/palm/applications/x.y/tools/helper.sh' run"), "the helper is switched on by helper.sh");
 	eq(hook_dir("x.y") + " " + alive_file("tld.my.simplelauncher"), std::string("/media/developer/launcher-native-homehook /tmp/launcher-alive"), "the helper's folders follow the id");

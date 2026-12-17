@@ -17,7 +17,8 @@
 #   sh guard.sh sync [on|off]  (the installed launcher, and the ways' scripts) the files above as they should be now; on|off is
 #                              Settings → "Delete the data when the launcher is uninstalled" (kept as it was when left out)
 #   sh guard.sh boot           what the boot link runs: "check" in the background
-#   sh guard.sh check          the check; exit 3 when it took everything back, 0 otherwise
+#   sh guard.sh check          the check; exit 3 when it took everything back, 4 when the TV did not let it yet (it is tried again
+#                              by the watcher and at the next full start), 0 otherwise
 #   sh guard.sh reset          Settings → "Reset the launcher" (run detached, after the launcher closes): every way off, the
 #                              launcher's data and the person's files deleted, and the launcher started again as if new
 #   sh guard.sh uninstall      Settings → "Uninstall the launcher": every way off, the launcher uninstalled, then everything
@@ -66,6 +67,7 @@ WEB_ID=tld.my.simple""launcher
 NATIVE_ID=tld.my.simple""launcher.native
 PERSONAL="/media/developer/calendar.txt /media/developer/cals /media/developer/wallpapers /media/developer/launcher-config.json"
 HOME_ID=com.webos.app.home
+GATE=/tmp/launcher-gate/home-gate
 
 log () { echo "$(date '+%H:%M:%S') guard: $*" >> "$LOG"; [ -n "$DRY_RUN" ] && echo "$*"; }
 # a change: done, or only said under DRY_RUN
@@ -167,9 +169,20 @@ clean_up () {
 	# makes the next full start run the check again and finish (every step below does nothing when its part is gone already).
 	[ -f "$DIR/guard.sh" ] && act link_write
 	# the ways, each with its own copy (they live outside the app folder)
-	[ -f "$DH_DIR/enabled" ] && [ -f "$DH_DIR/defaulthome.sh" ] && { act sh "$DH_DIR/defaulthome.sh" disable >/dev/null 2>&1; log "Home app: LG Home is the TV's Home again"; }
+	[ -f "$DH_DIR/enabled" ] && [ -f "$DH_DIR/defaulthome.sh" ] && {
+		act sh "$DH_DIR/defaulthome.sh" disable >/dev/null 2>&1
+		if [ -z "$DRY_RUN" ] && [ -f "$DH_DIR/enabled" ]; then
+			# the TV did not take LG Home back as its Home app: taking the rest away now would leave the Home button with an app
+			# that is gone, and nothing to put it right. All of it stays for the next try: the watcher's, or the next full start's
+			log "Home app: the TV still names the launcher: trying again later"
+			return 1
+		fi
+		log "Home app: LG Home is the TV's Home again"
+	}
 	[ -f "$TK_DIR/enabled" ] && [ -f "$TK_DIR/takeover.sh" ] && { act sh "$TK_DIR/takeover.sh" disable >/dev/null 2>&1; log "Swap: LG Home is back in its place"; }
 	grep -q " /usr/palm/applications/$HOME_ID " /proc/mounts 2>/dev/null && act umount -l "/usr/palm/applications/$HOME_ID"
+	# the Swap of webOS 6 to 24, over LG Home's program: ours only (another launcher may have its own there)
+	grep " /usr/bin/$HOME_ID " /proc/self/mountinfo 2>/dev/null | tail -n 1 | grep -q "${GATE#/tmp}" && act umount -l "/usr/bin/$HOME_ID"
 	helper_stop
 	[ -f "$ACCESS_DIR/webos26-access.sh" ] && act sh "$ACCESS_DIR/webos26-access.sh" remove >/dev/null 2>&1
 	lastinput_back
@@ -185,6 +198,7 @@ clean_up () {
 	else
 		log "Delete the data was off: the launcher's data, the calendar links and the wallpapers stay"
 	fi
+	act rm -rf /tmp/launcher-gate
 	act rm -f /tmp/launcher-* 2>/dev/null
 	# the folder before the link: a link left by a power cut here finds no script and does nothing
 	act rm -rf "$DIR"
@@ -196,6 +210,7 @@ clean_up () {
 		log "the TV keeps the launcher's start-up rules until a full start: restarting it"
 		restart_tv
 	fi
+	return 0
 }
 
 # Three looks, ${RECHECK:-15} s apart: each waits for the TV's whole app list and asks whether the launcher is in it and in its
@@ -210,7 +225,9 @@ check () {
 		unknown) rmdir "$LOCK"; log "the TV's app list did not come: nothing done"; return 0 ;;
 	esac
 	if wipe_on; then clean_up wipe; else clean_up keep; fi
+	done=$?
 	rmdir "$LOCK" 2>/dev/null
+	[ "$done" = 0 ] || return 4
 	return 3
 }
 
@@ -318,7 +335,7 @@ case "${1:-boot}" in
 			log "uninstall: the TV did not remove the launcher: nothing more done"; relaunch; rm -f "$0"; exit 1
 		fi
 		RECHECK=5; NAP=5; WAIT_ROUNDS=24
-		if [ "$(launcher_state)" = gone ]; then clean_up wipe; else log "uninstall: the app list still names the launcher: nothing more done"; fi
+		if [ "$(launcher_state)" = gone ]; then clean_up wipe || watch_start; else log "uninstall: the app list still names the launcher: nothing more done"; fi
 		rm -f "$0"
 		;;
 	*) echo "usage: sh $0 sync [on|off] | boot | check | watch-start | reset | uninstall"; exit 1 ;;

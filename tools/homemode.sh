@@ -3,14 +3,15 @@
 # One way at a time: the way that is on now is switched off and checked to be off before the new one is switched on,
 # and a way that does not take is undone, so the TV is never left with two of them or none half-done.
 #
-#   sh homemode.sh status            prints mode=<none|helper|default|mount>, can_default=<yes|no>, release=<webOS release>,
+#   sh homemode.sh status            prints mode=<none|helper|default|mount>, can_default=<yes|no>, can_mount=<yes|no>,
+#                                    release=<webOS release>,
 #                                    restart=<yes|no> (the TV needs a full restart to read the start-up rules there are now)
 #   sh homemode.sh set <none|default|mount>
 #   sh homemode.sh run <none|default|mount>     what the launcher starts: set, in the background, with the result in $RESULT
 #
 # The ways:
-#   default  tools/defaulthome.sh: the TV's own choice of Home app (webOS 25 and newer)
-#   mount    tools/takeover.sh: the launcher mounted in LG Home's own folder
+#   default  tools/defaulthome.sh: the TV's own choice of Home app (webOS 4.5 and 5, webOS 25 and newer)
+#   mount    tools/takeover.sh: the launcher mounted in LG Home's place (webOS 6 to 24: its program; 25 and newer: its folder)
 #   helper   the Home key helper (src/homehook): the launcher installs and starts it itself, after "set none" here
 #   none     LG Home is Home; the launcher is an ordinary app
 #
@@ -76,7 +77,14 @@ mode () {
 	fi
 }
 
+# LG Home names itself a Home app on webOS 4.5, 5, 25 and newer, where the TV's setting chooses it. On webOS 6 to 24 it does
+# not, and the Home key opens LG Home by its id whatever the setting says.
 can_default () {
+	case "$(sed -n 's/.*release \([0-9][0-9]*\)\..*/\1/p' /etc/starfish-release 2>/dev/null | head -n 1)" in
+		6|7|8|9) return 1 ;;
+		4|5) luna-send -n 1 luna://com.webos.settingsservice/getSystemSettings '{"category":"general","keys":["defaultApps"]}' 2>/dev/null | tr -d ' \\' | grep -q '"home":"' || return 1
+			AM=luna://com.webos.applicationManager ;;
+	esac
 	luna-send -n 1 "$AM/getAppInfo" '{"id":"com.webos.app.home","properties":["id","appCategory"]}' 2>/dev/null | grep -q '"appCategory"[^]]*"home"'
 }
 
@@ -142,7 +150,7 @@ set_mode () {
 		mount)
 			out=$(sh "$HERE/takeover.sh" enable 2>&1)
 			# takeover.sh puts LG Home back itself when the TV does not take the launcher
-			if [ "$(mode)" = mount ] && grep -q " /usr/palm/applications/com.webos.app.home " /proc/mounts; then echo "ok mount"
+			if [ "$(mode)" = mount ] && sh "$HERE/takeover.sh" status | grep -q '^mounted: yes'; then echo "ok mount"
 			else sh "$HERE/takeover.sh" disable >/dev/null 2>&1; helper_off; echo "failed mount: $(echo "$out" | tail -n 1)$(restore "$was")"; return 1; fi
 			;;
 	esac
@@ -155,6 +163,7 @@ case "$1" in
 	status)
 		echo "mode=$(mode)"
 		echo "can_default=$(can_default && echo yes || echo no)"
+		echo "can_mount=$([ "$(sh "$HERE/takeover.sh" method)" = none ] && echo no || echo yes)"
 		echo "release=$(nyx-cmd OSInfo query webos_release 2>/dev/null)"
 		echo "restart=$(restart_needed && echo yes || echo no)"
 		;;
