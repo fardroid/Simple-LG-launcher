@@ -1,8 +1,9 @@
-// The apps and inputs on the TV (lib/apps.ts, lib/inputs.ts, lib/launch.ts). A native app may ask the app manager for the list
-// itself (the web version needed the Homebrew Channel for that), and read the icon files straight from the TV.
+// The apps and inputs on the TV (lib/apps.ts, lib/inputs.ts, lib/launch.ts). Up to webOS 25 a native app may
+// ask the TV for the lists itself; webOS 26 refuses it, and they are read as root through the Homebrew Channel (apps.cpp).
 #pragma once
 
 #include <functional>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -25,8 +26,8 @@ struct InputSource {
 
 /** The live list from the app manager; `done` on the main thread (an empty list when the TV did not answer). */
 void list_apps (std::function<void(std::vector<AppEntry>)> done);
-/** Live TV (when the TV has a tuner) and the external inputs, by port. */
-void list_inputs (const std::string &live_tv_label, const std::string &launcher_label, std::function<void(std::vector<InputSource>)> done);
+/** Live TV (when the TV has a tuner) and the external inputs, by port; none when the TV did not answer. */
+void list_inputs (const std::string &live_tv_label, const std::string &launcher_label, std::function<void(std::optional<std::vector<InputSource>>)> done);
 /** The list as last seen (for an instant first paint), and keeping it. */
 std::vector<AppEntry> cached_apps (const std::string &file);
 void cache_apps (const std::string &file, const std::vector<AppEntry> &apps);

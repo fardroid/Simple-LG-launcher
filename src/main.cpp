@@ -341,8 +341,12 @@ void read_device_names (const std::string &plugged) {
 
 // The inputs with what is plugged in: read at the start and each time the launcher comes back to the front (a console switched
 // on meanwhile). The row is built again only when something changed.
+void read_lists_again ();
+
 void refresh_inputs () {
-	list_inputs(tr("Live TV", "Прямой эфир"), tr("Launcher", "Лаунчер"), [] (std::vector<InputSource> inputs) {
+	list_inputs(tr("Live TV", "Прямой эфир"), tr("Launcher", "Лаунчер"), [] (std::optional<std::vector<InputSource>> read) {
+		if (!read) { read_lists_again(); return; }        // the inputs read before stay
+		std::vector<InputSource> inputs = *read;
 		std::string plugged, now_text, was_text;
 		for (auto &in : inputs) {
 			bool hdmi = in.id.rfind("HDMI", 0) == 0;
@@ -368,6 +372,7 @@ void refresh_apps () {
 		app.manual_refresh = false;
 		if (apps.empty()) {
 			if (manual) notify(NoticeKind::error, tr("Could not read the app list", "Не удалось прочитать список приложений"));
+			read_lists_again();
 			return;
 		}
 		if (manual) {
@@ -388,6 +393,20 @@ void refresh_apps () {
 		rebuild_items();
 	});
 	refresh_inputs();
+}
+
+// The apps or the inputs did not come: just after a full start the Homebrew Channel, which webOS 26 needs for them, starts later
+// than the launcher. Asked again every 5 s, for a minute at most in one run of the launcher.
+void read_lists_again () {
+	static int left = 12;
+	static bool waiting = false;
+	if (waiting || left <= 0) return;
+	waiting = true;
+	left--;
+	std::thread([] {
+		std::this_thread::sleep_for(std::chrono::seconds(5));
+		post_main([] { waiting = false; refresh_apps(); });
+	}).detach();
 }
 
 void ask_tv () {
