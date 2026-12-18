@@ -87,15 +87,17 @@ Install 2.2.4 over it, the same way you updated before. It keeps the same app ID
 
 Settings → Home screen → About → **Check for new versions**. With it on, the launcher looks on GitHub once a day for a newer version. When there is one, a note appears on the home screen and an *Update* tile in the row. Press it: the launcher downloads the package, checks it against its SHA-256 checksum and installs it through the TV's own installer, then opens again in the new version. Nothing is downloaded or installed until you ask. No SSH, no `.ipk`, no computer. The row under the switch checks right away. Installing needs root (the Homebrew Channel).
 
-### webOS 26: one command, once
+### webOS 26: Homebrew Channel 0.8.0 or newer
 
-This is the only thing you may have to run by hand, and only on webOS 26. There apps are no longer allowed to use the Homebrew Channel's command service by default, so even on a rooted TV the launcher gets *"Denied method call "exec" for category "/""*, and everything that needs root stays greyed out. (The Homebrew Channel tracks this in [webos-homebrew-channel#255](https://github.com/webosbrew/webos-homebrew-channel/issues/255).) Once, over SSH on the TV:
+webOS 26 no longer lets apps use the command service of Homebrew Channel 0.7.3, so even on a rooted TV the launcher gets *"Denied method call "exec" for category "/""*: everything that needs root stays greyed out, and the list of apps and inputs cannot be read (webOS 26 does not give it to apps directly either). Homebrew Channel [0.8.0](https://github.com/webosbrew/webos-homebrew-channel/releases/tag/v0.8.0) fixes this ([issue 255](https://github.com/webosbrew/webos-homebrew-channel/issues/255)): update it, and nothing else is needed.
+
+If you stay on 0.7.3, run this once, over SSH on the TV:
 
 ```bash
 sh /media/developer/apps/usr/palm/applications/tld.my.simplelauncher/tools/webos26-access.sh install
 ```
 
-It adds one permission to the launcher (the group `org.webosbrew.hbchannel.service.group`, which the Homebrew Channel's own app has) and reopens it. webOS writes that permission file again on every install or update, so the script also leaves a small watcher running (started at each boot from the Homebrew Channel's startup folder): after an update it adds the permission back by itself, so updates from Settings keep working. Settings shows the same command where it is needed. Before uninstalling the launcher, run it with `remove`. On webOS 25 and older it does nothing. The fix is from [Hearth](https://github.com/rudra-avatar/Hearth) (by ganondorft); I have no webOS 26 TV to try it on.
+It adds one permission to the launcher (the group `org.webosbrew.hbchannel.service.group`, which the Homebrew Channel's own app has) and reopens it. webOS writes that permission file again on every install or update, so the script also leaves a small watcher running (started at each boot from the Homebrew Channel's startup folder): after an update it adds the permission back by itself, so updates from Settings keep working. Before uninstalling the launcher, run it with `remove`. On webOS 25 and older it does nothing. The fix is from [Hearth](https://github.com/rudra-avatar/Hearth) (by ganondorft); I have no webOS 26 TV to try it on.
 
 ## Making it the home screen
 
@@ -103,7 +105,7 @@ On the TV: Settings → Home screen → **How the launcher opens**. It lists fou
 
 **1. Home app** (the one I use on webOS 25). webOS lets you choose which app is Home, the way a computer lets you choose its browser: the launcher declares itself a Home app (`appCategory: ["home"]`) and is chosen with the TV's own `setDefaultApp`. The Home button and Back out of the last app then open the launcher. The Home app does not decide what opens when the TV is switched on: the TV's boot manager does, by why it was switched on (`firstAppByPowerOnReason` in `/etc/palm/bootd.json`), and otherwise it opens LG Home by its ID or the last input. It reads `/var/luna/preferences/bootd.json` instead when that file is there (LG's own override, which [Hearth](https://github.com/rudra-avatar/Hearth) uses for *When the TV turns on, open…*). This way puts a copy of LG's file there with the power button, the TV's own button, the plug and a cold start sent to the launcher, so the TV opens it straight away, behind its own start-up cover. It takes effect from the TV's next full start. LG's *start with Home* is left as you set it. When the last app closes (or a long press of Back closes one), the TV's app manager opens its *idle app*, which the TV's system profile names, not the Home app: LG Home. This way names the launcher there too, with a file in `/var/webos-profile/override/` (LG's own way to change the profile), so the launcher opens with no LG Home before it; switched off, the file goes and LG Home is the idle app again at once. Where the TV has no such profile, nothing is changed and the launcher still opens itself over LG Home. A small watcher still opens the launcher if LG Home comes up some other way. Nothing of LG's is replaced (the copy is only read while it is there), and LG Home stays on its own tile. Things to know:
 
-- Only on TVs that offer the choice (webOS 25 and newer).
+- Only on TVs that offer the choice: webOS 25 and newer, and webOS 4.5 and 5. On webOS 4.5 and 5 it is one setting of the TV (the one LG's own *Home Style* writes), as [Home Chooser](https://github.com/webosbrew/home-chooser) and Hearth do it: the Home button opens the launcher, and switching the TV on stays as it was. I have no such TV: it is checked by tests only.
 - After standby the launcher starts from scratch when you press Home, in 2–3 seconds.
 - Up to 2.2.2 this way switched *start with Home* off, and after a full start (the plug, a power cut) the TV came back on its last HDMI input even when the launcher was on the screen. 2.2.3 puts the setting back as it was, once, and then leaves it alone.
 - The copy is made only from the LG file this version knows; after a firmware update that changes LG's file, the copy is left out and LG Home shows first again until a launcher update knows the new file.
@@ -115,6 +117,8 @@ On the TV: Settings → Home screen → **How the launcher opens**. It lists fou
 - The method is from [Lumen](https://github.com/ammar027/lumen-webos).
 
 **2. Swap** (for TVs that can't choose a Home app). A small folder is mounted over LG Home's app folder: in it are links to the launcher's program and a manifest with LG Home's ID, so the TV starts the launcher thinking it is LG Home. Nothing on the read-only system is changed (it all lives in memory), and *Off* undoes it. Switching the TV on shows what was on before; when that was the launcher, it opens straight away. The method comes from [Luma](https://github.com/ecklf/lg-luma) and [Glasshouse](https://github.com/rorygallagher2024/glasshouse).
+
+On webOS 6, 22, 23 and 24 the Swap works in another way, because the TV cannot read a changed app folder again there: LG Home's program is covered (in memory only) by a small script that opens the launcher (`tools/homegate.sh`). The way is the one of [Home Chooser](https://github.com/webosbrew/home-chooser/blob/main/docs/home-gate.md) and [Homebar](https://github.com/rawinek/webos-homebar). The TV's app manager is never restarted, which is what cost other launchers the sound over HDMI or the picture. When you switch it on, the launcher checks that Home really opens it and puts LG Home back if not. I have no such TV: it is checked by tests only, so please report how it goes.
 
 **3. Helper.** A small script on the TV watches for LG Home and opens the launcher over it, from the moment the TV starts. Nothing is mounted or replaced, but LG Home can flash for a moment, and the script keeps running. Switching the TV on shows what was on before; the launcher is never opened over an input or Live TV.
 
@@ -179,6 +183,7 @@ For the weather the launcher sends the coordinates of your city to Open-Meteo, p
 - [partridgeworks/webos-launcher](https://github.com/partridgeworks/webos-launcher), which Hearth itself grew out of.
 - [Lumen](https://github.com/ammar027/lumen-webos), for the official way to be the TV's Home app, and [openhome-webos](https://github.com/devic021/openhome-webos), for waking up into it (used up to 2.2.0).
 - [Luma](https://github.com/ecklf/lg-luma) and [Glasshouse](https://github.com/rorygallagher2024/glasshouse), for the way to take LG Home's place, and Luma for the start-up picture.
+- [Home Chooser](https://github.com/webosbrew/home-chooser) by webosbrew and [Homebar](https://github.com/rawinek/webos-homebar) by rawinek, for the Swap on webOS 6 to 24, and Home Chooser for the Home app way on webOS 4.5 and 5.
 - [webos-debloat](https://gist.github.com/lucataco/7c303b443934008a9031a55cfca552ec) by lucataco, for the TV tweaks.
 - [SDL-webOS](https://github.com/webosbrew/SDL-webOS) and the [native toolchain](https://github.com/webosbrew/native-toolchain) by webosbrew, [nlohmann/json](https://github.com/nlohmann/json), [pugixml](https://pugixml.org) and [QR Code generator](https://www.nayuki.io/page/qr-code-generator-library) by Nayuki.
 - [Open-Meteo](https://open-meteo.com) for the free weather, and the [webOS Homebrew](https://www.webosbrew.org/) project, without which none of this would run.

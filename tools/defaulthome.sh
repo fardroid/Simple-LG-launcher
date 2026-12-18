@@ -5,6 +5,13 @@
 # changed, and it lasts across a full restart. The method and its checks follow docs/native-home.md in
 # ammar027/lumen-webos (tried there on webOS 25).
 #
+# On webOS 4.5 and 5 (releases 4.10 and 5) the TV has the same choice as a plain setting: general/defaultApps, "home" (LG's own
+# Settings → Home Style writes it: com.webos.app.fullhome or com.webos.app.home), and the Home key opens the app it names. The
+# app manager has no setDefaultApp there, so the setting is written, with its other entries kept: the way of
+# webosbrew/home-chooser (service/src/watcher/record.c) and of Hearth (src/homeapp). Only that is changed there: no start-up
+# rules, no idle app, no watcher (none of them exists on those TVs as this script knows it); switching the TV on and closing
+# the last app open what the TV opens by itself. What was there before is kept ($STOCK) and put back.
+#
 # Switching the TV on is left to the TV, and so is LG's "start with Home" (homeAutoLaunch): this way does not change it. With
 # it on, the TV opens LG Home by name, and the watcher below opens the launcher instead. With it off, the TV opens its last
 # input (the general settings lastInputApp / physicalLastInputApp), and that is only ever a real input (HDMI, Live TV): after
@@ -75,6 +82,21 @@ RULES_SUM=$DIR/bootd.stock.md5
 PROFILES=/var/webos-profile/override
 IDLE=$PROFILES/$(echo "$APP_ID" | tr . _)_profile.json
 SYSPROFILE=luna://com.webos.service.systemprofile
+STOCK=$DIR/stock-home
+RELEASE_FILE=/etc/starfish-release
+SYSAPPS=/usr/palm/applications
+# tests/test-takeover.sh sets the paths above to its own
+[ -n "$DEFAULTHOME_TEST" ] && . "$DEFAULTHOME_TEST"
+
+# webOS 4.5 or 5: the Home app is a plain setting (see the top)
+RECORD=no
+case "$(sed -n 's/.*release \([0-9][0-9]*\.[0-9][0-9]*\)\..*/\1/p' "$RELEASE_FILE" 2>/dev/null | head -n 1)" in 4.10|5.*) RECORD=yes ;; esac
+if [ "$RECORD" = yes ]; then
+	AM=luna://com.webos.applicationManager
+	# LG's own Home: what the setting named before, else the full-screen one where it is installed
+	LG_HOME=$(cat "$STOCK" 2>/dev/null)
+	case "$LG_HOME" in com.webos.app.home|com.webos.app.fullhome) ;; *) LG_HOME=com.webos.app.home; [ -f "$SYSAPPS/com.webos.app.fullhome/appinfo.json" ] && LG_HOME=com.webos.app.fullhome ;; esac
+fi
 
 log () { echo "$(date '+%H:%M:%S') defaulthome: $*" | tee -a "$LOG"; }
 # A script started through the Homebrew Channel's service inherits its open sockets (file descriptors 3 and up), and one that
@@ -95,9 +117,22 @@ defaults () { luna-send -n 1 "$SETTINGS/getSystemSettings" '{"category":"general
 # Can the TV's default apps be read at all? (Out of the box the list has no "home" entry: LG Home is then Home.)
 readable () { defaults | grep -q '"returnValue"[[:space:]]*:[[:space:]]*true'; }
 
+# A reply on one line, the setting as an object also where the TV gives it as text ("{\"home\":...}").
+record_flat () { printf '%s' "$1" | tr -d ' \t\r\n' | sed -e 's/\\"/"/g' -e 's/"defaultApps":"{/"defaultApps":{/' -e 's/"defaultApps":\({[^{}]*}\)"/"defaultApps":\1/'; }
+# webOS 4.5 and 5: $1 written as the Home app, the other entries as they are. A setting that is not there, or that this script
+# cannot read whole (something nested in it), is never written over.
+record_set () {
+	old=$(record_flat "$(defaults)" | sed -n 's/.*"defaultApps":{\([^{}]*\)}.*/\1/p')
+	case "$old" in *'"home":"'*) ;; *) log "the TV's default apps cannot be read as they should be: not changed"; return 1 ;; esac
+	case "$old" in *'['*|*\\*) log "the TV's default apps hold something unknown: not changed"; return 1 ;; esac
+	new=$(printf '%s' "$old" | sed "s/\"home\":\"[^\"]*\"/\"home\":\"$1\"/")
+	luna-send -n 1 -w 10000 "$SETTINGS/setSystemSettings" "{\"category\":\"general\",\"settings\":{\"defaultApps\":{$new}}}" 2>/dev/null | grep -q '"returnValue"[[:space:]]*:[[:space:]]*true'
+}
+
 # The app that the "home" category names now; LG Home when the list names none.
 current () {
 	out=$(defaults)
+	[ "$RECORD" = yes ] && out=$(record_flat "$out")
 	echo "$out" | grep -q '"returnValue"[[:space:]]*:[[:space:]]*true' || return 0
 	app=$(echo "$out" | sed -n 's/.*"home"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
 	echo "${app:-$LG_HOME}"
@@ -109,6 +144,7 @@ has_home_category () {
 }
 
 set_home () {
+	[ "$RECORD" = yes ] && { record_set "$1"; return; }
 	luna-send -n 1 "$AM/setDefaultApp" "{\"category\":\"home\",\"appId\":\"$1\"}" 2>/dev/null | grep -q '"returnValue"[[:space:]]*:[[:space:]]*true'
 }
 
@@ -182,6 +218,7 @@ put_settings_back () {
 # The copies of 2.2.0 that added the launcher to keepAliveApps (mounted over files in $LAYERS, in RAM), taken off. The app
 # manager is not restarted for it: it keeps the list it read until the next full start, which reads LG's files again.
 keepalive_off () {
+	[ "$RECORD" = yes ] && return 0
 	for f in $(grep -oE " $LAYERS/[^ ]+" /proc/mounts); do umount "$f" 2>/dev/null; done
 	if [ -d "$COPIES" ]; then
 		luna-send -n 1 "$CONFIG/reconfigure" '{}' >/dev/null 2>&1
@@ -200,6 +237,7 @@ front_app () { luna-send -n 1 -w 5000 "$AM/getForegroundAppInfo" '{}' 2>/dev/nul
 # For up to 12 s: LG Home in front is replaced by the launcher (opened as Home, the way the Home key does); anything else that
 # comes up (an input, an app, the launcher) ends it. Just after waking nothing is in front for a moment.
 home_to_launcher () {
+	[ "$RECORD" = yes ] && return 0
 	i=0; asked=0
 	while [ "$i" -lt 12 ]; do
 		[ -f "$FLAG" ] || return 0
@@ -235,6 +273,7 @@ watch_wake () {
 }
 
 watch_start () {
+	[ "$RECORD" = yes ] && return 0
 	watching && return 0
 	( fdclean; setsid nohup sh "$DIR/defaulthome.sh" watch </dev/null >/dev/null 2>&1 & )
 }
@@ -305,6 +344,7 @@ rules_make () {   # LG's file with our reasons -> stdout; fails when LG's file i
 \1\"lastPowerOn\": \"$APP_ID\"/" "$STOCK_RULES"
 }
 rules_on () {
+	[ "$RECORD" = yes ] && return 0
 	if [ -f "$RULES" ] && ! rules_ours; then log "start-up rules: $RULES is not ours: left alone"; return 1; fi
 	sum=$(md5sum "$STOCK_RULES" 2>/dev/null | cut -d ' ' -f 1)
 	rules_ours && [ "$sum" = "$(cat "$RULES_SUM" 2>/dev/null)" ] && return 0
@@ -329,6 +369,7 @@ idle_app () {
 idle_text () { printf '{"idleApp":{"_packageIncluded":true,"_configuration":"idleApp.json","support":true,"appId":"%s"}}\n' "$APP_ID"; }
 idle_rescan () { luna-send -n 1 -w 10000 "$SYSPROFILE/debug/rescan" '{}' >/dev/null 2>&1; sleep 2; }
 idle_on () {
+	[ "$RECORD" = yes ] && return 0
 	[ -d "$PROFILES" ] || { log "idle app: this TV has no $PROFILES: LG Home comes when the last app closes"; return 1; }
 	now=$(idle_app)
 	case "$now" in
@@ -353,9 +394,22 @@ idle_off () {
 
 give_back () {
 	watch_stop
-	set_home "$LG_HOME" || log "setDefaultApp for LG Home was not accepted"
-	put_settings_back
-	rm -f "$FLAG" "$LINK"
+	# on webOS 4.5 and 5 only what is ours: LG Home or another launcher chosen since in the TV's own settings stays
+	i=0
+	while [ "$RECORD" = no ] && [ "$i" = 0 ] || [ "$(current)" = "$APP_ID" ]; do
+		[ "$i" -ge 5 ] && break
+		[ "$i" -gt 0 ] && sleep 2
+		set_home "$LG_HOME" || log "the TV did not accept LG Home as the Home app"
+		i=$((i + 1))
+	done
+	if [ "$(current)" = "$APP_ID" ]; then
+		# the Home button still opens the launcher: this way stays on, with its boot link and what it kept, so that switching it
+		# off (or the check for an uninstall, guard.sh) can be tried again
+		log "the launcher is still the TV's Home app: not switched off"
+		return 1
+	fi
+	[ "$RECORD" = no ] && put_settings_back
+	rm -f "$FLAG" "$LINK" "$STOCK"
 	rules_off
 	idle_off
 	keepalive_off
@@ -374,18 +428,22 @@ case "$1" in
 		was=$(current)
 		mkdir -p "$DIR"
 		defaults > "$BEFORE"
-		set_home "$APP_ID" || { log "setDefaultApp was not accepted; nothing changed"; exit 1; }
-		if [ "$(current)" != "$APP_ID" ]; then
-			log "the TV did not keep the launcher as Home"; give_back; exit 1
-		fi
+		[ "$RECORD" = yes ] && case "$was" in com.webos.app.home|com.webos.app.fullhome) echo "$was" > "$STOCK"; LG_HOME=$was ;; esac
+		# marked as on before the change itself: should the power go in between, the next start (or switching it off) still knows
 		touch "$FLAG"
 		here=$(cd "$(dirname "$0")" && pwd)
 		[ "$here" = "$DIR" ] || cp -f "$0" "$DIR/defaulthome.sh" 2>/dev/null
 		chmod +x "$DIR/defaulthome.sh" 2>/dev/null
-		old_guard_off
 		link_check
-		keep_settings || log "could not read the last input: disable will name LG Home there if needed"
-		settings_check || log "could not check the last input settings"
+		set_home "$APP_ID" || { log "the TV did not accept the launcher as the Home app; nothing changed"; [ "$(current)" = "$APP_ID" ] || rm -f "$FLAG" "$LINK" "$STOCK"; exit 1; }
+		if [ "$(current)" != "$APP_ID" ]; then
+			log "the TV did not keep the launcher as Home"; give_back; exit 1
+		fi
+		old_guard_off
+		if [ "$RECORD" = no ]; then
+			keep_settings || log "could not read the last input: disable will name LG Home there if needed"
+			settings_check || log "could not check the last input settings"
+		fi
 		rules_on
 		idle_on
 		keepalive_off
@@ -397,7 +455,7 @@ case "$1" in
 		watch_start
 		;;
 	disable)
-		give_back
+		give_back || exit 1
 		# switched off from the launcher's Settings (homemode.sh): the launcher stays in front, it may have a question to ask
 		[ -n "$KEEP_FRONT" ] || open_home "$LG_HOME" >/dev/null || true
 		;;
@@ -417,6 +475,8 @@ case "$1" in
 			log "the launcher is not there: nothing done"
 		elif ! has_home_category "$APP_ID"; then
 			log "the launcher has no home category: LG Home put back"; give_back
+		elif [ "$RECORD" = yes ]; then
+			[ -f "$GUARD" ] && sh "$GUARD" watch-start
 		else
 			old_guard_off
 			settings_check
@@ -438,8 +498,7 @@ case "$1" in
 		fi
 		old_guard_off
 		link_check
-		keep_settings
-		settings_check
+		if [ "$RECORD" = no ]; then keep_settings; settings_check; fi
 		rules_on
 		idle_on
 		keepalive_off
@@ -448,7 +507,7 @@ case "$1" in
 		echo "ok"
 		;;
 	point)
-		[ -f "$FLAG" ] || exit 0
+		[ -f "$FLAG" ] && [ "$RECORD" = no ] || exit 0
 		settings_check
 		;;
 	watch)

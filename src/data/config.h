@@ -88,6 +88,10 @@ struct UserConfig {
 
 /** Settings from their saved text, checked value by value (the defaults for anything missing or wrong), as parseConfig. */
 UserConfig parse_config (const std::string &raw);
+/** The settings of a launcher whose settings were never changed (no config.json): liquid glass, neutral cards and 20 % frost.
+ *  Settings read from a file keep the old defaults (frosted glass, cards in Auto, 100 % frost) for what they lack, so an update
+ *  changes nothing for someone who changed anything. */
+UserConfig fresh_config ();
 std::string config_json (const UserConfig &c);
 std::vector<int> range_values (const Range &r);
 

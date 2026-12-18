@@ -1,6 +1,7 @@
 #include "data/apps.h"
 
 #include "core/log.h"
+#include "core/tasks.h"
 #include "sys/fs.h"
 #include "sys/luna.h"
 
@@ -16,7 +17,7 @@ struct CatalogApp { const char *id, *title, *icon, *color; };
 #include "data/catalog.inc"
 
 // apps LG lists that make no sense on the launcher (the launcher itself, promotions)
-const char *HIDDEN_IDS[] = {"tld.my.simplelauncher", "tld.my.simplelauncher.native", "google.assistant.promo", "com.webos.app.discovery"};
+const char *HIDDEN_IDS[] = {"tld.my.simplelauncher", "tld.my.simplelauncher.native", "google.assistant.promo"};
 const char *SETTINGS_IDS[] = {"com.palm.app.settings", "com.webos.app.settings"};
 const char *LIVE_TV = "com.webos.app.livetv";
 
@@ -32,11 +33,68 @@ bool hidden (const std::string &id) {
 	return false;
 }
 
-void app_exists (const std::string &id, std::function<void(bool)> done) {
-	luna_call("luna://com.webos.applicationManager/getAppLoadStatus", json({{"appId", id}}).dump(), [done] (const std::string &r) {
+// What the TV is asked about its apps and inputs. An app may ask by itself up to webOS 25. On webOS 26 (release 11) an installed
+// app lost the "public" group and the TV refuses it (issue 34): there the same call is made as root, through the Homebrew
+// Channel, as the web version did and as ecklf/lg-luma does. Everywhere the other way is tried when the first gives no answer.
+const int ROOT_FIRST = 11;
+
+int release = -1;                                    // the webOS release (10 is webOS 25); 0: the TV did not say
+std::vector<std::function<void()>> release_waiting;
+
+void with_release (std::function<void()> fn) {
+	if (release >= 0) { fn(); return; }
+	release_waiting.push_back(std::move(fn));
+	if (release_waiting.size() > 1) return;
+	luna_call("luna://com.webos.service.tv.systemproperty/getSystemInfo", R"({"keys":["sdkVersion"]})", [] (const std::string &r) {
 		json j = json::parse(r, nullptr, false);
-		done(j.is_object() && j.value("exist", false));
+		std::string v = j.is_object() && j.contains("sdkVersion") && j["sdkVersion"].is_string() ? j["sdkVersion"].get<std::string>() : "";
+		release = atoi(v.c_str());
+		logf("webOS release %s: the TV's lists are read %s first", v.empty() ? "unknown" : v.c_str(), release >= ROOT_FIRST ? "as root" : "directly");
+		auto waiting = std::move(release_waiting);
+		release_waiting.clear();
+		for (auto &fn : waiting) fn();
 	}, 4000);
+}
+
+using Reply = std::function<void(const json &)>;     // null: no answer with the part asked for
+
+/** The reply when it has `key`, else null (and the refusal in the log). */
+json with_key (const std::string &reply, const std::string &uri, const char *key, const char *way) {
+	json j = json::parse(reply, nullptr, false);
+	if (j.is_object() && j.contains(key)) return j;
+	logf("%s (%s): %s", uri.c_str(), way, reply.empty() ? "no answer" : reply.substr(0, 200).c_str());
+	return nullptr;
+}
+
+void ask_directly (const std::string &uri, const std::string &payload, const char *key, int timeout_ms, Reply done) {
+	luna_call(uri, payload, [=] (const std::string &r) { done(with_key(r, uri, key, "directly")); }, timeout_ms);
+}
+
+void ask_as_root (const std::string &uri, const std::string &payload, const char *key, int timeout_ms, Reply done) {
+	run_background([=] {
+		bool ok = false;
+		std::string why;
+		// webOS 5's luna-send ends before the reply when its input is at the end (as in running_apps.cpp)
+		std::string out = hbc_exec("/usr/bin/luna-send -n 1 -w " + std::to_string(timeout_ms) + " " + uri + " " + shell_quote(payload) + " </dev/zero", timeout_ms + 2000, &ok, &why);
+		post_main([=] { done(with_key(ok ? out : why, uri, key, "as root")); });
+	});
+}
+
+void ask_tv (const std::string &uri, const std::string &payload, const char *key, int timeout_ms, Reply done) {
+	with_release([=] {
+		bool root_first = release >= ROOT_FIRST;
+		auto first = root_first ? ask_as_root : ask_directly, second = root_first ? ask_directly : ask_as_root;
+		first(uri, payload, key, timeout_ms, [=] (const json &j) {
+			if (!j.is_null()) done(j);
+			else second(uri, payload, key, timeout_ms, done);
+		});
+	});
+}
+
+void app_exists (const std::string &id, std::function<void(bool)> done) {
+	ask_tv("luna://com.webos.applicationManager/getAppLoadStatus", json({{"appId", id}}).dump(), "exist", 4000, [done] (const json &j) {
+		done(j.is_object() && j["exist"].is_boolean() && j["exist"].get<bool>());
+	});
 }
 
 }  // namespace
@@ -45,9 +103,8 @@ void set_package_dir (const std::string &dir) { pkg_dir = dir; }
 const std::string &package_dir () { return pkg_dir; }
 
 void list_apps (std::function<void(std::vector<AppEntry>)> done) {
-	luna_call("luna://com.webos.applicationManager/listLaunchPoints", "{}", [done] (const std::string &r) {
+	ask_tv("luna://com.webos.applicationManager/listLaunchPoints", "{}", "launchPoints", 10000, [done] (const json &j) {
 		std::vector<AppEntry> out;
-		json j = json::parse(r, nullptr, false);
 		if (j.is_object() && j["launchPoints"].is_array()) {
 			for (auto &p : j["launchPoints"]) {
 				std::string id = p.value("id", std::string()), title = p.value("title", std::string());
@@ -64,32 +121,30 @@ void list_apps (std::function<void(std::vector<AppEntry>)> done) {
 				a.removable = p.contains("removable") && p["removable"].is_boolean() ? (p["removable"].get<bool>() ? 1 : 0) : -1;
 				out.push_back(a);
 			}
-		} else logf("listLaunchPoints: %s", r.substr(0, 200).c_str());
+		}
 		done(out);
-	}, 10000);
+	});
 }
 
-void list_inputs (const std::string &live_tv_label, const std::string &launcher_label, std::function<void(std::vector<InputSource>)> done) {
-	luna_call("luna://com.webos.service.eim/getAllInputStatus", "{}", [=] (const std::string &r) {
+void list_inputs (const std::string &live_tv_label, const std::string &launcher_label, std::function<void(std::optional<std::vector<InputSource>>)> done) {
+	ask_tv("luna://com.webos.service.eim/getAllInputStatus", "{}", "devices", 8000, [=] (const json &j) {
+		if (!j.is_object() || !j["devices"].is_array()) { done(std::nullopt); return; }
 		std::vector<InputSource> external;
-		json j = json::parse(r, nullptr, false);
-		if (j.is_object() && j["devices"].is_array()) {
-			for (auto &d : j["devices"]) {
-				std::string app = d.value("appId", std::string()), label = d.value("label", std::string());
-				bool self = app == "tld.my.simplelauncher" || app == "tld.my.simplelauncher.native";
-				if (app.empty() || (label.empty() && !self)) continue;
-				InputSource s;
-				s.id = d.value("id", std::string());
-				s.appId = app;
-				s.label = label.empty() ? launcher_label : label;
-				s.port = d.value("port", 0);
-				s.connected = d.value("connected", true);
-				s.icon = d.value("icon", std::string("hdmigeneric.png"));
-				if (s.icon.empty()) s.icon = "hdmigeneric.png";
-				external.push_back(s);
-			}
-			std::stable_sort(external.begin(), external.end(), [] (const InputSource &a, const InputSource &b) { return a.port < b.port; });
+		for (auto &d : j["devices"]) {
+			std::string app = d.value("appId", std::string()), label = d.value("label", std::string());
+			bool self = app == "tld.my.simplelauncher" || app == "tld.my.simplelauncher.native";
+			if (app.empty() || (label.empty() && !self)) continue;
+			InputSource s;
+			s.id = d.value("id", std::string());
+			s.appId = app;
+			s.label = label.empty() ? launcher_label : label;
+			s.port = d.value("port", 0);
+			s.connected = d.value("connected", true);
+			s.icon = d.value("icon", std::string("hdmigeneric.png"));
+			if (s.icon.empty()) s.icon = "hdmigeneric.png";
+			external.push_back(s);
 		}
+		std::stable_sort(external.begin(), external.end(), [] (const InputSource &a, const InputSource &b) { return a.port < b.port; });
 		app_exists(LIVE_TV, [=] (bool tuner) {
 			std::vector<InputSource> out;
 			if (tuner) out.push_back({"LIVE_TV", LIVE_TV, live_tv_label, 0, true, "", "tv.png"});

@@ -242,7 +242,8 @@ void rebuild_items () {
 	std::vector<TileModel> tiles = ordered_tiles();
 	// the fixed tiles at the end: each on its own colour, as the sections of Settings
 	// with the Swap on, LG Home's id opens the launcher itself: no tile for it then
-	if (!AS_HOME) tiles.push_back({"lg-home", "LG Home", "", "", "sys-home", "#A50034", false, ""});
+	// (on webOS 6 to 24 the launcher runs under its own id then too: the Swap's file says it is on)
+	if (!AS_HOME && !file_exists(takeover_flag_file(APP_ID))) tiles.push_back({"lg-home", "LG Home", "", "", "sys-home", "#A50034", false, ""});
 	// a new version of the launcher: its tile opens Settings on the update row (and starts the download)
 	// (not on a TV that cannot install it: the row says to update in the Homebrew Channel)
 	if (app.cfg.checkUpdates && app.update.step != UpdateState::Step::none && app.root != Root::no) tiles.push_back({"update", tr("Update the launcher", "Обновить лаунчер"), "", "", "sys-update", "#248A3D", false, ""});
@@ -300,7 +301,9 @@ void load_config () {
 	if (read_file(join_path(DATA_DIR, "config.json"), raw)) logf("config: own");
 	else if (read_file(WEB_CONFIG, raw)) logf("config: from the web version");
 	else logf("config: defaults");
-	app.cfg = parse_config(raw);
+	// config.json is written only when the person changes something (a setting, the row, the city...): without it the
+	// launcher has the defaults, the new look included, whether it is new or was never changed
+	app.cfg = raw.empty() ? fresh_config() : parse_config(raw);
 	// taken over from the web version: kept as this version's own at once (that file is the web version's, and stays as it was)
 	if (!file_exists(join_path(DATA_DIR, "config.json")) && !raw.empty() && !write_file(join_path(DATA_DIR, "config.json"), config_json(app.cfg)))
 		logf("config: could not save");
@@ -339,8 +342,12 @@ void read_device_names (const std::string &plugged) {
 
 // The inputs with what is plugged in: read at the start and each time the launcher comes back to the front (a console switched
 // on meanwhile). The row is built again only when something changed.
+void read_lists_again ();
+
 void refresh_inputs () {
-	list_inputs(tr("Live TV", "Прямой эфир"), tr("Launcher", "Лаунчер"), [] (std::vector<InputSource> inputs) {
+	list_inputs(tr("Live TV", "Прямой эфир"), tr("Launcher", "Лаунчер"), [] (std::optional<std::vector<InputSource>> read) {
+		if (!read) { read_lists_again(); return; }        // the inputs read before stay
+		std::vector<InputSource> inputs = *read;
 		std::string plugged, now_text, was_text;
 		for (auto &in : inputs) {
 			bool hdmi = in.id.rfind("HDMI", 0) == 0;
@@ -366,6 +373,7 @@ void refresh_apps () {
 		app.manual_refresh = false;
 		if (apps.empty()) {
 			if (manual) notify(NoticeKind::error, tr("Could not read the app list", "Не удалось прочитать список приложений"));
+			read_lists_again();
 			return;
 		}
 		if (manual) {
@@ -386,6 +394,20 @@ void refresh_apps () {
 		rebuild_items();
 	});
 	refresh_inputs();
+}
+
+// The apps or the inputs did not come: just after a full start the Homebrew Channel, which webOS 26 needs for them, starts later
+// than the launcher. Asked again every 5 s, for a minute at most in one run of the launcher.
+void read_lists_again () {
+	static int left = 12;
+	static bool waiting = false;
+	if (waiting || left <= 0) return;
+	waiting = true;
+	left--;
+	std::thread([] {
+		std::this_thread::sleep_for(std::chrono::seconds(5));
+		post_main([] { waiting = false; refresh_apps(); });
+	}).detach();
 }
 
 void ask_tv () {
@@ -1529,7 +1551,7 @@ void switch_home_way (const std::string &mode) {
 			app.home_mode = info;
 			if (info) { app.default_home = info->mode == "default"; app.helper_on = info->mode == "helper"; }
 			app.home_method.set_info(info, false);
-			refresh_settings();
+			rebuild_items();          // LG Home's tile goes with the Swap
 			show_restart();
 			std::string name = mode_text(mode).name;
 			notify(!r.ok ? NoticeKind::error : NoticeKind::done, r.ok ? fmt(tr("Done: {0}", "Готово: {0}"), name) : fmt(tr("Could not switch: {0}", "Не удалось переключить: {0}"), r.why));

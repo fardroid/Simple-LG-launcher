@@ -24,6 +24,8 @@ std::optional<HomeModeInfo> parse_mode_status (const std::string &out) {
 	info.mode = m[2];
 	static const std::regex can_re(R"((^|\n)can_default=yes(\r?\n|$))");
 	info.can_default = std::regex_search(out, can_re);
+	static const std::regex no_mount_re(R"((^|\n)can_mount=no(\r?\n|$))");
+	info.can_mount = !std::regex_search(out, no_mount_re);
 	static const std::regex restart_re(R"((^|\n)restart=yes(\r?\n|$))");
 	info.restart = std::regex_search(out, restart_re);
 	static const std::regex rel_re(R"((^|\n)release=([^\n]*))");
@@ -54,16 +56,16 @@ ModeText mode_text (const std::string &mode) {
 		tr("The launcher becomes the TV's Home app, and the TV opens it when switched on: the TV's start-up rules name it.", "Лаунчер становится домашним приложением ТВ, и ТВ открывает его при включении: его называют правила запуска ТВ."),
 		{tr("Home and Back out of the last app open the launcher", "Home и выход из последнего приложения открывают лаунчер"),
 			tr("LG Home is not replaced and keeps its tile", "LG Home не подменяется и остаётся на своей плитке")},
-		{tr("Only where the TV lets you choose a Home app (webOS 25)", "Только где ТВ даёт выбрать домашнее приложение (webOS 25)"),
+		{tr("Only where the TV lets you choose a Home app (webOS 4.5, 5, 25 and 26)", "Только где ТВ даёт выбрать домашнее приложение (webOS 4.5, 5, 25 и 26)"),
 			tr("After standby the launcher takes 2–3 seconds to open", "После сна лаунчер открывается за 2–3 секунды"),
 			tr("Changes the TV's Home app and start-up rules (put back when switched off)", "Меняет домашнее приложение и правила запуска ТВ (при выключении возвращаются)"),
 			tr("Switch this off before updating the TV's firmware", "Перед обновлением прошивки ТВ выключите этот способ")}};
 	if (mode == "mount") return {
-		tr("Swap: the launcher in LG Home's folder", "Подмена: лаунчер в папке LG Home"),
-		tr("The TV still thinks it is opening LG Home, but the launcher is put in LG Home's folder for it to find.", "Телевизор по-прежнему думает, что открывает LG Home, но в его папку подложен лаунчер."),
+		tr("Swap: the launcher in LG Home's place", "Подмена: лаунчер на месте LG Home"),
+		tr("The TV still thinks it is opening LG Home, but finds the launcher in its place.", "Телевизор по-прежнему думает, что открывает LG Home, но на его месте находит лаунчер."),
 		{tr("Works on TVs that cannot choose a Home app", "Работает на ТВ, где домашнее приложение выбрать нельзя"),
 			tr("The TV treats the launcher exactly like its own Home", "ТВ обращается с лаунчером точно как со своим Home")},
-		{tr("Puts a folder over LG Home's own (in memory only: gone after a restart)", "Накрывает папку LG Home своей (только в памяти: исчезает после перезагрузки)"),
+		{tr("Covers LG Home's files with its own (in memory only: gone after a restart)", "Накрывает файлы LG Home своими (только в памяти: исчезает после перезагрузки)"),
 			tr("After a full restart LG Home shows for about 40 seconds", "После полной перезагрузки около 40 секунд виден LG Home"),
 			tr("LG Home itself cannot be opened while it is on", "Сам LG Home открыть нельзя, пока это включено")}};
 	if (mode == "helper") return {
@@ -80,6 +82,10 @@ ModeText mode_text (const std::string &mode) {
 
 ModeNote mode_note (const std::string &mode, const std::optional<HomeModeInfo> &info) {
 	if (mode == "default" && info && !info->can_default) return {true, tr("This TV does not let you choose a Home app", "Этот ТВ не даёт выбрать домашнее приложение")};
+	// on webOS 4.5 and 5 only the Home key's app is chosen (tools/defaulthome.sh)
+	if (mode == "default" && info && !info->release.empty() && release_major(info->release) < 10)
+		return {false, tr("On this webOS only the Home button opens the launcher, not switching the TV on", "На этой webOS лаунчер открывает только кнопка Home, но не включение ТВ")};
+	if (mode == "mount" && info && !info->can_mount) return {true, tr("This way does not exist on this TV's webOS", "На webOS этого ТВ такого способа нет")};
 	return {false, ""};
 }
 
@@ -93,6 +99,7 @@ std::string run_command (const std::string &app_id, const std::string &mode) {
 std::string migrate_command (const std::string &app_id) { return "sh '" + tools_dir(app_id) + "/migrate.sh'; true"; }
 std::string name_last_input_command (const std::string &app_id, const std::string &id) { return "sh '" + tools_dir(app_id) + "/lastinput.sh' name '" + id + "'; true"; }
 std::string restore_last_input_command (const std::string &app_id) { return "sh '" + tools_dir(app_id) + "/lastinput.sh' restore; true"; }
+std::string takeover_flag_file (const std::string &app_id) { return is_web(app_id) ? "/media/developer/launcher-takeover/enabled" : "/media/developer/launcher-native-takeover/enabled"; }
 std::string takeover_refresh_command (const std::string &app_id) { return "sh '" + tools_dir(app_id) + "/takeover.sh' refresh; true"; }
 std::string helper_refresh_command (const std::string &app_id) { return "sh '" + tools_dir(app_id) + "/helper.sh' refresh; true"; }
 std::string guard_sync_command (const std::string &app_id, bool wipe) { return "sh '" + tools_dir(app_id) + "/guard.sh' sync " + (wipe ? "on" : "off") + "; true"; }

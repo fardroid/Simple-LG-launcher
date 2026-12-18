@@ -98,11 +98,17 @@ build/tests: $(TEST_SRCS) $(shell find src tests -name '*.h') src/i18n/dates.inc
 build/test-running-apps: tests/test-running-apps.cpp src/data/running_apps.cpp src/data/running_apps.h src/sys/luna.h
 	@mkdir -p build
 	c++ -std=c++17 -O1 -Wall -Isrc -Ithird_party -o $@ $(filter %.cpp,$^)
-test: build/tests build/test-running-apps
+build/test-apps: tests/test-apps.cpp src/data/apps.cpp src/data/apps.h src/data/catalog.inc src/sys/luna.h src/core/tasks.h
+	@mkdir -p build
+	c++ -std=c++17 -O1 -Wall -Isrc -Ithird_party -o $@ $(filter %.cpp,$^)
+test: build/tests build/test-running-apps build/test-apps
 	./build/tests
 	./build/test-running-apps
+	./build/test-apps
 	node scripts/check-i18n.mjs
 	sh tests/test-homehook.sh
+	sh tests/test-takeover.sh
+	sh tests/test-undo.sh
 
 clean:
 	rm -rf build

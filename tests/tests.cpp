@@ -190,6 +190,11 @@ static void boardlayout () {
 static void config () {
 	UserConfig d = parse_config("");
 	eq(d.theme, std::string("dusk"), "defaults: dusk");
+	UserConfig f = fresh_config();
+	eq(S{f.plates, f.glass ? f.glassKind : "off", std::to_string(f.frost)}, S{"neutral", "liquid", "20"}, "a new install: liquid glass, neutral cards, 20 % frost");
+	UserConfig old = parse_config(R"({"theme":"black"})");
+	eq(S{old.plates, old.glass ? old.glassKind : "off", std::to_string(old.frost), d.plates, std::to_string(d.frost)}, S{"auto", "frost", "100", "auto", "100"},
+		"settings saved before keep the old defaults for what they lack");
 	eq(d.hiddenIds.has_value(), true, "defaults: an empty hide-list");
 	UserConfig c = parse_config(R"({"theme":"black","iconScale":87,"clock":{"weight":450,"font":"tv","size":999},"appIds":["a"],"wallpaper":{"mode":"pictures","paths":[]}})");
 	eq(c.theme, std::string("black"), "the theme is read");
@@ -554,6 +559,7 @@ static void settings () {
 	eq(S{r.theme, std::to_string(r.iconScale), std::to_string(r.sideMargin), std::to_string(r.bottomMargin), r.clockFormat, std::to_string(r.clock.size), r.clock.font},
 		S{"dusk", "100", "80", "50", "24h", "160", "inter"}, "reset restores the look, the clock and its font");
 	eq(S{r.appIds ? (*r.appIds)[0] : "", r.wallpaper.mode}, S{"a", "image"}, "reset keeps apps and wallpaper");
+	eq(S{r.plates, r.glass ? r.glassKind : "off", std::to_string(r.frost)}, S{"neutral", "liquid", "20"}, "reset gives the cards a new install's look");
 	for (const char *tab : {"look", "widgets", "wallpaper", "home"}) {
 		auto list = options_for(tab, c0, info);
 		eq(list.size() >= 1 && list.size() <= 20, true, std::string(tab) + " tab has a list of options");
@@ -791,6 +797,15 @@ static void homemode () {
 	HomeModeInfo no_choice{"none", false, "10.3.2"};
 	eq(mode_note("default", no_choice).blocked, true, "the official way is blocked where the TV cannot choose a Home app");
 	eq(mode_note("default", HomeModeInfo{"none", true, "10.3.2"}).blocked, false, "and open where it can");
+	{
+		auto old = parse_mode_status("mode=none\ncan_default=yes\ncan_mount=no\nrelease=5.6.1\nrestart=no\n");
+		eq(old && mode_note("mount", old).blocked, true, "webOS 5: no Swap there");
+		eq(old && !mode_note("default", old).blocked && !mode_note("default", old).text.empty(), true, "webOS 5: the Home app way, with what it does not do");
+		auto gate = parse_mode_status("mode=none\ncan_default=no\ncan_mount=yes\nrelease=7.6.0\nrestart=no\n");
+		eq(gate && !mode_note("mount", gate).blocked && mode_note("default", gate).blocked, true, "webOS 22: the Swap, and no Home app to choose");
+		auto now = parse_mode_status("mode=none\ncan_default=yes\nrelease=10.3.2\n");
+		eq(now && !mode_note("mount", now).blocked && mode_note("default", now).text.empty(), true, "webOS 25: both, with nothing to add");
+	}
 	eq(!mode_note("mount", std::nullopt).blocked && !mode_note("helper", std::nullopt).blocked, true, "the Swap and the helper are in the native version");
 	eq(run_command("x.y", "helper"), std::string("sh '/media/developer/apps/usr/palm/applications/x.y/tools/helper.sh' run"), "the helper is switched on by helper.sh");
 	eq(hook_dir("x.y") + " " + alive_file("tld.my.simplelauncher"), std::string("/media/developer/launcher-native-homehook /tmp/launcher-alive"), "the helper's folders follow the id");

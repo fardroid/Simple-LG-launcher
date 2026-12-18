@@ -13,6 +13,7 @@ struct HomeModeInfo {
 	bool can_default = false;    // the TV lets an app other than LG Home be chosen as Home
 	std::string release;         // webOS release, such as 10.3.2 (webOS 25); empty when unknown
 	bool restart = false;        // the TV needs a full restart to read the start-up rules there are now (the Home app way)
+	bool can_mount = true;       // the Swap has a way on this webOS (tools/takeover.sh method)
 };
 
 struct SwitchResult { bool ok; std::string mode, why; };
@@ -41,6 +42,7 @@ std::string name_last_input_command (const std::string &app_id, const std::strin
 /** What was the last input before put back (those ways switched off). */
 std::string restore_last_input_command (const std::string &app_id);
 /** The Swap (tools/takeover.sh): the copy its boot link runs brought up to the package's, while it is on. */
+std::string takeover_flag_file (const std::string &app_id);      // there while the Swap is on
 std::string takeover_refresh_command (const std::string &app_id);
 /** The helper (tools/helper.sh): its files brought up to the package's and it started, while it is on. */
 std::string helper_refresh_command (const std::string &app_id);

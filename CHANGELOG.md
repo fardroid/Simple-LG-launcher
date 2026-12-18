@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.5.0
+
+- **webOS 26: the apps, the inputs and Live TV show again** ([issue 34](https://github.com/fardroid/Simple-LG-launcher/issues/34), thank you ap191). Since 2.0.0 the launcher asked the TV for these lists by itself. webOS 26 does not give them to apps, so the row stayed empty (*Could not read the app list*). There they are now read through the Homebrew Channel, as version 1 did; on other webOS versions that is the second try, when the TV does not answer the launcher. When neither answers (just after a full start the Homebrew Channel comes up later than the launcher), they are asked for again every 5 seconds for a minute, and the inputs already on the row stay.
+- **webOS 26: Homebrew Channel 0.8.0 lets apps in by itself**, so `webos26-access.sh` is only needed with 0.7.3. The README says so now.
+- **LG's app store can be on the row** ([issue 33](https://github.com/fardroid/Simple-LG-launcher/issues/33), thank you newstart). The launcher used to leave it out. After the update it shows on the row by itself; hold OK on it to move or hide it.
+- **The Swap works on webOS 6, 22, 23 and 24.** The TV has no way to read a changed app folder again there, so the Swap of webOS 25 could not be switched on. On these versions LG Home's program is covered instead, in memory only, by a small script that opens the launcher (`tools/homegate.sh`); LG Home does not start at all, so it does not flash. Switching it on checks that Home really opens the launcher, and puts LG Home back if not. The TV's app manager is never restarted: that is what cost other launchers the sound over HDMI or the picture. The way is the one of [Home Chooser](https://github.com/webosbrew/home-chooser) and [Homebar](https://github.com/rawinek/webos-homebar).
+- **The Home app way on webOS 4.5 and 5**, where the TV has the choice as a plain setting (LG's own *Home Style*), as Home Chooser and Hearth use it. The Home button opens the launcher; switching the TV on stays as it was.
+- **The Swap on webOS 26** sends `forceBlockSystemApp`, without which a newer app manager can refuse it (found by Homebar and [Luma](https://github.com/ecklf/lg-luma)).
+- **An uninstall always gives the Home button back.** With the Home app way on, when the TV did not take LG Home back at that moment, the clean-up deleted itself all the same and the Home button kept naming an app that was gone. It now stays and tries again, by itself and at the next full start.
+- **A new install starts with liquid glass**, neutral cards and 20 % *Frost*. A launcher whose settings were never changed gets the new look too; if you changed anything, nothing changes. *Reset look* gives the new look.
+- Tests: every way on every webOS version from 4.5 to 26 is switched on, off and uninstalled on a stand-in TV, and what is left is compared with what was there before (`tests/test-undo.sh`).
+
+I have a webOS 25 TV only. What is new for webOS 4.5 to 24 and 26 comes from the code and notes of the launchers named above and from tests on a computer, so please open an issue if something is off on yours.
+
 ## 2.4.0
 
 - **Running Apps** in Quick settings (↓ from the app row). It lists the apps of your app row that are running, with their icons, and nothing else: the TV's own parts (Live TV, the inputs, LG Home, AirPlay, the settings, the Homebrew Channel) never show, even when the app row has them. OK closes an app at once. *Close all apps* asks first, naming the apps, then sends every close at once and waits for them together (12 s at most); a banner says how many closed, came back or did not close. The list is read before the dialog opens, so it comes in whole. LG's TVs keep some apps (YouTube, Netflix, LG Channels, as their preload service decides) loaded in the background by themselves and load them again a few seconds after they are closed (seen in the TV's log on webOS 10.3.2): they then show in the list again.
