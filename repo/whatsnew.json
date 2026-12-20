@@ -1,4 +1,22 @@
 {
+	"2.6.1": {
+		"en": [
+			"A plate under the app row, in the widgets' look, as long as the row and scrolling with it",
+			"Arranging the widgets: they start where they stand and move 80 px a step, nothing shrinks or jumps",
+			"The clock is sized like any widget, its digits fit the card",
+			"A growing widget pushes the others along",
+			"Every widget can be chosen with the remote, and the remote stays on the one you arranged",
+			"Card background: Off is first, and leaves no glass on the widget the remote is on"
+		],
+		"ru": [
+			"Подложка под рядом приложений, как у виджетов, длиной с ряд и прокручивается вместе с ним",
+			"Расстановка виджетов: они начинают с того места, где стоят, и двигаются по 80 px — ничего не сжимается и не прыгает",
+			"Размер часов меняется как у любого виджета, цифры подстраиваются под него",
+			"Растущий виджет раздвигает соседей",
+			"Любой виджет можно выбрать пультом, а после расстановки фокус остаётся на нём",
+			"Подложка виджетов: «Выкл.» стоит первой и не оставляет стекла на выбранном виджете"
+		]
+	},
 	"2.6.0": {
 		"en": [
 			"Arrange the widgets with the remote: move them anywhere on the screen and change their size",
