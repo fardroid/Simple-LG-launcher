@@ -62,8 +62,27 @@ std::vector<std::string> move_item (std::vector<std::string> list, int from, int
 
 int clampi (int v, int lo, int hi) { return std::max(lo, std::min(hi, v)); }
 
+// the points under a row's label (what a new version brings): a heading, then each point after a dot, two lines at most
+const size_t NOTES_MAX = 6;
+const float NOTE_LINE = 32, NOTE_GAP = 6, NOTE_TITLE = 34, NOTE_DOT = 30, NOTE_PAD = 20;
+const TextStyle NOTE_ST{Face::ui, 23, 400, 0}, NOTE_TITLE_ST{Face::ui, 18, 600, 18 * 0.08f};
+float notes_width () { return LIST_W - 2 * TRACK_PAD - 2 * BOX_PAD - 48 - NOTE_DOT; }
+std::vector<std::vector<std::string>> note_lines (const OptionItem &o) {
+	std::vector<std::vector<std::string>> out;
+	for (size_t i = 0; i < o.notes.size() && i < NOTES_MAX; i++) out.push_back(text::wrap(o.notes[i], NOTE_ST, (int)notes_width(), 2));
+	return out;
+}
+/** A row's height: one line, or more with its points. */
+float row_height (const OptionItem &o) {
+	if (o.notes.empty()) return ROW_H;
+	float h = ROW_H - 8 + NOTE_TITLE;
+	for (auto &p : note_lines(o)) h += p.size() * NOTE_LINE + NOTE_GAP;
+	if (o.notes.size() > NOTES_MAX) h += NOTE_LINE;
+	return h + NOTE_PAD;
+}
+
 /** Where each row of a list sits in the track (from its top, with the track's padding), and where its group starts. */
-struct ListLayout { std::vector<float> row_top, group_top; std::vector<bool> first; float height = 0; };
+struct ListLayout { std::vector<float> row_top, group_top, row_h; std::vector<bool> first; float height = 0; };
 
 ListLayout list_layout (const std::vector<OptionItem> &options) {
 	ListLayout l;
@@ -79,7 +98,8 @@ ListLayout list_layout (const std::vector<OptionItem> &options) {
 		l.row_top.push_back(y);
 		l.group_top.push_back(group_top);
 		l.first.push_back(first);
-		y += ROW_H;
+		l.row_h.push_back(row_height(options[i]));
+		y += l.row_h.back();
 	}
 	l.height = y + BOX_PAD + TRACK_PAD;
 	return l;
@@ -249,7 +269,7 @@ const double PEEK_MS = 2200;          // how long the home screen stays after th
 // The settings that show on the home screen as soon as they change
 bool shows_on_home (const std::string &id) {
 	static const char *ids[] = {"iconScale", "showLabels", "sideMargin", "bottomMargin", "cardSize", "plates", "glass", "frost", "shadows",
-		"clockFont", "clockFormat", "clockSize", "clockWeight", "showDate", "dateSize", "theme", "weatherUnit", "dim", "dimStrength"};
+		"clockFont", "clockFormat", "clockSize", "clockWeight", "showDate", "dateSize", "theme", "weatherUnit", "weatherDetail", "dim", "dimStrength"};
 	for (const char *i : ids) if (id == i) return true;
 	return false;
 }
@@ -477,7 +497,7 @@ float Settings::list_shift (const std::vector<OptionItem> &options, int selected
 	ListLayout l = list_layout(options);
 	int i = clampi(selected, 0, (int)options.size() - 1);
 	float top = (l.first[i] ? l.group_top[i] : l.row_top[i]) - 8;
-	float bottom = l.row_top[i] + ROW_H + 16;
+	float bottom = l.row_top[i] + std::min(l.row_h[i], height - 24) + 16;
 	double next = shift_;
 	if (top < next) next = std::max(0.f, top);
 	else if (bottom > next + height) next = bottom - height;
@@ -501,7 +521,7 @@ void Settings::draw_options (double now, float top) {
 	if (pk > 0)
 		for (size_t i = 0; i < options.size(); i++) {
 			if (options[i].id != peek_id_) continue;
-			Rect hr{x0 + BOX_PAD, top + dy + l.row_top[i], w - 2 * BOX_PAD, ROW_H};
+			Rect hr{x0 + BOX_PAD, top + dy + l.row_top[i], w - 2 * BOX_PAD, l.row_h[i]};
 			float keep = gfx::outer_alpha_now();
 			gfx::set_outer_alpha(1);
 			// numbers from the model (build/fade-model.html): the dark runs on past the right edge of the screen, with no round end,
@@ -525,17 +545,18 @@ void Settings::draw_options (double now, float top) {
 		if (first) {
 			float gy = top + dy + l.group_top[i];
 			float box_top = gy + (o.group.empty() ? 0 : GROUP_TITLE);
-			float box_h = l.row_top[last] + ROW_H + BOX_PAD - (l.group_top[i] + (o.group.empty() ? 0 : GROUP_TITLE));
+			float box_h = l.row_top[last] + l.row_h[last] + BOX_PAD - (l.group_top[i] + (o.group.empty() ? 0 : GROUP_TITLE));
 			if (!o.group.empty()) {
 				TextStyle gst{Face::ui, 19, 600, 19 * 0.08f};
 				put(text::upper(o.group), gst, x0 + 26, gy, 24, t.textMuted);
 			}
 			gfx::rect({x0, box_top, w, box_h}, 28, {1, 1, 1, 0.075f});
 		}
-		if (ry > top + LIST_H || ry + ROW_H < top) continue;
+		float rh = l.row_h[i];
+		if (ry > top + LIST_H || ry + rh < top) continue;
 		bool focused = zone_ == Zone::content && (int)i == sel;
 		float pill = focused ? f : zone_ == Zone::content && focus_zone_ == Zone::content && (int)i == focus_from_ ? 1 - f : 0;
-		Rect row{x0 + BOX_PAD, ry, w - 2 * BOX_PAD, ROW_H};
+		Rect row{x0 + BOX_PAD, ry, w - 2 * BOX_PAD, rh};
 		// hairlines between the rows of a group, hidden around the focused one
 		if (!first) {
 			float prev_pill = zone_ == Zone::content && ((int)i - 1 == sel || (focus_zone_ == Zone::content && (int)i - 1 == focus_from_)) ? 1 : 0;
@@ -606,9 +627,22 @@ void Settings::draw_options (double now, float top) {
 			if (o.progress > 0) gfx::rect({bar.x, bar.y, std::max(6.f, bar.w * std::min(1.f, o.progress)), bar.h}, 3, t.accent);
 		}
 		put(text::ellipsize(o.label, lst, (int)(value_left - 30 - lx)), lst, lx, label_top, 34, label_c, dim);
+		if (!o.notes.empty()) {
+			float ny = ry + ROW_H - 8;
+			Color note_c = mix(t.textPrimary, ON_PILL, pill), accent = mix(Color::hex("#30D158"), ON_PILL_VALUE, pill);
+			put(text::upper(o.notes_title), NOTE_TITLE_ST, lx, ny, NOTE_TITLE, accent, dim);
+			ny += NOTE_TITLE;
+			for (auto &p : note_lines(o)) {
+				put("•", NOTE_ST, lx + 4, ny, NOTE_LINE, accent, dim);
+				for (auto &line : p) { put(line, NOTE_ST, lx + NOTE_DOT, ny, NOTE_LINE, note_c, dim); ny += NOTE_LINE; }
+				ny += NOTE_GAP;
+			}
+			if (o.notes.size() > NOTES_MAX)
+				put(fmt(tr("and {0} more", "и ещё {0}"), std::to_string(o.notes.size() - NOTES_MAX)), NOTE_ST, lx + NOTE_DOT, ny, NOTE_LINE, mix(t.textSecondary, ON_PILL_VALUE, pill), dim);
+		}
 		if (kept) gfx::set_outer_alpha(1 - (float)peek_.at(now));
 		// the part of the row in view, for the pointer
-		float vt = std::max(ry, top), vb = std::min(ry + ROW_H, top + LIST_H);
+		float vt = std::max(ry, top), vb = std::min(ry + rh, top + LIST_H);
 		if (vb > vt) row_spots_.push_back({{row.x, vt, row.w, vb - vt}, (int)i, o.stepper ? (value_left + right) / 2 : 0});
 	}
 	gfx::pop_clip();

@@ -15,7 +15,9 @@ namespace {
 const double IN_MS = 350, OUT_MS = 350, MOVE_MS = 350;
 const float TOP = 26, GAP = 14;                   // the first one's top, and the space between two
 const size_t MAX_SHOWN = 3;                       // more wait for a place
-const float PAD = 34, PAD_V = 24, ICON = 60, ICON_GAP = 24, MAX_TEXT = 1100, TIMER = 46, MIN_H = 100;
+const float PAD = 34, PAD_V = 24, ICON = 60, ICON_GAP = 24, MIN_H = 100;
+// the text takes the room the ring of the time left had (46 px and a gap of 24 on each side): the widest banner stays as wide
+const float MAX_TEXT = 1100 + 2 * 24 + 46;
 const float TITLE_LINE = 34, TEXT_LINE = 27, LINES_GAP = 6;
 const TextStyle TITLE{Face::ui, 28, 500, 0}, TEXT{Face::ui, 20, 400, 0};
 
@@ -27,20 +29,6 @@ double hold_of (NoticeKind k) {
 	}
 }
 
-// A ring of 3 px around (cx, cy) at `radius` (its middle line), and over it the part `left` (0-1) of it in white, from the top
-// clockwise: small round dots close together (the GPU draws rounded rectangles only).
-void draw_timer (float cx, float cy, float radius, float left) {
-	const float W = 3;
-	float in = radius - W / 2;
-	gfx::ring({cx - in, cy - in, 2 * in, 2 * in}, in, W, {1, 1, 1, 0.18f});
-	if (left <= 0) return;
-	float arc = 2 * (float)M_PI * left;
-	int n = std::max(2, (int)std::ceil(arc * radius / 0.75f));       // a dot every 0.75 px: their overlaps make it one line
-	for (int i = 0; i <= n; i++) {
-		float a = -(float)M_PI / 2 + arc * i / n;
-		gfx::rect({cx + radius * std::cos(a) - W / 2, cy + radius * std::sin(a) - W / 2, W, W}, W / 2, {1, 1, 1, 0.32f});
-	}
-}
 }  // namespace
 
 Color notice_color (NoticeKind k) {
@@ -76,13 +64,13 @@ void Notices::measure (Item &it) const {
 	float widest = 0;
 	for (auto &l : it.title_lines) widest = std::max(widest, (float)text::line(l, TITLE).w);
 	for (auto &l : it.text_lines) widest = std::max(widest, (float)text::line(l, TEXT).w);
-	it.w = 2 * std::ceil((PAD + ICON + ICON_GAP + widest + 2 * ICON_GAP + TIMER + PAD) / 2);
+	it.w = 2 * std::ceil((PAD + ICON + ICON_GAP + widest + PAD) / 2);
 	float block = it.title_lines.size() * TITLE_LINE + (it.text_lines.empty() ? 0 : LINES_GAP + it.text_lines.size() * TEXT_LINE);
 	it.h = std::max(MIN_H, std::round(block + 2 * PAD_V));
 }
 
 void Notices::show (NoticeKind kind, const std::string &title, const std::string &text, double now) {
-	// the same one again: it stays longer (shown fully, its ring full again)
+	// the same one again: it stays longer (shown fully, its time starting again)
 	for (auto &it : items_)
 		if (it.title == title && it.text == text) { it.at = now - IN_MS; return; }
 	for (auto &it : waiting_)
@@ -120,8 +108,21 @@ void Notices::show_instead (NoticeKind kind, const std::string &title, const std
 }
 
 bool Notices::animating (double now) const {
-	(void)now;
-	return !items_.empty() || !waiting_.empty();
+	// coming in, going (or gone and not yet taken away) or moving; a banner that only stands needs no frames
+	for (auto &it : items_) {
+		double t = now - it.at;
+		if (t < IN_MS || t > IN_MS + it.hold || it.y.moving(now)) return true;
+	}
+	return false;
+}
+
+double Notices::next_event (double now) const {
+	double next = -1;
+	for (auto &it : items_) {
+		double t = it.at + IN_MS + it.hold - now;
+		if (t > 0 && (next < 0 || t < next)) next = t;
+	}
+	return next;
 }
 
 void Notices::settle (double now) {
@@ -167,7 +168,6 @@ void Notices::draw (double now, const Wallpaper *wp, const UserConfig &cfg, cons
 	// the oldest first, so that a new one coming in at the top is over the ones moving down from under it
 	for (auto i = items_.rbegin(); i != items_.rend(); ++i) {
 		const Item &it = *i;
-		double t = now - it.at;
 		float k;
 		Rect r = place(it, now, k);
 		if (k <= 0) continue;
@@ -177,7 +177,7 @@ void Notices::draw (double now, const Wallpaper *wp, const UserConfig &cfg, cons
 		// opaque)
 		gfx::rect(r, CARD_RADIUS, th.bg);
 		if (under) draw_plate_over(r, under, cfg, (int)(&it - &items_[0]));
-		else if (wp) draw_plate(r, *wp, cfg, look, old_look, 0, wp->change(now));
+		else if (wp) { UserConfig pc = cfg; pc.plates = plate_mode_for_popups(cfg.plates); draw_plate(r, *wp, pc, look, old_look, 0, wp->change(now)); }
 		round_icon({r.x + PAD, std::round(r.y + (it.h - ICON) / 2), ICON, ICON}, notice_color(it.kind), notice_glyph(it.kind));
 		float tx = r.x + PAD + ICON + ICON_GAP;
 		float block = it.title_lines.size() * TITLE_LINE + (it.text_lines.empty() ? 0 : LINES_GAP + it.text_lines.size() * TEXT_LINE);
@@ -193,9 +193,6 @@ void Notices::draw (double now, const Wallpaper *wp, const UserConfig &cfg, cons
 			text::draw(l, TEXT, tx, std::round(ly + (TEXT_LINE - bl.h) / 2), {1, 1, 1, 0.66f});
 			ly += TEXT_LINE;
 		}
-		// the ring: the time left, running down while the banner stays
-		float left = 1 - (float)std::min(1.0, std::max(0.0, (t - IN_MS) / it.hold));
-		draw_timer(r.x + it.w - PAD - TIMER / 2, r.y + it.h / 2, TIMER / 2 - 1.5f, left);
 		gfx::set_alpha(1);
 	}
 }

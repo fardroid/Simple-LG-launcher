@@ -136,7 +136,15 @@ bool Home::tick (double now) {
 		ok_fired_ = true;
 		ok_armed_ = false;           // its release is not a press (it goes to the menu, which ignores it too)
 		int i = selected_index();
-		if (zone_ == Zone::dock && on_long_press && i >= 0) on_long_press(items_[i]);
+		if (press_card_) {
+			// the pointer's button held on a widget: its edit mode
+			CardId id = *press_card_;
+			press_card_.reset();
+			ok_pointer_ = false;
+			start_arrange(now, id);
+		} else if (zone_ != Zone::dock) {
+			if (auto id = zone_card()) start_arrange(now, id);       // OK held on a widget
+		} else if (on_long_press && i >= 0) on_long_press(items_[i]);
 		return true;
 	}
 	int per = news_per_page();
@@ -234,6 +242,29 @@ BoardLayout Home::layout (int *drop) const {
 	on.news = card_on(CardId::news);
 	on.quote = card_on(CardId::quote);
 	on.clock = {cfg_.clock.size, cfg_.clock.showDate, cfg_.clock.dateSize, !h24_ && cfg_.clock.showPeriod};
+	on.weatherDetail = cfg_.weather.detail;
+	on.cardSize = cfg_.cardSize;
+	if (ar_.on || cfg_.layout.custom) {
+		// placed by hand: the edit mode's places, or the saved ones fitted to the area and the cards on now
+		std::vector<CardId> shown{CardId::clock};
+		for (CardId id : {CardId::weather, CardId::calendar, CardId::news, CardId::quote}) if (card_on(id)) shown.push_back(id);
+		Placement p = ar_.on ? ar_.now : resolve(saved_placement(), cfg_.layout.areaH, shown, current_area(), current_sizes());
+		BoardLayout l = layout_of(p);
+		auto w = p.find(CardId::weather);
+		l.weatherFocus = w != p.end() && weather_detail_for(w->second.h, cfg_.cardSize) >= 2;
+		if (drop) {
+			// the line over the row: the row goes down for it as far as its margin lets it (the cards stay where they were put)
+			int need = 0;
+			if (!ar_.on && (!alert_.empty() || !notice_.empty())) {
+				int bottom = 0;
+				for (auto &col : l.columns) for (auto &c : col.cards) bottom = std::max(bottom, c.y + c.h);
+				float focus_top = row_base(0) - shift_y_ - tile_size() * (float)(motion::FOCUS_SCALE - 1);
+				if (bottom > 0) need = std::max(0, LANE_ROOM - (int)std::floor(focus_top - bottom));
+			}
+			*drop = std::min(need, cfg_.bottomMargin);
+		}
+		return l;
+	}
 	int top = board_top({cfg_.iconScale, cfg_.bottomMargin, cfg_.showLabels, cfg_.rows}, (int)items_.size());
 	BoardLayout l = board_layout(on, top);
 	// the line over the row needs room between the lowest card and the selected tile
@@ -256,8 +287,8 @@ void Home::set_zone (Zone z, double now) {
 	zone_ = z;
 	board_dirty_ = true;
 	row_dim_.set(z == Zone::dock ? 0 : 1, now, motion::FOCUS_MS, Ease::ease_out);
-	Zone zones[3] = {Zone::weather, Zone::calendar, Zone::news};
-	for (int i = 0; i < 3; i++) {
+	Zone zones[5] = {Zone::weather, Zone::calendar, Zone::news, Zone::clock, Zone::quote};
+	for (int i = 0; i < 5; i++) {
 		card_focus_[i].set(z == zones[i] ? 1 : 0, now, 90, Ease::linear);
 		card_grow_[i].set(z == zones[i] ? 1 : 0, now, 130, Ease::scroll);
 	}
@@ -274,6 +305,9 @@ bool Home::enter (std::optional<CardId> id, double now) {
 	if (*id == CardId::weather) { set_zone(Zone::weather, now); return true; }
 	if (*id == CardId::calendar) { cal_.set_head(false, now); set_zone(Zone::calendar, now); return true; }
 	if (*id == CardId::news) { news_sel_ = news_page_ * news_per_page(); set_zone(Zone::news, now); return true; }
+	// the clock and the quote: nothing to do on them but hold OK (their edit mode)
+	if (*id == CardId::clock) { set_zone(Zone::clock, now); return true; }
+	if (*id == CardId::quote) { set_zone(Zone::quote, now); return true; }
 	return false;
 }
 
@@ -441,22 +475,25 @@ void Home::lift_ok (double now) {
 }
 
 bool Home::key_up (int sc, double now) {
+	if (ar_.on) return true;          // the edit mode acts on the press
 	if (sc != SDL_SCANCODE_RETURN && sc != SDL_SCANCODE_KP_ENTER) return false;
-	if (!ok_armed_) return false;          // a release without its press (the OK that closed a screen)
+	if (!ok_armed_ || ok_pointer_) return false;          // a release without its press (the OK that closed a screen)
 	ok_armed_ = false;
 	if (lifting_) { if (!ok_fired_) lift_ok(now); return true; }
+	if (zone_ != Zone::dock) { if (!ok_fired_) card_ok(now); return true; }
 	int i = selected_index();
 	if (!ok_fired_ && zone_ == Zone::dock && on_activate && i >= 0) on_activate(items_[i]);
 	return true;
 }
 
 bool Home::key (int sc, bool repeat, double now) {
+	if (ar_.on) return arrange_key(sc, repeat, now);
 	auto s = sizes();
 	if (s.empty() || items_.empty()) return false;
 	pointing_ = false;
 	edge_dir_ = 0;
 	if (lifting_) {
-		if ((sc == SDL_SCANCODE_RETURN || sc == SDL_SCANCODE_KP_ENTER) && !repeat && !ok_armed_) { ok_armed_ = true; ok_fired_ = false; ok_down_at_ = now; }
+		if ((sc == SDL_SCANCODE_RETURN || sc == SDL_SCANCODE_KP_ENTER) && !repeat && !ok_armed_) { ok_armed_ = true; ok_fired_ = false; ok_pointer_ = false; ok_down_at_ = now; }
 		return lift_key(sc, now);
 	}
 	// any key may change the cards; only moving along the row leaves them as they are (put back below)
@@ -464,9 +501,14 @@ bool Home::key (int sc, bool repeat, double now) {
 	board_dirty_ = true;
 	bool left = sc == SDL_SCANCODE_LEFT, right = sc == SDL_SCANCODE_RIGHT, up = sc == SDL_SCANCODE_UP, down = sc == SDL_SCANCODE_DOWN;
 	bool back = sc == SDL_SCANCODE_WEBOS_BACK || sc == SDL_SCANCODE_ESCAPE, ok = sc == SDL_SCANCODE_RETURN || sc == SDL_SCANCODE_KP_ENTER;
-	if (zone_ == Zone::weather && card_on(CardId::weather)) {
+	// OK on a widget, as on a tile: acted on when let go (card_ok), or after a hold its edit mode opens (tick)
+	if (ok && !detail_ && zone_card()) {
+		if (!repeat && !ok_armed_) { ok_armed_ = true; ok_fired_ = false; ok_pointer_ = false; press_card_.reset(); ok_down_at_ = now; }
+		return true;
+	}
+	if (zone_ == Zone::weather && card_on(CardId::weather) && board_.weatherFocus) {
 		// ← → choose the day; past the first or the last day they go on to the card beside
-		int days = (int)std::min(weather_->daily.size(), (size_t)(layout().narrow ? 5 : weather_->daily.size()));
+		int days = weather_days();
 		int day = std::min(weather_day_, std::max(0, days - 1));
 		if (left) { if (day > 0) weather_day_ = day - 1; else leave_side(CardId::weather, -1, now); }
 		else if (right) { if (day < days - 1) weather_day_ = day + 1; else leave_side(CardId::weather, 1, now); }
@@ -487,6 +529,15 @@ bool Home::key (int sc, bool repeat, double now) {
 		if (calendar_key(left, right, up, down, back, ok, now)) return true;
 		return false;
 	}
+	if (zone_ == Zone::clock || (zone_ == Zone::quote && card_on(CardId::quote))) {
+		CardId id = zone_ == Zone::clock ? CardId::clock : CardId::quote;
+		if (left || right) leave_side(id, left ? -1 : 1, now);
+		else if (up) enter_above(id, now);
+		else if (down) leave_down(id, now);
+		else if (back) set_zone(Zone::dock, now);
+		else return false;
+		return true;
+	}
 	if (zone_ != Zone::dock) set_zone(Zone::dock, now);         // a card that went away
 	// Up from the top row climbs to the card above the selected tile
 	if (up && clamp_position(s, pos_).row == 0) {
@@ -502,7 +553,7 @@ bool Home::key (int sc, bool repeat, double now) {
 	else if (sc == SDL_SCANCODE_WEBOS_BACK || sc == SDL_SCANCODE_ESCAPE) pos_ = RowsPosition();     // Back jumps to the first app
 	else if (sc == SDL_SCANCODE_RETURN || sc == SDL_SCANCODE_KP_ENTER) {
 		// acted on when let go, or after a hold (tick)
-		if (!repeat && !ok_armed_) { ok_armed_ = true; ok_fired_ = false; ok_down_at_ = now; }
+		if (!repeat && !ok_armed_) { ok_armed_ = true; ok_fired_ = false; ok_pointer_ = false; ok_down_at_ = now; }
 		return true;
 	} else return false;
 	moved(now);
@@ -592,6 +643,7 @@ int Home::lift_button_at (float x, float y) const {
 }
 
 void Home::pointer (float x, float y, double now) {
+	if (ar_.on) return;
 	if (lifting_) {
 		lift_btn_ = lift_button_at(x, y);
 		return;
@@ -601,17 +653,28 @@ void Home::pointer (float x, float y, double now) {
 	pointing_ = true;
 	edge_zone(now);
 	int row = 0, i = tile_at(x, y, row);
-	if (i < 0) { pointer_card(x, y, now); return; }
+	if (press_card_ && card_at(x, y) != press_card_) { ok_armed_ = ok_pointer_ = false; press_card_.reset(); }      // off the widget held on
+	if (i < 0) {
+		if (ok_pointer_ && !press_card_) ok_armed_ = ok_pointer_ = false;
+		if (!press_card_) pointer_card(x, y, now);
+		return;
+	}
 	if (zone_ != Zone::dock) set_zone(Zone::dock, now);
 	auto off = row_offsets(sizes());
 	if (pos_.row == row && pos_.cols[row] == i - off[row]) return;
+	if (ok_armed_ && ok_pointer_) ok_armed_ = ok_pointer_ = false;      // held on one tile and moved to another: neither opens nor lifts
 	pos_.row = row;
 	pos_.cols.resize(2, 0);
 	pos_.cols[row] = i - off[row];
 	moved(now);
 }
 
-void Home::pointer_left () { pointing_ = false; edge_dir_ = 0; }
+void Home::pointer_left () {
+	pointing_ = false;
+	edge_dir_ = 0;
+	if (ok_pointer_) ok_armed_ = ok_pointer_ = false;
+	press_card_.reset();
+}
 
 // Over a card the pointer gives it the focus, as the keys would (Home.tsx: onHover), and the day or the headline under it is chosen
 void Home::pointer_card (float x, float y, double now) {
@@ -620,8 +683,9 @@ void Home::pointer_card (float x, float y, double now) {
 		for (auto &c : col.cards) {
 			if (x < c.x || x > c.x + c.w || y < c.y || y > c.y + c.h) continue;
 			if (c.id == CardId::weather && card_on(CardId::weather)) {
+				if (!board_.weatherFocus) return;          // nothing on it to choose
 				if (zone_ != Zone::weather) set_zone(Zone::weather, now);
-				int d = weather_day_at(c, weather_days(), cfg_.cardSize, x, y);
+				int d = weather_day_at(c, weather_days(), cfg_.cardSize, x, y, board_.custom ? weather_detail_for(c.h, cfg_.cardSize) : cfg_.weather.detail);
 				if (d >= 0 && d != weather_day_) { weather_day_ = d; board_dirty_ = true; }
 			} else if (c.id == CardId::calendar && card_on(CardId::calendar)) {
 				if (zone_ != Zone::calendar) { cal_.set_head(false, now); set_zone(Zone::calendar, now); }
@@ -629,6 +693,10 @@ void Home::pointer_card (float x, float y, double now) {
 				if (zone_ != Zone::news) { news_sel_ = news_page_ * news_per_page(); set_zone(Zone::news, now); }
 				int n = news_item_at(c, news_ ? &news_->items : nullptr, news_page_, cfg_.cardSize, clock_face(cfg_.clock.font), x, y);
 				if (n >= 0 && n != news_sel_) { news_sel_ = n; board_dirty_ = true; }
+			} else if (c.id == CardId::clock) {
+				if (zone_ != Zone::clock) set_zone(Zone::clock, now);
+			} else if (c.id == CardId::quote && card_on(CardId::quote)) {
+				if (zone_ != Zone::quote) set_zone(Zone::quote, now);
 			}
 			return;
 		}
@@ -636,7 +704,11 @@ void Home::pointer_card (float x, float y, double now) {
 
 int Home::weather_days () const {
 	if (!weather_) return 0;
-	return (int)std::min(weather_->daily.size(), (size_t)(layout().narrow ? 5 : weather_->daily.size()));
+	// five on a narrow card: in three columns, or placed by hand narrower than 700 px (as draw_card shows them)
+	BoardLayout l = layout();
+	auto c = l.card(CardId::weather);
+	bool five = l.custom ? c && c->w < 700 : l.narrow;
+	return (int)std::min(weather_->daily.size(), (size_t)(five ? 5 : weather_->daily.size()));
 }
 
 bool Home::click_card (float x, float y, double now) {
@@ -647,7 +719,7 @@ bool Home::click_card (float x, float y, double now) {
 			pointer_card(x, y, now);
 			board_dirty_ = true;
 			if (c.id == CardId::weather && card_on(CardId::weather)) {
-				int d = weather_day_at(c, weather_days(), cfg_.cardSize, x, y);
+				int d = weather_day_at(c, weather_days(), cfg_.cardSize, x, y, board_.custom ? weather_detail_for(c.h, cfg_.cardSize) : cfg_.weather.detail);
 				if (d >= 0) weather_day_ = d;
 			} else if (c.id == CardId::calendar && card_on(CardId::calendar)) {
 				int days = 0, hit = calendar_hit(c, cal_, cfg_.cardSize, x, y, days);
@@ -669,15 +741,54 @@ bool Home::click_card (float x, float y, double now) {
 }
 
 void Home::click (float x, float y, double now) {
+	// with the pointer up the remote's OK comes as this button: in the edit mode it is OK there too
+	if (ar_.on) { arrange_key(SDL_SCANCODE_RETURN, false, now); return; }
 	if (lifting_) {
 		lift_btn_ = lift_button_at(x, y);
 		if (lift_btn_ >= 0) lift_ok(now);
 		return;
 	}
 	int row = 0, i = tile_at(x, y, row);
-	if (i < 0) { click_card(x, y, now); return; }
+	if (i < 0) {
+		// on a widget, as on a tile: its click when let go, its edit mode when held (any widget, the clock too)
+		auto card = detail_ ? std::nullopt : card_at(x, y);
+		if (!card) { click_card(x, y, now); return; }
+		pointer_card(x, y, now);
+		ok_armed_ = true;
+		ok_fired_ = false;
+		ok_pointer_ = true;
+		ok_down_at_ = now;
+		press_card_ = card;
+		press_x_ = x;
+		press_y_ = y;
+		return;
+	}
 	pointer(x, y, now);
+	// with the pointer up, the remote's OK comes as this button: held, it lifts the tile as the key does (tick)
+	ok_armed_ = true;
+	ok_fired_ = false;
+	ok_pointer_ = true;
+	press_card_.reset();
+	ok_down_at_ = now;
+}
+
+bool Home::release (float x, float y, double now) {
+	if (!ok_armed_ || !ok_pointer_) return false;          // a release without its press, or of the OK key's
+	ok_armed_ = false;
+	ok_pointer_ = false;
+	if (press_card_) {
+		// let go on the widget it was pressed on: its click, where it was pressed
+		press_card_.reset();
+		if (ok_fired_) return false;
+		click_card(press_x_, press_y_, now);
+		return true;
+	}
+	if (ok_fired_ || lifting_) return false;               // the hold lifted the tile: its release does nothing
+	int row = 0, i = tile_at(x, y, row);
+	if (i < 0 || i != selected_index() || zone_ != Zone::dock) return false;      // let go off the tile it was pressed on
 	if (on_activate) on_activate(items_[i]);
+	(void)now;
+	return true;
 }
 
 void Home::wheel (int dy, double now) {
@@ -691,12 +802,14 @@ void Home::wheel (int dy, double now) {
 }
 
 bool Home::board_animating (double now) const {
+	if (arrange_animating(now)) return true;
 	if (card_on(CardId::calendar) && cal_.animating(now)) return true;
 	for (auto &f : card_focus_) if (f.moving(now)) return true;
 	return false;
 }
 
 bool Home::animating (double now) const {
+	if (arrange_animating(now)) return true;
 	if (edge_dir_) return true;          // gliding, or about to
 	for (auto &a : anim_) if (a.focus.moving(now) || a.slide.moving(now)) return true;
 	if (lift_.moving(now)) return true;
@@ -756,11 +869,11 @@ void Home::draw_tile (const TileModel &m, float x, float y, float f, double now,
 int Home::live_mask (double now) const {
 	// the cards the remote is on, or that are still letting go of it, are drawn every frame over the picture of the board
 	int mask = 0;
-	for (int i = 0; i < 3; i++) if (card_focus_[i].at(now) > 0 || card_grow_[i].at(now) > 0) mask |= 1 << i;
+	for (int i = 0; i < 5; i++) if (card_focus_[i].at(now) > 0 || card_grow_[i].at(now) > 0) mask |= 1 << i;
 	return mask;
 }
 
-static int card_index (CardId id) { return id == CardId::weather ? 0 : id == CardId::calendar ? 1 : id == CardId::news ? 2 : -1; }
+static int card_index (CardId id) { return id == CardId::weather ? 0 : id == CardId::calendar ? 1 : id == CardId::news ? 2 : id == CardId::clock ? 3 : 4; }
 
 void Home::prepare_board (double now) {
 	// lib/pixelshift.ts: a small loop of whole-pixel offsets, one step a minute
@@ -776,6 +889,21 @@ void Home::prepare_board (double now) {
 	lane_drop_.set(drop, now, LANE_MS, Ease::ease_in_out);
 	lane_show_.set(lane ? 1 : 0, now, lane ? LANE_MS : 250, Ease::ease_in_out);
 	for (auto &col : board_.columns) for (auto &c : col.cards) { c.x += shift_x_; c.y += shift_y_; }
+	// while they are arranged (and back after), the cards glide to their places
+	bool gliding = false;
+	for (auto &col : board_.columns)
+		for (auto &c : col.cards) {
+			bool known = card_tw_.count(c.id) > 0;
+			CardTween &t = card_tw_[c.id];
+			if (!glide_ || !known) { t.x.jump(c.x); t.y.jump(c.y); t.w.jump(c.w); t.h.jump(c.h); continue; }
+			const double MS = 260;
+			t.x.set(c.x, now, MS, Ease::ease_out); t.y.set(c.y, now, MS, Ease::ease_out);
+			t.w.set(c.w, now, MS, Ease::ease_out); t.h.set(c.h, now, MS, Ease::ease_out);
+			c.x = (int)std::lround(t.x.at(now)); c.y = (int)std::lround(t.y.at(now));
+			c.w = (int)std::lround(t.w.at(now)); c.h = (int)std::lround(t.h.at(now));
+			gliding = gliding || t.x.moving(now) || t.y.moving(now) || t.w.moving(now) || t.h.moving(now);
+		}
+	if (!ar_.on && !gliding) glide_ = false;
 	// the plates: one look for all, from the brightest place behind any of them
 	std::vector<std::array<int, 4>> rects;
 	for (auto &col : board_.columns) for (auto &c : col.cards) rects.push_back({c.x, c.y, c.w, c.h});
@@ -795,7 +923,7 @@ PlateLook Home::plates_for (const BrightnessMap &map) const {
 	for (auto &col : board_.columns) for (auto &c : col.cards) rects.push_back({c.x, c.y, c.w, c.h});
 	BrightnessMap seen = map;
 	if (wp_) for (auto &v : seen) v *= 1 - wp_->dim();     // a dimmed wallpaper is that much darker behind them
-	return plate_look(cfg_.plates, cfg_.theme, seen, rects);
+	return plate_look(plate_mode_for_popups(cfg_.plates), cfg_.theme, seen, rects);     // the banners always have a plate
 }
 
 void Home::draw_card (const BoardCard &c, double now, const std::tm &clock, bool live) {
@@ -807,18 +935,26 @@ void Home::draw_card (const BoardCard &c, double now, const std::tm &clock, bool
 	if (grow != 1) gfx::set_grow(c.x + c.w / 2.f, c.y + c.h / 2.f, grow);
 	// a card drawn live is over the cross-fading pictures of the board: its plate changes with them, not at once
 	if (wp_) draw_plate({(float)c.x, (float)c.y, (float)c.w, (float)c.h}, *wp_, cfg_, look_, old_look_, focus, live ? wp_->change(now) : wp_->fade(now));
-	if (c.id == CardId::clock) draw_clock(c, clock, cfg_.clock, lang_, h24_, board_.narrow);
-	else if (c.id == CardId::weather && weather_) {
+	// no plate: the cards' words get a shadow (the clock too, over its own: thin digits on white clouds were faint on the TV)
+	text::set_halo(cfg_.plates == "none");
+	if (c.id == CardId::clock) {
+		// placed by hand, the card's width decides whether the date goes beside the time or under it
+		ClockConfig cc = cfg_.clock;
+		if (ar_.on) cc.size = ar_.sizes.clock.size;
+		draw_clock(c, clock, cc, lang_, h24_, board_.custom ? c.w < CLOCK_WIDE_FROM : board_.narrow);
+	} else if (c.id == CardId::weather && weather_) {
 		WeatherView v = weather_view(*weather_, cfg_.weather.unit, "", weather_day_);     // no city on the card
 		// in three columns the card is narrow: five days, so the names and temperatures keep their room
-		if (board_.narrow && v.days.size() > 5) v.days.resize(5);
-		draw_weather(c, v, cfg_.cardSize, face, clock, focus);
+		if ((board_.custom ? c.w < 700 : board_.narrow) && v.days.size() > 5) v.days.resize(5);
+		// placed by hand, the card's height is its detail (a smaller area can leave less room than the setting asks)
+		draw_weather(c, v, cfg_.cardSize, face, clock, focus, board_.custom ? weather_detail_for(c.h, cfg_.cardSize) : cfg_.weather.detail);
 	} else if (c.id == CardId::calendar)
 		draw_calendar(c, cal_, calendar_ ? &*calendar_ : nullptr, cal_loading_, cfg_.cardSize, face, wall_now(), h24_, zone_ == Zone::calendar, focus);
 	else if (c.id == CardId::news)
 		draw_news(c, news_ ? &news_->items : nullptr, news_loading_, news_page_, news_sel_, zone_ == Zone::news, cfg_.cardSize, face, wall_now());
 	else if (c.id == CardId::quote)
 		draw_quote(c, quote_ ? &*quote_ : nullptr, quote_loading_, cfg_.cardSize, face);
+	text::set_halo(false);
 	if (grow != 1) gfx::set_grow(0, 0, 1);
 }
 
@@ -830,7 +966,23 @@ void Home::draw_board (double now, const std::tm &clock) {
 		for (auto &c : col.cards) {
 			int i = card_index(c.id);
 			if (i >= 0 && (drawn_live_ & (1 << i))) continue;      // drawn over the picture, every frame
+			float fade = (float)arrange_fade_.at(now);
+			bool chosen = c.id == ar_.id;      // (still while everything comes back after the edit mode)
+			if (fade <= 0) { draw_card(c, now, clock, false); continue; }
+			if (!chosen) gfx::set_alpha(1 - 0.3f * fade);        // the others stay well in sight (0.7)
+			float sx = 0, sy = 0;
+			double t = (now - nope_at_) / 320;
+			if (chosen && t >= 0 && t < 1) {
+				float off = 14 * (float)(std::sin(t * M_PI * 2) * (1 - t));
+				sx = nope_dx_ * off; sy = nope_dy_ * off;
+			}
+			bool lifted = ar_.on && chosen && ar_.mode == Arranging::Mode::move;
+			if (lifted) gfx::set_grow(c.x + c.w / 2.f, c.y + c.h / 2.f, 1.02f);
+			if (sx || sy) gfx::set_shift(sx, sy);
 			draw_card(c, now, clock, false);
+			if (sx || sy) gfx::set_shift(0, 0);
+			if (lifted) gfx::set_grow(0, 0, 1);
+			gfx::set_alpha(1);
 		}
 }
 
@@ -843,7 +995,7 @@ void Home::draw_live (double now, const std::tm &clock) {
 }
 
 bool Home::board_needed (double now) const {
-	if (board_dirty_ || live_mask(now) != drawn_live_) return true;
+	if (board_dirty_ || live_mask(now) != drawn_live_ || arrange_animating(now)) return true;
 	// a card that moves while it is not drawn live (the calendar settling after the remote left it)
 	return card_on(CardId::calendar) && !(drawn_live_ & 2) && cal_.animating(now);
 }
@@ -897,7 +1049,7 @@ void Home::draw_row (double now) {
 		float x0 = row_x0() + (fits ? (float)((viewport_w() - total) / 2) : 0) - (float)std::round(rows_[r].offset.at(now));
 		gfx::push_clip({row_x0() - VIEW_PAD_SIDE, top_y - VIEW_PAD_TOP, viewport_w() + 2 * VIEW_PAD_SIDE, ts + label_area() + VIEW_PAD_TOP + VIEW_PAD_BOTTOM});
 		// the row fades to 0.55 while the remote is on the cards
-		gfx::set_alpha(1 - (float)(1 - motion::UNFOCUSED_ROW_OPACITY) * (float)row_dim_.at(now));
+		gfx::set_alpha((1 - (float)(1 - motion::UNFOCUSED_ROW_OPACITY) * (float)row_dim_.at(now)) * (1 - 0.75f * (float)arrange_fade_.at(now)));
 		int focused = -1;
 		for (int c = 0; c < s[r]; c++) {
 			int i = off[r] + c;
@@ -923,7 +1075,7 @@ void Home::draw_row (double now) {
 void Home::draw_lane (double now) {
 	if (!alert_.empty() || !notice_.empty()) { lane_alert_ = alert_; lane_notice_ = notice_; lane_note_ = notice_note_; }   // kept while it fades out
 	float show = (float)lane_show_.at(now);
-	if (show <= 0.01f || lifting_) return;
+	if (show <= 0.01f || lifting_ || ar_.on) return;
 	TextStyle st{Face::ui, 22, 500, 0}, note_st{Face::ui, 22, 400, 0};
 	const float ICON = 32, ICON_GAP = 12, ITEM_GAP = 34;
 	float focus_top = row_top(0) - tile_size() * (float)(motion::FOCUS_SCALE - 1);
@@ -959,6 +1111,7 @@ void Home::draw_lane (double now) {
 
 void Home::draw_overlay (double now) {
 	draw_lane(now);
+	draw_arrange(now);
 	if (detail_) draw_news_detail(*detail_, clock_face(cfg_.clock.font), wall_now(), (float)ease(Ease::ease_out, std::min(1.0, (now - detail_at_) / 200)));
 }
 
@@ -969,3 +1122,215 @@ void Home::draw (double now, const std::tm &clock) {
 	draw_overlay(now);
 }
 
+
+// ---------- the remote's edit mode of the widgets ----------
+
+Area Home::current_area () const {
+	return widget_area(focus_top({cfg_.iconScale, cfg_.bottomMargin, cfg_.showLabels, cfg_.rows}, (int)items_.size()) - ARRANGE_GAP);
+}
+
+CardSizes Home::current_sizes () const {
+	if (ar_.on) return ar_.sizes;
+	CardSizes s;
+	s.clock = {cfg_.clock.size, cfg_.clock.showDate, cfg_.clock.dateSize, !h24_ && cfg_.clock.showPeriod};
+	s.weatherDetail = cfg_.weather.detail;
+	s.cardSize = cfg_.cardSize;
+	return s;
+}
+
+Placement Home::saved_placement () const {
+	Placement p;
+	for (auto &c : cfg_.layout.cards)
+		if (auto id = card_named(c.first)) p[*id] = {c.second[0], c.second[1], c.second[2], c.second[3]};
+	return p;
+}
+
+void Home::start_arrange (double now, std::optional<CardId> held) {
+	if (ar_.on || lifting_) return;
+	detail_.reset();
+	set_zone(Zone::dock, now);
+	Area a = current_area();
+	CardSizes s = current_sizes();
+	// the widgets where they stand now (placed by hand or by the launcher), put on the grid
+	Placement p = snapped(placement_of(layout(), a), a, s);
+	if (p.empty()) return;
+	if (p.count(CardId::weather)) s.weatherDetail = weather_detail_for(p.at(CardId::weather).h, cfg_.cardSize);
+	ar_ = Arranging();
+	ar_.on = true;
+	ar_.now = p;
+	ar_.sizes = s;
+	ar_.area = a;
+	ar_.id = held && p.count(*held) ? *held : p.begin()->first;
+	// held on a widget: that one is in hand already, nothing to choose
+	if (held && p.count(*held)) { ar_.mode = Arranging::Mode::move; ar_.picked = ar_.now; ar_.picked_sizes = ar_.sizes; }
+	glide_ = true;
+	arrange_fade_.set(1, now, 220, Ease::ease_out);
+	arrange_moved(now);
+	logf("arrange: on, %d widgets", (int)p.size());
+}
+
+void Home::end_arrange (double now, bool glide) {
+	if (!ar_.on) return;
+	// what is in hand goes back where it was picked up; what was put down is saved already
+	if (ar_.mode != Arranging::Mode::choose) { ar_.now = ar_.picked; ar_.sizes = ar_.picked_sizes; }
+	ar_.on = false;
+	glide_ = glide;
+	if (glide) arrange_fade_.set(0, now, 220, Ease::ease_out);
+	else arrange_fade_.jump(0);
+	board_dirty_ = true;
+	logf("arrange: off");
+}
+
+void Home::arrange_moved (double now) {
+	(void)now;
+	// which ways the chosen widget can step (its arrows dim where it cannot)
+	const int dirs[4][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+	for (int i = 0; i < 4; i++)
+		ar_.can[i] = ar_.mode != Arranging::Mode::move || arrange_step(ar_.now, ar_.id, dirs[i][0], dirs[i][1], ar_.area).has_value();
+	board_dirty_ = true;
+}
+
+bool Home::arrange_key (int sc, bool repeat, double now) {
+	int dx = sc == SDL_SCANCODE_LEFT ? -1 : sc == SDL_SCANCODE_RIGHT ? 1 : 0;
+	int dy = sc == SDL_SCANCODE_UP ? -1 : sc == SDL_SCANCODE_DOWN ? 1 : 0;
+	bool ok = (sc == SDL_SCANCODE_RETURN || sc == SDL_SCANCODE_KP_ENTER) && !repeat;
+	bool back = (sc == SDL_SCANCODE_WEBOS_BACK || sc == SDL_SCANCODE_ESCAPE) && !repeat;
+	auto refuse = [&] { nope_at_ = now; nope_dx_ = dx; nope_dy_ = dy; board_dirty_ = true; };
+	auto put_back = [&] { ar_.now = ar_.picked; ar_.sizes = ar_.picked_sizes; ar_.mode = Arranging::Mode::choose; };
+	using Mode = Arranging::Mode;
+	if (ar_.mode == Mode::choose) {
+		if (dx || dy) { if (auto n = card_toward(ar_.now, ar_.id, dx, dy)) ar_.id = *n; else refuse(); }
+		else if (ok) { ar_.mode = Mode::move; ar_.picked = ar_.now; ar_.picked_sizes = ar_.sizes; }
+		else if (back) { end_arrange(now, true); return true; }
+	} else if (ar_.mode == Mode::move) {
+		if (dx || dy) { if (auto m = arrange_step(ar_.now, ar_.id, dx, dy, ar_.area)) ar_.now = *m; else refuse(); }
+		else if (ok) ar_.mode = Mode::size;
+		else if (back) { put_back(); end_arrange(now, true); return true; }
+	} else {
+		if (dx || dy) {
+			Resized r = arrange_resize(ar_.now, ar_.id, dx, dy, ar_.area, ar_.sizes);
+			if (r.rect) { ar_.now[ar_.id] = *r.rect; ar_.sizes = r.sizes; } else refuse();
+		} else if (ok) {
+			// put down: saved, and the edit mode ends (another widget: OK held on it)
+			ar_.mode = Mode::choose;
+			if (on_arranged) on_arranged(ar_.now, ar_.area, ar_.sizes);
+			end_arrange(now, true);
+			return true;
+		} else if (back) { put_back(); end_arrange(now, true); return true; }
+	}
+	arrange_moved(now);
+	return true;       // every key belongs to the edit mode while it is on (Home is the app's)
+}
+
+bool Home::arrange_animating (double now) const {
+	if (arrange_fade_.moving(now) || (now - nope_at_ >= 0 && now - nope_at_ < 320)) return true;
+	if (!glide_) return false;
+	for (auto &t : card_tw_) if (t.second.x.moving(now) || t.second.y.moving(now) || t.second.w.moving(now) || t.second.h.moving(now)) return true;
+	return false;
+}
+
+void Home::draw_arrange (double now) {
+	float fade = (float)arrange_fade_.at(now);
+	if (!ar_.on || fade <= 0) return;
+	const BoardCard *card = nullptr;
+	for (auto &col : board_.columns) for (auto &c : col.cards) if (c.id == ar_.id) card = &c;
+	gfx::set_alpha(fade);
+	if (card) {
+		Rect r{(float)card->x, (float)card->y, (float)card->w, (float)card->h};
+		if (ar_.mode == Arranging::Mode::move) {
+			// lifted by 1.02, as the card is drawn; round buttons with a chevron on the middle of each edge
+			r = {r.x - r.w * 0.01f, r.y - r.h * 0.01f, r.w * 1.02f, r.h * 1.02f};
+			const float B = 76;
+			struct Arrow { float x, y; const char *glyph; };
+			Arrow arrows[4] = {{r.x - B / 2, r.y + r.h / 2 - B / 2, "chev-left"}, {r.x + r.w - B / 2, r.y + r.h / 2 - B / 2, "chev-right"},
+				{r.x + r.w / 2 - B / 2, r.y - B / 2, "chev-up"}, {r.x + r.w / 2 - B / 2, r.y + r.h - B / 2, "chev-down"}};
+			for (int i = 0; i < 4; i++) {
+				Rect b{std::round(arrows[i].x), std::round(arrows[i].y), B, B};
+				gfx::set_alpha(fade * (ar_.can[i] ? 1 : 0.3f));
+				gfx::shadow(b, B / 2, 10, 30, {0, 0, 0, 0.3f});
+				gfx::rect(b, B / 2, {0.08f, 0.07f, 0.12f, 0.62f});
+				gfx::ring({b.x + 1.5f, b.y + 1.5f, B - 3, B - 3}, B / 2 - 1.5f, 1.5f, {1, 1, 1, 0.22f});
+				if (TexturePtr g = icons::get(join_path(package_dir(), std::string("glyphs/") + arrows[i].glyph + ".png"), 40))
+					gfx::image(*g, {b.x + (B - 40) / 2, b.y + (B - 40) / 2, 40, 40}, 1, 0, {1, 1, 1, 1});
+			}
+			gfx::set_alpha(fade);
+		} else if (ar_.mode == Arranging::Mode::size) {
+			// sizing: at each corner a short thick curve 10 px out from the card, on a curve as round as the card's own (Android)
+			const float OUT = 10, W = 8, CR = CARD_RADIUS, R = CR + OUT;
+			const float e = CR - R * 0.2588f;      // where the middle 60° of the corner's curve ends, from the card's corner
+			const Color white{1, 1, 1, 0.92f};
+			Rect frame{r.x - OUT + W / 2, r.y - OUT + W / 2, r.w + 2 * OUT - W, r.h + 2 * OUT - W};
+			float box = e + OUT + W + 2;
+			Rect clips[4] = {{r.x - OUT - W - 2, r.y - OUT - W - 2, box, box}, {r.x + r.w - e, r.y - OUT - W - 2, box, box},
+				{r.x - OUT - W - 2, r.y + r.h - e, box, box}, {r.x + r.w - e, r.y + r.h - e, box, box}};
+			float c15 = R * 0.9659f, s15 = R * 0.2588f;
+			for (int i = 0; i < 4; i++) {
+				bool right = i == 1 || i == 3, bottom = i >= 2;
+				gfx::push_clip(clips[i]);
+				gfx::ring(frame, CR + OUT - W / 2, W, white);
+				gfx::pop_clip();
+				// round ends
+				float cx = right ? r.x + r.w - CR : r.x + CR, cy = bottom ? r.y + r.h - CR : r.y + CR;
+				float sx = right ? 1 : -1, sy = bottom ? 1 : -1;
+				float ends[2][2] = {{cx + sx * c15, cy + sy * s15}, {cx + sx * s15, cy + sy * c15}};
+				for (auto &p : ends) gfx::rect({p[0] - W / 2, p[1] - W / 2, W, W}, W / 2, white);
+			}
+		}
+	}
+	// the hint: three lines, what each key does now
+	struct Line { std::string what, key; bool glyph; };
+	std::vector<Line> lines;
+	if (ar_.mode == Arranging::Mode::choose) lines = {{tr("Choose", "Выбрать"), "arrows", true}, {tr("Pick up", "Взять"), "OK", false}, {tr("Leave", "Выйти"), "back", true}};
+	else if (ar_.mode == Arranging::Mode::move) lines = {{tr("Move", "Двигать"), "arrows", true}, {tr("Size", "Размер"), "OK", false}, {tr("Cancel", "Отменить"), "back", true}};
+	else lines = {{tr("Size", "Размер"), "arrows", true}, {tr("Done", "Готово"), "OK", false}, {tr("Cancel", "Отменить"), "back", true}};
+	TextStyle st{Face::ui, 26, 400, 0}, ok_st{Face::ui, 20, 600, 0};
+	const float PAD_X = 26, PAD_Y = 14, ROW = 58, CHIP_W = 64, CHIP_H = 40, GAP = 40;
+	float label_w = 0;
+	for (auto &l : lines) label_w = std::max(label_w, (float)text::line(l.what, st).w);
+	float w = std::round(PAD_X * 2 + label_w + GAP + CHIP_W), h = PAD_Y * 2 + ROW * lines.size();
+	Rect panel{1920 - AREA_SIDE - w, 1080 - 44 - h, w, h};
+	gfx::shadow(panel, 32, 20, 50, {0, 0, 0, 0.3f});
+	gfx::rect(panel, 32, {0.055f, 0.047f, 0.086f, 0.66f});
+	gfx::ring({panel.x + 1.5f, panel.y + 1.5f, panel.w - 3, panel.h - 3}, 30.5f, 1.5f, {1, 1, 1, 0.12f});
+	for (size_t i = 0; i < lines.size(); i++) {
+		float y = panel.y + PAD_Y + ROW * i;
+		if (i) gfx::rect({panel.x + PAD_X, y, panel.w - 2 * PAD_X, 1}, 0, {1, 1, 1, 0.1f});
+		const TextLine &tl = text::line(lines[i].what, st);
+		text::draw(lines[i].what, st, panel.x + PAD_X, std::round(y + (ROW - tl.h) / 2), {1, 1, 1, 0.86f});
+		Rect chip{panel.x + panel.w - PAD_X - CHIP_W, std::round(y + (ROW - CHIP_H) / 2), CHIP_W, CHIP_H};
+		gfx::rect(chip, CHIP_H / 2, {1, 1, 1, 0.16f});
+		if (lines[i].glyph) {
+			if (TexturePtr g = icons::get(join_path(package_dir(), "glyphs/" + lines[i].key + ".png"), 28))
+				gfx::image(*g, {chip.x + (CHIP_W - 28) / 2, chip.y + (CHIP_H - 28) / 2, 28, 28}, 1, 0, {1, 1, 1, 1});
+		} else {
+			const TextLine &kl = text::line(lines[i].key, ok_st);
+			text::draw(lines[i].key, ok_st, std::round(chip.x + (CHIP_W - kl.w) / 2), std::round(chip.y + (CHIP_H - kl.h) / 2), {1, 1, 1, 1});
+		}
+	}
+	gfx::set_alpha(1);
+}
+
+// The OK of a widget, let go after a short press (held, the edit mode opens instead): what OK did there before.
+void Home::card_ok (double now) {
+	if (zone_ == Zone::weather) weather_day_ = 0;
+	else if (zone_ == Zone::news) news_key(false, false, false, false, false, true, now);
+	else if (zone_ == Zone::calendar) calendar_key(false, false, false, false, false, true, now);
+	board_dirty_ = true;
+}
+
+std::optional<CardId> Home::card_at (float x, float y) const {
+	for (auto &col : board_.columns)
+		for (auto &c : col.cards)
+			if (x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h) return c.id;
+	return std::nullopt;
+}
+
+// the widget the remote is on (none: on the row)
+std::optional<CardId> Home::zone_card () const {
+	if (zone_ == Zone::weather && card_on(CardId::weather) && board_.weatherFocus) return CardId::weather;
+	if (zone_ == Zone::news && card_on(CardId::news)) return CardId::news;
+	if (zone_ == Zone::calendar && card_on(CardId::calendar)) return CardId::calendar;
+	if (zone_ == Zone::clock) return CardId::clock;
+	if (zone_ == Zone::quote && card_on(CardId::quote)) return CardId::quote;
+	return std::nullopt;
+}

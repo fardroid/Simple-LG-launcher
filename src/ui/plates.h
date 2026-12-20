@@ -28,5 +28,7 @@ constexpr float LIGHT_PLATE_BELOW = 0.34f;
 /** The look of a plate over a background of this brightness, as `mode` (Settings → Card background) chooses it: the banners,
  *  each over what is under it. */
 PlateLook plate_look_at (const std::string &mode, const std::string &theme, float brightness);
+/** "none" (no plates on the home screen) is "auto" for what must keep a plate: the banners and the dialogs. */
+inline std::string plate_mode_for_popups (const std::string &mode) { return mode == "none" ? "auto" : mode; }
 /** The one look of all the plates: `rects` the cards on the screen, `map` the wallpaper's grid (empty: the theme's). */
 PlateLook plate_look (const std::string &mode, const std::string &theme, const BrightnessMap &map, const std::vector<std::array<int, 4>> &rects);

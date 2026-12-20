@@ -55,13 +55,16 @@
 #include <unistd.h>
 #include <utime.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <map>
 #include <set>
 #include <mutex>
+#include <regex>
 #include <thread>
 #include <cstring>
+#include <deque>
 #include <ctime>
 
 using json = nlohmann::json;
@@ -212,18 +215,60 @@ std::vector<std::string> hidden_ids () {
 	return app.cfg.hiddenIds ? *app.cfg.hiddenIds : hidden_after_upgrade(app.apps, app.cfg.appIds, app_id);
 }
 
-std::vector<AppEntry> shown_apps () {
-	std::function<std::string(const AppEntry &)> app_id = [] (const AppEntry &a) { return a.id; };
-	return visible_apps(app.apps, app.cfg.appIds, std::optional<std::vector<std::string>>(hidden_ids()), app_id);
+/** An app of the TV's list that is one of the inputs: Live TV, or an input the TV also lists as an app (com.webos.app.hdmi2, named
+ *  after the device switched on over HDMI-CEC). It is that input's tile only, shown and hidden as the input (Settings → Inputs). */
+bool input_twin (const std::string &id) {
+	for (auto &in : app.inputs) if (in.appId == id) return true;
+	// before the inputs are read
+	static const std::regex hdmi(R"(com\.webos\.app\.hdmi[0-9]+)");
+	return app.inputs.empty() && (id == "com.webos.app.livetv" || std::regex_match(id, hdmi));
 }
 
-/** The inputs chosen in Settings, in their order. */
+/** The TV's apps without the inputs' twins. */
+std::vector<AppEntry> listed_apps () {
+	std::vector<AppEntry> out;
+	for (auto &a : app.apps) if (!input_twin(a.id)) out.push_back(a);
+	return out;
+}
+
+std::vector<AppEntry> shown_apps () {
+	std::function<std::string(const AppEntry &)> app_id = [] (const AppEntry &a) { return a.id; };
+	return visible_apps(listed_apps(), app.cfg.appIds, std::optional<std::vector<std::string>>(hidden_ids()), app_id);
+}
+
+/** The hide-list with `id` in it (Hide always hides: it never brings back). */
+std::vector<std::string> with_hidden (const std::string &id) {
+	std::vector<std::string> out = hidden_ids();
+	if (std::find(out.begin(), out.end(), id) == out.end()) out.push_back(id);
+	return out;
+}
+
+/** The inputs on the row: the ones chosen in Settings, in their order, then an input that the TV lists as an app as well (a
+ *  device switched on over HDMI-CEC comes by itself, as its app did) unless it was hidden. */
 std::vector<InputSource> shown_inputs () {
 	std::vector<InputSource> out;
 	for (auto &id : app.cfg.sourceIds)
 		for (auto &in : app.inputs)
-			if (in.appId == id) out.push_back(in);
+			if (in.appId == id && std::none_of(out.begin(), out.end(), [&] (const InputSource &o) { return o.appId == id; })) out.push_back(in);
+	std::vector<std::string> hidden = hidden_ids();
+	for (auto &in : app.inputs) {
+		if (std::any_of(out.begin(), out.end(), [&] (const InputSource &o) { return o.appId == in.appId; })) continue;
+		if (std::find(hidden.begin(), hidden.end(), in.appId) != hidden.end()) continue;
+		if (std::any_of(app.apps.begin(), app.apps.end(), [&] (const AppEntry &a) { return a.id == in.appId; })) out.push_back(in);
+	}
 	return out;
+}
+
+/** Shows or hides an input everywhere: on the row, in Settings → Inputs, and its twin in the TV's app list (which would bring it
+ *  back by itself otherwise). */
+void set_input_shown (UserConfig &next, const std::string &id, bool shown) {
+	auto &ids = next.sourceIds;
+	ids.erase(std::remove(ids.begin(), ids.end(), id), ids.end());
+	std::vector<std::string> hidden = hidden_ids();
+	hidden.erase(std::remove(hidden.begin(), hidden.end(), id), hidden.end());
+	if (shown) ids.push_back(id);
+	else hidden.push_back(id);
+	next.hiddenIds = hidden;
 }
 
 /** Apps and inputs share one order (Move to start / left / right / end). */
@@ -686,7 +731,7 @@ void refresh_settings () {
 	SystemInfo info = system_info();
 	std::vector<SettingsTab> tabs(6);
 	tabs[0].id = "apps"; tabs[0].icon = "apps"; tabs[0].label = tr("Apps", "Приложения"); tabs[0].arrange = tr("Arrange", "Порядок"); tabs[0].refresh = true;
-	for (auto &a : app.apps) tabs[0].items.push_back(app_tile(a));
+	for (auto &a : listed_apps()) tabs[0].items.push_back(app_tile(a));
 	for (auto &a : shown_apps()) tabs[0].shown.push_back(app_tile(a));
 	tabs[1].id = "sources"; tabs[1].icon = "inputs"; tabs[1].label = tr("Inputs", "Входы"); tabs[1].arrange = tr("Arrange", "Порядок");
 	for (auto &in : app.inputs) tabs[1].items.push_back(input_tile(in));
@@ -708,6 +753,16 @@ void refresh_settings () {
 }
 
 // ---------- new versions (data/update.h) ----------
+
+/** Bytes as megabytes with one decimal (1.9). */
+std::string fmt_mb (long bytes) {
+	char b[32];
+	snprintf(b, sizeof b, "%.1f", bytes / 1048576.0);
+	std::string out = b;
+	// a decimal comma where the language writes one
+	for (const char *l : {"ru", "uk", "de", "fr", "es", "it", "pl", "pt", "tr"}) if (app.lang == l) std::replace(out.begin(), out.end(), '.', ',');
+	return out;
+}
 
 using Step = UpdateState::Step;
 // the version a download is for, read by the download's worker: another one there stops it
@@ -799,6 +854,12 @@ void check_update (AfterCheck after = AfterCheck::nothing) {
 		if (feed.rfind("file://", 0) == 0) { r.ok = read_file(feed.substr(7), r.body); if (!r.ok) r.error = "cannot read " + feed; }
 		auto u = r.ok ? parse_update_feed(r.body, APP_ID, feed != UPDATE_FEED) : std::nullopt;
 		bool newer = u && version_newer(u->version, current);
+		// what is new in it, from the file beside the feed (none read: the question says only the version)
+		if (newer) {
+			std::string url = whats_new_url(feed);
+			if (url.rfind("file://", 0) == 0) read_file(url.substr(7), u->news);
+			else if (!url.empty()) { HttpResult n = http_get(url, 15, 1 << 16); if (n.ok) u->news = n.body; }
+		}
 		// downloads of any other version than the latest are of no use (an older one, or one the TV has now); unknown while offline
 		if (r.ok)
 			for (auto &e : list_dir(DATA_DIR))
@@ -849,8 +910,11 @@ void install_update ();
 // For testing with no remote ({"open":"update:install"}): the question answered with Install by itself
 bool test_install = false;
 
+// Update was chosen in the question of what is new: the download, when it is done, installs without asking again
+bool update_agreed = false;
+
 void ask_install () {
-	if (test_install) { install_update(); return; }
+	if (test_install || update_agreed) { update_agreed = false; install_update(); return; }
 	app.menu.open_question(fmt(tr("Install version {0}?", "Установить версию {0}?"), app.update.info.version),
 		tr("The launcher closes for a moment, the new version is installed and starts by itself. Your settings stay.",
 			"Лаунчер ненадолго закроется, новая версия установится и запустится сама. Настройки сохранятся."),
@@ -886,6 +950,7 @@ void start_download () {
 			if (app.update.info.version != info.version) return;
 			if (!why.empty()) {
 				logf("update: download failed: %s", why.c_str());
+				update_agreed = false;
 				app.update.step = Step::failed;
 				app.update.why = why;
 				show_update();
@@ -943,8 +1008,21 @@ void install_update () {
 void update_pressed () {
 	if (app.update.checking || app.update.step == Step::downloading) return;
 	if (app.root == Root::no && app.update.step != Step::none) return;      // installed only with root (the row says so)
-	if (app.update.step == Step::ready) { ask_install(); return; }
-	check_update(app.update.step == Step::none ? AfterCheck::nothing : AfterCheck::go_on);
+	if (app.update.step == Step::none) { check_update(); return; }
+	// first what the new version brings: Update downloads (if need be) and installs
+	const UpdateInfo &u = app.update.info;
+	std::string text = fmt(tr("You have {0}", "У вас {0}"), app.version);
+	if (u.size > 0) text += " · " + fmt(tr("{0} MB", "{0} МБ"), fmt_mb(u.size));
+	text += ". " + tr("The launcher closes for a moment and starts as the new version; your settings stay.",
+		"Лаунчер ненадолго закроется и запустится новой версией, настройки сохранятся.");
+	app.menu.open_question(fmt(tr("Version {0}", "Версия {0}"), u.version), text, tr("Update", "Обновить"), [] {
+		app.menu.close();
+		if (app.update.step == Step::ready) { install_update(); return; }
+		update_agreed = true;
+		check_update(AfterCheck::go_on);
+	}, now_ms());
+	app.menu.set_points(whats_new(u.news, app.version, u.version, app.lang), tr("What is new", "Что нового"));
+	app.dirty = true;
 }
 
 /** The settings written to disk. A write that fails (the TV's storage is full) is tried again after the files the launcher can
@@ -1078,6 +1156,18 @@ void change_option (const std::string &id, Press press) {
 		}
 
 		else if (id == "update") update_pressed();
+		else if (id == "arrange") {
+			// out of Settings onto the home screen, in the edit mode of the widgets
+			if (app.settings.on_close) app.settings.on_close();
+			app.home.start_arrange(now);
+			app.dirty = true;
+		}
+		else if (id == "autoLayout") {
+			UserConfig next = app.cfg;
+			next.layout.custom = false;
+			update_config(next);
+			notify(NoticeKind::done, tr("The widgets are arranged automatically", "Виджеты расставлены автоматически"));
+		}
 		else if (id == "resetLook") { update_config(reset_look(app.cfg)); notify(NoticeKind::done, tr("Look and clock reset", "Вид и часы сброшены")); }
 		else if (id == "wallpaper") {
 			std::vector<std::string> chosen = app.cfg.wallpaper.mode == "pictures" ? app.cfg.wallpaper.paths : app.cfg.wallpaper.mode == "image" ? std::vector<std::string>{app.cfg.wallpaper.path} : std::vector<std::string>();
@@ -1132,9 +1222,8 @@ void setup_settings () {
 		UserConfig next = app.cfg;
 		if (tab == "apps") next.hiddenIds = toggle_hidden(hidden_ids(), key);     // apps are shown unless hidden
 		else {
-			auto &ids = next.sourceIds;
-			auto it = std::find(ids.begin(), ids.end(), key);
-			if (it == ids.end()) ids.push_back(key); else ids.erase(it);
+			auto shown = shown_inputs();
+			set_input_shown(next, key, std::none_of(shown.begin(), shown.end(), [&] (const InputSource &in) { return in.appId == key; }));
 		}
 		update_config(next);
 	};
@@ -1373,7 +1462,7 @@ void setup_gallery_and_menu () {
 		if (t.key == "lg-home" || t.key == "settings" || t.key == "system-settings" || t.key == "update") return;        // they stay in place
 		bool removable = false;
 		bool can_close = false;
-		for (auto &a : app.apps) if (a.id == t.key) {
+		for (auto &a : app.apps) if (a.id == t.key && !input_twin(a.id)) {      // an input's twin is the input: Hide only
 			removable = uninstall_verdict(a.id, a.iconPath, a.removable).ok;
 			can_close = app.root != Root::no && can_target_running_app(a.id, APP_ID);
 		}
@@ -1395,14 +1484,25 @@ void setup_gallery_and_menu () {
 		next.sourceIds = update.sourceIds;
 		update_config(next);
 	};
+	// a widget put down in the edit mode: where they all stand, and the sizes that went with it (the weather's detail, the clock's
+	// digits). The places of the widgets turned off now stay as they were.
+	app.home.on_arranged = [] (const Placement &p, const Area &a, const CardSizes &s) {
+		UserConfig next = app.cfg;
+		next.layout.custom = true;
+		next.layout.areaH = a.h;
+		for (auto &c : p) next.layout.cards[card_name(c.first)] = {c.second.x, c.second.y, c.second.w, c.second.h};
+		if (p.count(CardId::weather)) next.weather.detail = s.weatherDetail;
+		next.clock.size = s.clock.size;
+		update_config(next);
+	};
 	app.home.on_hide = [] (const std::string &key) {
 		std::string title;
 		bool is_app = false;
 		for (auto &a : app.apps) if (a.id == key) { is_app = true; title = a.title; }
-		for (auto &in : app.inputs) if (in.appId == key) title = in.label;
+		for (auto &in : app.inputs) if (in.appId == key) { is_app = false; title = in.label; }     // an input wins over its twin
 		UserConfig next = app.cfg;
-		if (is_app) next.hiddenIds = toggle_hidden(hidden_ids(), key);
-		else next.sourceIds.erase(std::remove(next.sourceIds.begin(), next.sourceIds.end(), key), next.sourceIds.end());
+		if (is_app) next.hiddenIds = with_hidden(key);
+		else set_input_shown(next, key, false);
 		update_config(next);
 		notify(NoticeKind::done, fmt(tr("{0} hidden. Bring it back in Settings → {1}", "{0} скрыто. Вернуть можно в Настройки → {1}"), {title, is_app ? tr("Apps", "Приложения") : tr("Inputs", "Входы")}));
 	};
@@ -1722,9 +1822,12 @@ void on_activate (const TileModel &t) {
  *  Settings in its fourth section, in the list; "settings:3:nav" leaves the focus on the sections; "city" (country, calendars,
  *  feeds) a sheet; "gallery" the wallpaper gallery; "update" what the Update tile does (Settings on the update row, and on to
  *  the download), "update:install" that and Install answered by itself; "keys:R,R,OK,BACK" presses keys of the remote on the screen
- *  that is open (L R U D OK BACK), as the remote would; "restart-notice" shows the home screen as when the TV needs a restart
+ *  that is open (L R U D OK BACK; OKH holds OK down for 0.8 s), one after another as the remote would; "restart-notice" shows the home screen as when the TV needs a restart
  *  (in the launcher only, until the way of opening is read again: the TV is not changed). */
 void start_saver (double now);
+
+// the test keys still to press, each at its time (keys: in the launch's parameters)
+std::deque<std::pair<double, SDL_Event>> test_keys;
 
 void test_open (const std::string &what) {
 	if (what == "saver") { start_saver(now_ms()); return; }
@@ -1736,18 +1839,21 @@ void test_open (const std::string &what) {
 	}
 	if (what.rfind("keys:", 0) == 0) {
 		std::string list = what.substr(5) + ",";
+		double t = now_ms();
 		for (size_t at = 0, comma; (comma = list.find(',', at)) != std::string::npos; at = comma + 1) {
 			std::string k = list.substr(at, comma - at);
 			SDL_Scancode sc = k == "L" ? SDL_SCANCODE_LEFT : k == "R" ? SDL_SCANCODE_RIGHT : k == "U" ? SDL_SCANCODE_UP : k == "D" ? SDL_SCANCODE_DOWN
-				: k == "OK" ? SDL_SCANCODE_RETURN : k == "BACK" ? SDL_SCANCODE_ESCAPE : SDL_SCANCODE_UNKNOWN;
+				: k == "OK" || k == "OKH" ? SDL_SCANCODE_RETURN : k == "BACK" ? SDL_SCANCODE_ESCAPE : SDL_SCANCODE_UNKNOWN;
 			if (sc == SDL_SCANCODE_UNKNOWN) continue;
+			double held = k == "OKH" ? 800 : 30;
 			for (Uint32 type : {SDL_KEYDOWN, SDL_KEYUP}) {
 				SDL_Event e{};
 				e.type = type;
 				e.key.keysym.scancode = sc;
 				e.key.state = type == SDL_KEYDOWN ? SDL_PRESSED : SDL_RELEASED;
-				SDL_PushEvent(&e);
+				test_keys.push_back({type == SDL_KEYDOWN ? t : t + held, e});
 			}
+			t += held + 300;     // the next key after this one's animation
 		}
 		return;
 	}
@@ -1788,7 +1894,8 @@ void lifecycle (const std::string &msg) {
 		SDL_RaiseWindow(app.win);
 		// keys for a test go to the screen that is open
 		bool keys = j["parameters"].is_object() && j["parameters"].value("open", std::string()).rfind("keys:", 0) == 0;
-		if (!keys) close_screens();
+		// Home (as the TV's Home app it comes as this relaunch, not as a key): the widget in hand glides back, the edit mode ends
+		if (!keys) { app.home.end_arrange(now_ms(), true); close_screens(); }
 		app.home.wake();
 		app.weather_next = std::min(app.weather_next, now_ms());
 		app.cal_next = std::min(app.cal_next, now_ms());
@@ -1805,7 +1912,7 @@ namespace {
 // The screen saver may come: the launcher in front, on any of its screens (Settings left open would otherwise stand still on the
 // screen for hours), the setting on; not while a tile is being moved or the way of opening is being switched.
 bool saver_allowed () {
-	return app.front && !app.home.lifting() && app.mode_busy.empty() && app.cfg.saverMinutes > 0;
+	return app.front && !app.home.lifting() && !app.home.arranging() && app.mode_busy.empty() && app.cfg.saverMinutes > 0;
 }
 
 void start_saver (double now) {
@@ -1837,7 +1944,7 @@ bool saver_input (double now, int key = -1) {
 
 bool screen_moving (double now) {
 	if (app.saver.animating(now)) return true;
-	if (app.notices.animating(now)) return true;         // a banner's ring runs down, over any screen
+	if (app.notices.animating(now)) return true;         // a banner comes, goes or moves, over any screen
 	if (auto menu = active_menu(); menu && menu->animating(now)) return true;      // over any screen (Restart the TV is asked over Settings)
 	if (app.screen == App::Screen::settings) return app.settings.animating(now);
 	if (app.screen == App::Screen::picker) return app.picker.animating(now);
@@ -2170,12 +2277,16 @@ int main (int argc, char **argv) {
 			if (app.update_next >= 0 && !app.update_busy) until = std::min(until, std::max(1.0, app.update_next - now));
 			double page = app.home.next_event(now);
 			if (page >= 0) until = std::min(until, page + 1);
+			double banner = app.notices.next_event(now);
+			if (banner >= 0) until = std::min(until, banner + 1);
 			for (double t : {app.screen == App::Screen::settings ? app.settings.next_event(now) : -1.0, app.name_at >= 0 ? std::max(0.0, app.name_at - now) : -1.0})
 				if (t >= 0) until = std::min(until, t + 1);
 			if (demo && demo_step < demo_keys.size()) until = std::min(until, std::max(1.0, demo_next - now));
+			if (!test_keys.empty()) until = std::min(until, std::max(1.0, test_keys.front().first - now));
 			if (saver_due >= 0) until = std::min(until, std::max(1.0, saver_due - now + 1));
 			timeout = (int)std::max(1.0, std::min(until, 60000.0));
 		}
+		while (!test_keys.empty() && test_keys.front().first <= now_ms()) { SDL_PushEvent(&test_keys.front().second); test_keys.pop_front(); }
 		bool got = timeout > 0 ? SDL_WaitEventTimeout(&ev, timeout) : SDL_PollEvent(&ev);
 		while (got) {
 			now = now_ms();
@@ -2187,7 +2298,7 @@ int main (int argc, char **argv) {
 					if (saver_input(now, ev.key.keysym.scancode)) break;
 					if (AS_HOME && ev.key.keysym.scancode == SDL_SCANCODE_WEBOS_HOME) {
 						// the Home key while the launcher is Home and in front: back to the home screen
-						if (!ev.key.repeat) { app.menu.close(); app.quick.close(now); close_screens(); app.home.wake(); }
+						if (!ev.key.repeat) { app.home.end_arrange(now, true); app.menu.close(); app.quick.close(now); close_screens(); app.home.wake(); }
 						app.dirty = true;
 						break;
 					}
@@ -2235,6 +2346,14 @@ int main (int argc, char **argv) {
 					app.dirty = true;
 					break;
 				}
+				case SDL_MOUSEBUTTONUP: {
+					if (ev.button.button != SDL_BUTTON_LEFT) break;
+					float x = ev.button.x * sx, y = ev.button.y * sy;
+					if (app.screen != App::Screen::home) break;
+					if (active_menu() || app.quick.is_open()) app.home.pointer_left();       // a hold started on the row ends unused
+					else if (app.home.release(x, y, now)) app.dirty = true;
+					break;
+				}
 				case SDL_MOUSEWHEEL:
 					if (saver_input(now)) break;
 					if (auto menu = active_menu()) { menu->wheel(ev.wheel.y, now); app.dirty = true; break; }
@@ -2261,6 +2380,7 @@ int main (int argc, char **argv) {
 						app.front = false;
 						end_saver(now, true);
 						app.home.set_front(false);
+						app.home.end_arrange(now, false);      // what was in hand goes back; what was put down stays
 						app.wallpaper.set_paused(true, now);
 						app.home.pointer_left();
 						if (ev.window.event == SDL_WINDOWEVENT_HIDDEN) close_screens();

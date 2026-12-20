@@ -8,6 +8,7 @@
 #include "ui/calendar_card.h"
 #include "ui/news_card.h"
 #include "ui/anim.h"
+#include "ui/arrange.h"
 #include "ui/boardlayout.h"
 #include "ui/tile.h"
 #include "ui/wallpaper.h"
@@ -30,6 +31,17 @@ public:
 	std::function<void(const std::vector<std::string> &keys)> on_reorder;     // every tile's key, in the new order
 	std::function<void(const std::string &key)> on_hide, on_uninstall, on_force_close;
 	void lift (bool can_uninstall, bool can_close, double now);
+
+	// The remote's edit mode of the widgets (ui/arrange.h). OK held on a widget picks that one up at once: arrows move it, OK
+	// sizes it (arrows), OK puts it down and the mode ends; Back puts it back and ends. From Settings → Widgets → Arrange the
+	// widgets, arrows first choose which one, OK picks it up.
+	/** `held`: the widget OK was held on, picked up at once; none: choose one first. */
+	void start_arrange (double now, std::optional<CardId> held = std::nullopt);
+	bool arranging () const { return ar_.on; }
+	/** Home, or the launcher sent to the back: what is in hand goes back (gliding there when `glide`), the edit mode ends. */
+	void end_arrange (double now, bool glide);
+	/** A widget put down: where the widgets stand now and the sizes that changed with them, to be saved. */
+	std::function<void(const Placement &, const Area &, const CardSizes &)> on_arranged;
 	void end_lift (double now);
 	bool lifting () const { return lifting_; }
 
@@ -72,7 +84,10 @@ public:
 	bool key_up (int scancode, double now);
 	void pointer (float x, float y, double now);
 	void pointer_left ();
+	/** The pointer's button: pressed on a tile it is held as OK is (let go: the tile opens; held: the tile lifts); elsewhere a
+	 *  click. `release` is its letting go (true: the screen changed). */
 	void click (float x, float y, double now);
+	bool release (float x, float y, double now);
 	void wheel (int dy, double now);
 
 	/** true while something moves */
@@ -90,7 +105,7 @@ public:
 	void draw_overlay (double now);
 
 private:
-	enum class Zone { dock, weather, calendar, news };
+	enum class Zone { dock, weather, calendar, news, clock, quote };
 	struct TileAnim { Tween focus, slide; };     // slide: px it is drawn away from its place, going to 0 (a tile moved)
 	struct RowView { Tween offset; double last_step = -1e9; int anchor = 0; bool fast = false; };
 
@@ -171,7 +186,14 @@ private:
 	int lift_button_at (float x, float y) const;
 	void draw_lift (float x, float top_y, double now);
 	bool ok_armed_ = false, ok_fired_ = false;
+	bool ok_pointer_ = false;         // armed by the pointer's button, not the OK key
 	double ok_down_at_ = 0;
+	// OK on a widget acts on its release, as on a tile; held, the widget's edit mode opens (on that widget)
+	std::optional<CardId> press_card_;      // the pointer's button pressed on this card (none: on a tile, or the OK key)
+	float press_x_ = 0, press_y_ = 0;
+	void card_ok (double now);
+	std::optional<CardId> card_at (float x, float y) const;
+	std::optional<CardId> zone_card () const;
 	int selected_index () const;
 	bool board_animating (double now) const;
 	int news_per_page () const;
@@ -179,8 +201,8 @@ private:
 	bool calendar_key (bool left, bool right, bool up, bool down, bool back, bool ok, double now);
 	std::string logged_plates_;   // the plates' colour last written to the log
 	Tween row_dim_;          // 0: the row has the focus, 1: the remote is on the cards (.row__viewport opacity 0.55)
-	Tween card_focus_[3];    // the weather, the calendar, the news: their focus layer
-	Tween card_grow_[3];     // and their growth by 1.02
+	Tween card_focus_[5];    // the weather, the calendar, the news, the clock, the quote: their focus layer
+	Tween card_grow_[5];     // and their growth by 1.02
 	BoardLayout board_;
 	PlateLook look_{}, old_look_{};
 	int drawn_live_ = 0;
@@ -188,4 +210,28 @@ private:
 	void prepare_board (double now);
 	/** `live`: over the picture of the board, every frame (draw_live). */
 	void draw_card (const BoardCard &c, double now, const std::tm &clock, bool live);
+
+	// the edit mode
+	struct Arranging {
+		bool on = false;
+		enum class Mode { choose, move, size } mode = Mode::choose;
+		CardId id = CardId::clock;
+		Placement now, picked;           // where the widgets stand, and where they stood when the chosen one was picked up
+		CardSizes sizes, picked_sizes;
+		Area area;
+		bool can[4] = {true, true, true, true};     // ← → ↑ ↓: a step that way is possible (the arrows over the widget)
+	} ar_;
+	struct CardTween { Tween x, y, w, h; };
+	std::map<CardId, CardTween> card_tw_;     // the cards glide to their places while they are arranged, and back after
+	bool glide_ = false;
+	Tween arrange_fade_;                      // 0-1: everything but the chosen widget fades
+	double nope_at_ = -1e9;                   // a refused step: the widget shakes that way
+	int nope_dx_ = 0, nope_dy_ = 0;
+	Area current_area () const;
+	CardSizes current_sizes () const;
+	Placement saved_placement () const;
+	bool arrange_key (int scancode, bool repeat, double now);
+	void arrange_moved (double now);
+	bool arrange_animating (double now) const;
+	void draw_arrange (double now);
 };

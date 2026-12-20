@@ -32,6 +32,7 @@ void run_posted ();
 #include "i18n/dates.h"
 #include "ui/boardlayout.h"
 #include "ui/plates.h"
+#include "ui/arrange.h"
 #include "ui/saver.h"
 
 #include <cmath>
@@ -181,10 +182,74 @@ static void boardlayout () {
 	eq(column_at(l, 100), 0, "the column above the icon (left)");
 	eq(column_at(l, 960), 1, "the column above the icon (middle)");
 	eq(column_at(l, 1900), 2, "the column above the icon (right)");
-	eq((int)*entry_card(l, 2), (int)CardId::news, "the lowest card that can be selected");
+	eq((int)*entry_card(l, 2), (int)CardId::quote, "the lowest card that can be selected (the quote: OK held on it arranges the widgets)");
 	eq(beside_card(l, CardId::weather, 1).has_value() && *beside_card(l, CardId::weather, 1) == CardId::calendar, true, "right of the weather: the calendar");
 	eq(beside_card(l, CardId::weather, -1).has_value(), false, "nothing left of the weather");
-	eq(column_at(board_layout(on(false, false, false, true), 40), 500), -1, "nothing to step onto");
+	eq(column_at(board_layout(on(false, false, false, true), 40), 500), 0, "the clock can be stepped onto (OK held on it arranges the widgets)");
+	// the weather's detail: a card as tall as what it shows; only with the hours can it be chosen
+	Cards brief = on(true, true, false, false); brief.weatherDetail = 0;
+	l = board_layout(brief, 40);
+	eq(R(l, CardId::weather), std::vector<int>{200, 264, 880, weather_height(0, 100)}, "brief weather: the now line only, under the clock");
+	eq(weather_height(0, 100) == 120 && weather_height(1, 100) == 259 && weather_height(2, 100) == -1 && weather_height(0, 150) == 154, true, "weather heights by detail and text size");
+	eq(!l.weatherFocus && entry_card(l, 0).has_value() && *entry_card(l, 0) == CardId::clock, true, "brief weather cannot be chosen: above the left tiles, the clock");
+	Cards usual = brief; usual.weatherDetail = 1;
+	eq(R(board_layout(usual, 40), CardId::weather)[3], 259, "usual weather: with the days");
+	eq(board_layout(on(true, true, false, false), 40).weatherFocus, true, "full weather can be chosen");
+}
+
+static void arrange () {
+	Area a = widget_area(725);
+	eq(std::vector<int>{a.x, a.y, a.w, a.h}, std::vector<int>{64, 48, 1792, 677}, "the widgets' area: the screen less its margins, down to the gap over the row");
+	CardSizes sz;
+	Cards on; on.weather = on.calendar = true;
+	Placement p = snapped(placement_of(board_layout(on, 48), a), a, sz);
+	eq(valid(p, a), true, "the automatic layout, put on the grid, is a valid placement");
+	eq(p.at(CardId::clock).h == clock_height(sz.clock, false) && p.at(CardId::weather).h == arranged_weather_height(2, 100), true, "fixed heights kept on the grid");
+	// the calendar into the clock and the weather: they go behind it as one block
+	auto left = arrange_step(p, CardId::calendar, -1, 0, a);
+	eq(left.has_value(), true, "one card into two: they trade sides");
+	eq(left->at(CardId::calendar).x < left->at(CardId::clock).x && left->at(CardId::clock).x == left->at(CardId::weather).x && valid(*left, a), true, "the calendar left, the clock and the weather together on the right");
+	// and back the other way, from either side
+	auto back = arrange_step(*left, CardId::calendar, 1, 0, a);
+	eq(back && back->at(CardId::calendar).x > back->at(CardId::clock).x, true, "the calendar back to the right");
+	auto by_weather = arrange_step(*left, CardId::weather, -1, 0, a);
+	eq(by_weather && by_weather->at(CardId::weather).x < by_weather->at(CardId::calendar).x && by_weather->at(CardId::clock).x == by_weather->at(CardId::weather).x, true, "or the weather back to the left, taking the clock with it");
+	// free steps, and the edge
+	Placement solo{{CardId::clock, {64, 48, 640, 184}}};
+	auto r1 = arrange_step(solo, CardId::clock, 1, 0, a);
+	eq(r1 && r1->at(CardId::clock).x > 64, true, "a free step on the grid");
+	eq(arrange_step(solo, CardId::clock, -1, 0, a).has_value() || arrange_step(solo, CardId::clock, 0, -1, a).has_value(), false, "no step past the area's edge");
+	// the one in the way trades places when a block cannot go
+	Placement trade{{CardId::calendar, {64, 48, 600, 677}}, {CardId::weather, {704, 48, 600, 330}}, {CardId::clock, {1344, 48, 512, 184}}};
+	auto t = arrange_step(trade, CardId::calendar, 1, 0, a);
+	eq(t.has_value() && valid(*t, a) && t->at(CardId::calendar).x > t->at(CardId::weather).x, true, "the calendar passes the weather");
+	// nowhere to go: no step
+	Placement wide{{CardId::calendar, {64, 48, 1000, 677}}, {CardId::news, {1104, 48, 752, 300}}, {CardId::quote, {1104, 388, 752, 337}}};
+	auto w2 = arrange_step(wide, CardId::calendar, 1, 0, a);
+	eq(w2 && w2->at(CardId::news).x == 64 && w2->at(CardId::quote).x == 64 && w2->at(CardId::calendar).x == 856, true, "a wide card and a column trade sides whole");
+	// the clock into the weather, with the long calendar under the clock: nowhere for the weather to go, no step
+	Placement stuck{{CardId::clock, {64, 48, 600, 184}}, {CardId::weather, {704, 48, 600, 330}}, {CardId::calendar, {64, 272, 1240, 453}}};
+	eq(arrange_step(stuck, CardId::clock, 1, 0, a).has_value(), false, "nowhere for the one in the way: no step");
+	// sizes: the weather's height is its detail
+	Resized up = arrange_resize(*left, CardId::weather, 0, -1, a, sz);
+	eq(up.rect && up.sizes.weatherDetail == 1 && up.rect->h == arranged_weather_height(1, 100), true, "shorter weather: the days without the hours");
+	eq(arrange_resize(*left, CardId::weather, 0, 1, a, sz).rect.has_value(), false, "no more than all of it");
+	Resized narrow = arrange_resize(solo, CardId::clock, -1, 0, a, sz);
+	eq(narrow.rect && narrow.rect->w < 640 && narrow.rect->h == clock_height(sz.clock, true), true, "a narrower clock: the date under the time");
+	// the remote between cards, and columns for the board
+	eq(card_toward(p, CardId::clock, 0, 1).has_value() && *card_toward(p, CardId::clock, 0, 1) == CardId::weather, true, "down from the clock: the weather");
+	BoardLayout l = layout_of(p);
+	eq((int)l.columns.size() == 2 && l.columns[0].cards.size() == 2 && l.custom, true, "the clock and the weather share a column");
+	// what was saved, for another area and other cards
+	Placement saved{{CardId::clock, p.at(CardId::clock)}, {CardId::weather, p.at(CardId::weather)}};
+	saved[CardId::news] = saved.at(CardId::weather);      // the same place as the weather: it gets another
+	Placement res = resolve(saved, 677, {CardId::clock, CardId::weather, CardId::news}, a, sz);
+	eq(res.size() == 3 && valid(res, a) && res.at(CardId::weather) == p.at(CardId::weather), true, "a card whose place is taken gets a free one; the others stay");
+	Area small = widget_area(600);
+	Placement scaled = resolve(p, 677, {CardId::clock, CardId::weather, CardId::calendar}, small, sz);
+	eq(scaled.size() == 3 && valid(scaled, small), true, "a smaller area: everything still fits");
+	eq(weather_detail_for(scaled.at(CardId::weather).h, 100) < 2 && weather_detail_for(arranged_weather_height(2, 100), 100) == 2, true, "the weather shows less where all of it does not fit");
+	eq(card_named("weather").has_value() && *card_named("weather") == CardId::weather && !card_named("x"), true, "card names");
 }
 
 static void config () {
@@ -208,6 +273,15 @@ static void config () {
 	eq(w.weather.on, true, "the weather is on with a city");
 	eq((int)w.calendar.sources.size(), 1, "a bad calendar source is dropped");
 	eq(parse_config(config_json(w)).weather.city->name, std::string("Milano"), "the settings survive being saved and read again");
+	eq(parse_config(config_json(w)).weather.detail == 2 && parse_config(R"({"weather":{"detail":0}})").weather.detail == 0 && parse_config(R"({"weather":{"detail":7}})").weather.detail == 2, true, "weather detail: full at first, kept, nonsense is full");
+	{ UserConfig n = parse_config(R"({"plates":"none"})"); eq(n.plates == "none" && parse_config(config_json(n)).plates == "none", true, "no card background is kept"); }
+	{
+		UserConfig l = parse_config(R"({"layout":{"custom":true,"areaH":677,"cards":{"clock":[64,48,640,184],"weather":[1,2,3],"bogus":[64,48,300,300],"news":[1800,48,400,300]}}})");
+		eq(l.layout.custom && l.layout.areaH == 677 && l.layout.cards.size() == 1 && l.layout.cards.count("clock"), true, "cards placed by hand: only whole ones on the screen");
+		UserConfig back = parse_config(config_json(l));
+		eq(back.layout.custom && back.layout.cards.at("clock") == std::array<int, 4>{64, 48, 640, 184}, true, "and they are kept");
+		eq(parse_config(R"({"layout":{"custom":true,"cards":{}}})").layout.custom, false, "custom with no cards is the automatic layout");
+	}
 }
 
 static void dates () {
@@ -231,6 +305,7 @@ static std::string A (const PlateLook &l) {
 }
 
 static void plates () {
+	eq(plate_look("none", "dusk", {}, {}).bg.a == 0 && plate_mode_for_popups("none") == "auto" && plate_mode_for_popups("dark") == "dark", true, "no plates on the cards; the banners keep the automatic ones");
 	std::vector<unsigned char> px(64 * 36 * 4);
 	for (int y = 0; y < 36; y++) for (int x = 0; x < 64; x++) { int i = (y * 64 + x) * 4; px[i] = px[i + 1] = px[i + 2] = x < 32 ? 255 : 0; px[i + 3] = 255; }
 	auto map = map_from_pixels(px.data());
@@ -646,6 +721,14 @@ static void settings () {
 	up.update.step = UpdateState::Step::ready;
 	auto r3 = update_row(c0, up);
 	eq(r3 && r3->label == "Версия 2.0.1 готова к установке" && r3->valueText == "Установить" && r3->progress < 0, true, "downloaded: Install");
+	{
+		SystemInfo nw = up;
+		nw.version = "2.0.0";
+		nw.update.info.news = R"({"2.0.1":{"en":["One"],"ru":["Одно","Второе"]}})";
+		auto rn = update_row(c0, nw);
+		eq(rn && rn->notes == std::vector<std::string>{"Одно", "Второе"} && rn->notes_title == "Что нового", true, "a new version: what is new in it, in the row itself");
+		eq(r1->notes.empty() && r1->notes_title.empty() && update_row(c0, info)->notes.empty(), true, "no file read, or no new version: no points");
+	}
 	UserConfig off = c0; off.checkUpdates = false;
 	eq(update_row(off, up).has_value(), false, "no row with the check off");
 	auto r0 = update_row(c0, info);
@@ -866,6 +949,13 @@ static void updates () {
 	eq(parse_update_feed(feed, "other.app").has_value() || parse_update_feed("{}", "tld.my.simplelauncher").has_value() || parse_update_feed("nonsense", "x").has_value(), false, "no package, no update");
 	eq(parse_update_feed(R"({"packages":[{"manifest":{"id":"a","version":"2.0.1","ipkUrl":"http://x/a.ipk","ipkHash":{"sha256":"0000000000000000000000000000000000000000000000000000000000000000"}}}]})", "a").has_value(), false, "an address that is not https is not offered");
 	eq(parse_update_feed(R"({"packages":[{"manifest":{"id":"a","version":"2.0.1","ipkUrl":"file:///tmp/a.ipk","ipkHash":{"sha256":"0000000000000000000000000000000000000000000000000000000000000000"}}}]})", "a", true).has_value(), true, "a test repository may name a file on the TV");
+	{
+		const std::string news = R"({"2.4.0":{"en":["old"]},"2.5.0":{"en":["five"],"ru":["пять"]},"2.6.0":{"en":["six a","six b"]},"2.7.0":{"en":["seven"]},"x":["bad"]})";
+		eq(whats_new(news, "2.4.0", "2.6.0", "ru"), std::vector<std::string>{"six a", "six b", "пять"}, "what is new: every version after the one installed, the newest first, English where the language is missing");
+		eq(whats_new(news, "2.6.0", "2.6.0", "en").empty() && whats_new("nonsense", "1", "9", "en").empty(), true, "what is new: nothing for the same version or a broken file");
+		eq(whats_new_url("https://raw.githubusercontent.com/a/b/main/repo/apps.json"), std::string("https://raw.githubusercontent.com/a/b/main/repo/whatsnew.json"), "what is new lies beside the feed");
+		eq(whats_new_url("file:///tmp/feed.json"), std::string(""), "a feed not named apps.json has none");
+	}
 	eq(update_file("/d", "2.0.1; rm"), std::string("/d/update-2.0.1rm.ipk"), "the file's name from the version, made safe");
 	// a download (from a file here, through the same code)
 	char dir[] = "/tmp/update-test-XXXXXX";
@@ -1038,6 +1128,7 @@ int main () {
 	apporder();
 	tileorder();
 	boardlayout();
+	arrange();
 	config();
 	dates();
 	printf("%d passed, %d failed\n", passes, fails);

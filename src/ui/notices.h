@@ -1,5 +1,5 @@
-// The banners at the top of the screen, over whatever screen is open: the cards' glass with a round icon, a title, a line under it
-// and a ring that runs down until the banner goes. Several at once stand one under another, the newest at the top: a new one
+// The banners at the top of the screen, over whatever screen is open: the cards' glass with a round icon, a title and a line under
+// it; each goes by itself after a while. Several at once stand one under another, the newest at the top: a new one
 // pushes the others down, and when one goes the ones under it move up.
 #pragma once
 
@@ -37,8 +37,10 @@ public:
 	/** The same, but in the place of the banner of this title that says `instead` while it is up (it turns into this one, with
 	 *  its time starting again), so that "Closing app…" and "App closed" are not two banners at once. */
 	void show_instead (NoticeKind kind, const std::string &title, const std::string &text, const std::string &instead, double now);
-	/** true while any banner is up (their rings run down every frame). */
+	/** true while a banner comes in, goes or moves. */
 	bool animating (double now) const;
+	/** ms until a banner starts to go, or -1: the screen is still meanwhile. */
+	double next_event (double now) const;
 	/** Drawn last, over the screen: their glass is made of what is under them (gfx::frost_under) and their colour chosen for how
 	 *  bright that is, so a banner over the dark Settings is not as light as one over a bright wallpaper. The wallpaper's glass
 	 *  and the plates' colour (as the cards on the home screen) where the GPU cannot copy the screen. */

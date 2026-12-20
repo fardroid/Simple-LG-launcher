@@ -34,6 +34,7 @@ struct Pref {
 	std::function<bool(const UserConfig &, const SystemInfo &)> shown;     // the same, from the TV's side
 	std::function<std::string(const SystemInfo &)> label_of;     // a label that changes (the update row)
 	std::function<float(const SystemInfo &)> progress_of;        // a bar under the label, 0-1 (-1: none)
+	std::function<std::vector<std::string>(const SystemInfo &)> notes_of;     // points shown under the label (what a new version brings)
 	std::function<bool(const UserConfig &)> on;          // toggle: is it on
 	std::function<std::string(const UserConfig &, const SystemInfo &)> text;    // choice / action: the value as text
 	std::function<UserConfig(const UserConfig &, Press)> change;
@@ -49,6 +50,8 @@ struct OptionItem {
 	float progress = -1;         // a bar under the label, 0-1 (-1: none): a download
 	std::string disabled;        // greyed out: why
 	bool danger = false;         // drawn in red (Pref::danger)
+	std::vector<std::string> notes;     // points under the label, in the row itself (the row grows for them)
+	std::string notes_title;            // their heading
 };
 
 template <class T>

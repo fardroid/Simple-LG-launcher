@@ -2,6 +2,8 @@
 // The native launcher reads the web version's copy (/media/developer/launcher-config.json) until it has its own.
 #pragma once
 
+#include <array>
+#include <map>
 #include <optional>
 #include <string>
 #include <vector>
@@ -35,7 +37,10 @@ struct ClockConfig {
 	bool showPeriod = true;
 };
 
-struct WeatherConfig { bool on = false; std::optional<City> city; std::string unit = "c"; bool showCity = true; };
+struct WeatherConfig {
+	bool on = false; std::optional<City> city; std::string unit = "c"; bool showCity = true;
+	int detail = 2;              // what the card shows: 0 now, 1 and the days, 2 and the hours (Settings → Weather → Detail)
+};
 struct CalendarConfig { bool on = false; std::vector<std::string> sources; };
 struct NewsConfig { bool on = false; bool google = true; std::string country; std::vector<std::string> feeds; };
 struct QuoteConfig { bool on = false; };
@@ -48,6 +53,13 @@ struct WallpaperConfig {
 	bool shuffle = true;
 	std::string dim = "off";         // off night always: the picture darkened (Settings → Wallpaper → Dim the picture)
 	int dimStrength = ranges::dimStrength.def;      // by how much, %
+};
+
+/** The widgets placed by hand (Settings → Widgets → Arrange the widgets, ui/arrange.h); off: the automatic layout. */
+struct LayoutConfig {
+	bool custom = false;
+	int areaH = 0;               // the widgets' area's height when they were placed (a different one scales them)
+	std::map<std::string, std::array<int, 4>> cards;     // "clock" … "quote": x, y, w, h on the 1920 x 1080 screen
 };
 
 struct UserConfig {
@@ -70,7 +82,7 @@ struct UserConfig {
 	int sideMargin = ranges::sideMargin.def;
 	int bottomMargin = ranges::bottomMargin.def;
 	int cardSize = ranges::cardSize.def;
-	std::string plates = "auto";     // auto light dark
+	std::string plates = "auto";     // auto light dark neutral none (no plate: the text on the picture)
 	bool glass = true;
 	std::string glassKind = "frost";     // frost: it blurs; liquid: it also bends the picture at the cards' edges
 	int frost = ranges::frost.def;
@@ -84,6 +96,7 @@ struct UserConfig {
 	NewsConfig news;
 	QuoteConfig quote;
 	WallpaperConfig wallpaper;
+	LayoutConfig layout;
 };
 
 /** Settings from their saved text, checked value by value (the defaults for anything missing or wrong), as parseConfig. */
