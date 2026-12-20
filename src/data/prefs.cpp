@@ -79,7 +79,8 @@ std::string labels_text (std::string v) { return v == "none" ? tr("None", "Не�
 std::string shift_text (std::string v) { return v == "on" ? tr("On", "Вкл.") : v == "off" ? tr("Off", "Выкл.") : tr("Auto", "Авто"); }
 std::string dim_text (std::string v) { return v == "night" ? tr("At night", "Ночью") : v == "always" ? tr("Always", "Всегда") : tr("Off", "Выкл."); }
 std::string glass_text (std::string v) { return v == "liquid" ? tr("Liquid", "Жидкое") : v == "frost" ? tr("Frosted", "Матовое") : tr("Off", "Выкл."); }
-std::string plate_text (std::string v) { return v == "light" ? tr("Light", "Светлая") : v == "dark" ? tr("Dark", "Тёмная") : v == "neutral" ? tr("Neutral", "Нейтральная") : tr("Auto", "Авто"); }
+std::string plate_text (std::string v) { return v == "light" ? tr("Light", "Светлая") : v == "dark" ? tr("Dark", "Тёмная") : v == "neutral" ? tr("Neutral", "Нейтральная") : v == "none" ? tr("None", "Нет") : tr("Auto", "Авто"); }
+std::string detail_text (int v) { return v == 0 ? tr("Brief", "Кратко") : v == 1 ? tr("Usual", "Обычно") : tr("Full", "Подробно"); }
 std::string theme_text (std::string v) { const ThemeColors &t = theme_colors(v); return tr(t.en, t.ru); }
 std::vector<std::string> theme_list () {
 	std::vector<std::string> out;
@@ -101,7 +102,10 @@ std::vector<Pref> weather_prefs () {
 			[] (const UserConfig &c, const SystemInfo &) { return c.weather.city ? c.weather.city->name : tr("Not chosen", "Не выбран"); }),
 		choice<std::string>("weatherUnit", "widgets", tr("Temperature unit", "Единицы температуры"), tr("Degrees Celsius or Fahrenheit.", "Градусы Цельсия или Фаренгейта."),
 			SV{"c", "f"}, [] (const UserConfig &c) { return c.weather.unit; }, [] (UserConfig c, std::string v) { c.weather.unit = v; return c; },
-			[] (std::string v) { return v == "f" ? tr("Fahrenheit (°F)", "Фаренгейт (°F)") : tr("Celsius (°C)", "Цельсий (°C)"); })
+			[] (std::string v) { return v == "f" ? tr("Fahrenheit (°F)", "Фаренгейт (°F)") : tr("Celsius (°C)", "Цельсий (°C)"); }),
+		only([] (const UserConfig &c) { return c.weather.on; },
+			choice<int>("weatherDetail", "widgets", tr("Detail", "Подробность"), tr("Brief: the temperature and the sky now. Usual: and the next days under it. Full: and the day by hours, a smaller card for the first two.", "Кратко: температура и погода сейчас. Обычно: и следующие дни под ними. Подробно: и погода по часам; при первых двух карточка меньше."),
+				{0, 1, 2}, [] (const UserConfig &c) { return c.weather.detail; }, [] (UserConfig c, int v) { c.weather.detail = v; return c; }, detail_text))
 	});
 }
 
@@ -160,13 +164,13 @@ std::vector<Pref> base_prefs () {
 			{200, 300, 400, 500, 600}, [] (const UserConfig &c) { return c.clock.weight; }, [] (UserConfig c, int v) { c.clock.weight = v; return c; }, weight_text),
 		range("cardSize", "look", tr("Text size", "Размер текста"), tr("All the text on the weather and calendar cards.", "Весь текст на виджетах погоды и календаря."),
 			ranges::cardSize, [] (const UserConfig &c) { return c.cardSize; }, [] (UserConfig c, int v) { c.cardSize = v; return c; }, pct),
-		choice<std::string>("plates", "look", tr("Card background", "Подложка виджетов"), tr("Light or dark, in the hue of the colour theme; neutral: no colour, only the glass. Auto: all the cards turn light or dark together, depending on the picture behind them, so the text stays readable on each.", "Светлая или тёмная, в оттенке цветовой темы; нейтральная: без цвета, только стекло. Авто: все виджеты вместе становятся светлыми или тёмными в зависимости от картинки за ними, чтобы текст хорошо читался на каждом."),
-			SV{"auto", "light", "dark", "neutral"}, [] (const UserConfig &c) { return c.plates; }, [] (UserConfig c, std::string v) { c.plates = v; return c; }, plate_text),
-		only([] (const UserConfig &c) { return c.wallpaper.mode != "gradient"; },
+		choice<std::string>("plates", "look", tr("Card background", "Подложка виджетов"), tr("Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. None: the text right on the picture, with a shadow.", "Светлая или тёмная — в оттенке темы. Нейтральная — только стекло. Авто — светлая или тёмная по картинке за виджетами. Нет — текст прямо на картинке, с тенью."),
+			SV{"auto", "light", "dark", "neutral", "none"}, [] (const UserConfig &c) { return c.plates; }, [] (UserConfig c, std::string v) { c.plates = v; return c; }, plate_text),
+		only([] (const UserConfig &c) { return c.wallpaper.mode != "gradient" && c.plates != "none"; },
 			choice<std::string>("glass", "look", tr("Glass", "Стекло"), tr("Frosted: the cards blur the picture behind them. Liquid: they also bend it at their edges, like thick glass.", "Матовое: виджеты размывают картинку под собой. Жидкое: ещё и преломляют её у краёв, как толстое стекло."),
 				SV{"off", "frost", "liquid"}, [] (const UserConfig &c) { return c.glass ? c.glassKind : std::string("off"); },
 				[] (UserConfig c, std::string v) { c.glass = v != "off"; if (v != "off") c.glassKind = v; return c; }, glass_text)),
-		only([] (const UserConfig &c) { return c.wallpaper.mode != "gradient" && c.glass; },
+		only([] (const UserConfig &c) { return c.wallpaper.mode != "gradient" && c.glass && c.plates != "none"; },
 			range("frost", "look", tr("Frost", "Матовость"), tr("How much the glass blurs the picture behind it: 100% is the most; off leaves it clear, so that liquid glass only bends it.", "Насколько стекло размывает картинку под собой: 100% — сильнее всего; если выключить, стекло прозрачное, и жидкое стекло только преломляет картинку."),
 				ranges::frost, [] (const UserConfig &c) { return c.frost; }, [] (UserConfig c, int v) { c.frost = v; return c; }, [] (int v) { return v == 0 ? tr("Off", "Выкл.") : pct(v); })),
 		toggle("shadows", "look", tr("Shadows", "Тени"), tr("A soft shadow under the clock and the cards. Without it the TV has a little less to draw.", "Мягкая тень под часами и виджетами. Без неё ТВ рисует экран чуть легче."),
@@ -175,7 +179,16 @@ std::vector<Pref> base_prefs () {
 			SV{"auto", "on", "off"}, [] (const UserConfig &c) { return c.pixelShift; }, [] (UserConfig c, std::string v) { c.pixelShift = v; return c; }, shift_text)
 	}));
 
-	// ----- Widgets: the clock, the weather and the calendar -----
+	// ----- Widgets: where they stand, then the clock, the weather and the calendar -----
+	Pref arrange = action("arrange", "widgets", tr("Arrange the widgets", "Расставить виджеты"),
+		tr("Move the widgets and change their size with the remote, right on the home screen: arrows choose one, OK picks it up, OK again sizes it, OK puts it down; Back undoes. Or hold OK on a widget: it is picked up at once.",
+			"Двигайте виджеты и меняйте их размер пультом прямо на главном экране: стрелки выбирают виджет, OK — взять, ещё OK — размер, ещё OK — положить; Назад отменяет. Или удержите OK на виджете — он сразу окажется в руке."),
+		[] (const UserConfig &c, const SystemInfo &) { return c.layout.custom ? tr("Your own", "Своя") : tr("Automatic", "Автоматически"); });
+	Pref automatic = action("autoLayout", "widgets", tr("Arrange them automatically", "Расставить автоматически"),
+		tr("The widgets go back to where the launcher puts them by itself.", "Виджеты вернутся туда, где их ставит сам лаунчер."),
+		[] (const UserConfig &, const SystemInfo &) { return std::string(); }, false);
+	automatic.when = [] (const UserConfig &c) { return c.layout.custom; };
+	append(out, group(tr("Layout", "Расстановка"), {arrange, automatic}));
 	append(out, group(tr("Clock", "Часы"), {
 		choice<std::string>("clockFormat", "widgets", tr("Format", "Формат"), tr("12-hour, 24-hour, or the same as the TV.", "12 или 24 часа, или как на ТВ."),
 			SV{"24h", "12h", "tv"}, [] (const UserConfig &c) { return c.clockFormat; }, [] (UserConfig c, std::string v) { c.clockFormat = v; return c; }, format_text),
@@ -272,6 +285,12 @@ std::vector<Pref> base_prefs () {
 		return tr("Check for a new version", "Проверить наличие новой версии");
 	};
 	update.progress_of = [] (const SystemInfo &info) { return info.update.step == Step::downloading ? (float)info.update.progress : -1.f; };
+	// what the new version brings, in the row itself: seen as soon as Settings opens on it, before anything is pressed
+	update.notes_of = [] (const SystemInfo &info) {
+		const UpdateState &u = info.update;
+		if (u.step == Step::none || u.checking) return std::vector<std::string>();
+		return whats_new(u.info.news, info.version, u.info.version, lang());
+	};
 	append(out, group(tr("About", "О лаунчере"), {about, check, update}));
 	// the last row of all
 	Pref restart = action("restartTv", "home", tr("Restart the TV", "Перезагрузить ТВ"), tr("A full restart of the TV, not standby. Takes about a minute.", "Полная перезагрузка телевизора, а не переход в режим ожидания. Занимает около минуты."),
@@ -349,6 +368,7 @@ std::vector<OptionItem> options_for (const std::string &tab, const UserConfig &c
 		o.stepper = p.kind == "choice";
 		if (p.label_of) o.label = p.label_of(info);
 		if (p.progress_of) o.progress = p.progress_of(info);
+		if (p.notes_of) { o.notes = p.notes_of(info); if (!o.notes.empty()) o.notes_title = tr("What is new", "Что нового"); }
 		// the rows that run commands as root, greyed out without it (with why in place of the description)
 		if (std::find(ROOT_OPTIONS.begin(), ROOT_OPTIONS.end(), p.id) != ROOT_OPTIONS.end()) o.disabled = root_reason((Root)info.root, info.root_detail);
 		// a new version: looked for and downloaded without root, but installed only with it (the Homebrew Channel can install it)

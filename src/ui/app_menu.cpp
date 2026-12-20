@@ -44,6 +44,7 @@ void AppMenu::open (const std::string &title, Moves moves, const std::string &hi
 	hide_detail_ = hide_detail;
 	app_ = app;
 	blocked_ = blocked;
+	points_.clear();
 	step_ = Step::menu;
 	confirm_only_ = false;
 	q_fn_ = nullptr;
@@ -69,6 +70,11 @@ void AppMenu::open_question (const std::string &title, const std::string &text, 
 	q_yes_ = yes;
 	q_fn_ = fn;
 	q_danger_ = danger;
+}
+
+void AppMenu::set_points (std::vector<std::string> points, const std::string &heading) {
+	points_ = std::move(points);
+	points_heading_ = heading;
 }
 
 void AppMenu::open_working (const std::string &title, const std::string &text, double now) {
@@ -212,12 +218,26 @@ void AppMenu::draw (const std::string &theme, double now, const UserConfig *cfg)
 	TextStyle tst{Face::ui, 40, 600, 0}, xst{Face::ui, 20, 400, 0}, lst{Face::ui, 26, 400, 0}, dst{Face::ui, 20, 400, 0};
 	float w = 900, inner = w - 88;
 	auto text_lines = text.empty() ? std::vector<std::string>() : text::wrap(text, xst, (int)inner, 4);
+	// the points of a new version: a heading, then each point after a dot, two lines at most, the lines after the first under its words
+	const size_t MAX_POINTS = 6;
+	const float POINT_LINE = 32, POINT_GAP = 6, DOT = 30;
+	TextStyle hst{Face::ui, 20, 600, 0}, pst{Face::ui, 24, 400, 0};
+	std::vector<std::vector<std::string>> point_lines;
+	if (q_fn_) for (size_t i = 0; i < points_.size() && i < MAX_POINTS; i++) point_lines.push_back(text::wrap(points_[i], pst, (int)(inner - DOT), 2));
+	std::string more = points_.size() > MAX_POINTS ? fmt(tr("and {0} more", "и ещё {0}"), std::to_string(points_.size() - MAX_POINTS)) : "";
+	float points_h = 0;
+	if (!point_lines.empty()) {
+		points_h = 30 + 10;          // the heading
+		for (auto &p : point_lines) points_h += p.size() * POINT_LINE + POINT_GAP;
+		if (!more.empty()) points_h += POINT_LINE;
+		points_h += 16;
+	}
 	int first = step_ == Step::list ? first_visible_ : 0;
 	int end = step_ == Step::list ? std::min(first + LIST_ROWS, (int)r.size()) : (int)r.size();
 	bool scrolling = end - first < (int)r.size();
 	int lines = 0;
 	for (int i = first; i < end; i++) if (r[i].separated) lines++;
-	float h = 40 + 48 + 8 + (text_lines.empty() ? 0 : text_lines.size() * 28.f + 22) + (end - first) * (84.f + 8) + lines * 24.f + 44;
+	float h = 40 + 48 + 8 + (text_lines.empty() ? 0 : text_lines.size() * 28.f + 22) + points_h + (end - first) * (84.f + 8) + lines * 24.f + 44;
 	float p = (float)shown_.at(now);
 	Rect box{(1920 - w) / 2, std::round((1080 - h) / 2 + (1 - p) * 24), w, std::round(h)};
 	// the screen dimmed first, then the cards' glass made of it as it is now under the dialog (as the banners'), so the glass is
@@ -235,6 +255,17 @@ void AppMenu::draw (const std::string &theme, double now, const UserConfig *cfg)
 	y += 48 + 8;
 	for (auto &l : text_lines) { put(l, xst, x, y, 28, t.textSecondary); y += 28; }
 	if (!text_lines.empty()) y += 22;
+	if (!point_lines.empty()) {
+		put(text::upper(points_heading_), hst, x, y, 30, Color::hex("#30D158"));
+		y += 30 + 10;
+		for (auto &p : point_lines) {
+			put("•", pst, x + 4, y, POINT_LINE, Color::hex("#30D158"));
+			for (auto &l : p) { put(l, pst, x + DOT, y, POINT_LINE, t.textPrimary); y += POINT_LINE; }
+			y += POINT_GAP;
+		}
+		if (!more.empty()) { put(more, pst, x + DOT, y, POINT_LINE, t.textSecondary); y += POINT_LINE; }
+		y += 16;
+	}
 	float f = (float)ease(Ease::ease_out, std::min(1.0, (now - focus_at_) / motion::FOCUS_MS));
 	row_spans_.clear();
 	rows_x_ = x;

@@ -14,7 +14,8 @@ const int LEFT_WIDTH = 880, RIGHT_WIDTH = 600, THIRD_WIDTH = 560;
 const int QUOTE_HEIGHT = 176;
 const int CLOCK_PAD = 12, CLOCK_SIDE = 40;
 
-bool focusable (CardId id) { return id == CardId::weather || id == CardId::calendar || id == CardId::news; }
+// every card but a weather card with nothing to choose on it (the clock and the quote: for holding OK on them, their edit mode)
+bool focusable (const BoardLayout &l, CardId id) { return id != CardId::weather || l.weatherFocus; }
 }  // namespace
 
 int board_top (const BoardInput &a, int item_count) {
@@ -29,6 +30,17 @@ int board_top (const BoardInput &a, int item_count) {
 	return std::max(MIN_TOP, (int)std::lround((biggest_top - BOARD_HEIGHT) / 2));
 }
 
+int focus_top (const BoardInput &a, int item_count) {
+	double scale = a.iconScale / 100.0;
+	int tile = (int)std::lround(layout::TILE_SIZE * scale);
+	int font = std::min(30, std::max(16, (int)std::lround(layout::TILE_LABEL * scale)));
+	double label = a.showLabels ? font * 2.4 + 14 : 0;
+	int rows = (int)split_rows(item_count, a.rows).size();
+	double rows_height = rows * (tile + label) + (rows - 1) * ROW_GAP;
+	double rows_top = layout::SCREEN_H - a.bottomMargin - rows_height;
+	return (int)std::lround(rows_top - tile * (motion::FOCUS_SCALE - 1));
+}
+
 std::optional<BoardCard> BoardLayout::card (CardId id) const {
 	for (auto &c : columns) for (auto &card : c.cards) if (card.id == id) return card;
 	return std::nullopt;
@@ -40,6 +52,15 @@ int narrow_clock_size (const ClockShape &c) {
 }
 
 int narrow_date_line (const ClockShape &c) { return (int)std::lround(32.0 * c.dateSize / 100 * 1.2); }
+
+int weather_height (int detail, int card_size) {
+	if (detail >= 2) return -1;
+	double k = card_size / 100.0;
+	// 26 above and below, the "now" line 68; the days 6 under it: a column of 92 (and 13 between its lines), 14 above and below
+	double h = 26 + 68 * k + 26;
+	if (detail == 1) h += 6 + 92 * k + 13 + 28;
+	return (int)std::lround(h);
+}
 
 int clock_height (const ClockShape &c, bool narrow) {
 	if (!narrow) return c.size + 2 * CLOCK_PAD;
@@ -67,11 +88,13 @@ BoardLayout board_layout (const Cards &on, int top) {
 	int x = (int)std::lround((layout::SCREEN_W - total) / 2.0);
 	auto fixed = [&] (CardId id, bool alone) -> int {
 		if (id == CardId::clock) return clock_height(on.clock, three);
+		if (id == CardId::weather) return weather_height(on.weatherDetail, on.cardSize);
 		if (id == CardId::quote) return alone ? BOARD_HEIGHT : QUOTE_HEIGHT;
 		return -1;
 	};
 	BoardLayout out;
 	out.narrow = three;
+	out.weatherFocus = on.weatherDetail >= 2;
 	for (size_t i = 0; i < lists.size(); i++) {
 		const auto &ids = lists[i];
 		bool alone = ids.size() == 1;
@@ -101,7 +124,7 @@ int column_at (const BoardLayout &l, int x) {
 	long distance = LONG_MAX;
 	for (size_t i = 0; i < l.columns.size(); i++) {
 		const auto &c = l.columns[i];
-		if (std::none_of(c.cards.begin(), c.cards.end(), [] (const BoardCard &k) { return focusable(k.id); })) continue;
+		if (std::none_of(c.cards.begin(), c.cards.end(), [&] (const BoardCard &k) { return focusable(l, k.id); })) continue;
 		long d = x < c.x ? c.x - x : x > c.x + c.w ? x - c.x - c.w : 0;
 		if (d < distance) { distance = d; best = (int)i; }
 	}
@@ -111,7 +134,7 @@ int column_at (const BoardLayout &l, int x) {
 std::optional<CardId> entry_card (const BoardLayout &l, int index) {
 	if (index < 0 || index >= (int)l.columns.size()) return std::nullopt;
 	std::optional<CardId> out;
-	for (auto &c : l.columns[index].cards) if (focusable(c.id)) out = c.id;
+	for (auto &c : l.columns[index].cards) if (focusable(l, c.id)) out = c.id;
 	return out;
 }
 
@@ -133,7 +156,7 @@ std::optional<CardId> next_in_column (const BoardLayout &l, CardId id, int step)
 		for (size_t k = 0; k < col.cards.size(); k++) if (col.cards[k].id == id) i = (int)k;
 		if (i == -1) continue;
 		for (int j = i + step; j >= 0 && j < (int)col.cards.size(); j += step)
-			if (focusable(col.cards[j].id)) return col.cards[j].id;
+			if (focusable(l, col.cards[j].id)) return col.cards[j].id;
 		return std::nullopt;
 	}
 	return std::nullopt;

@@ -39,6 +39,9 @@ public:
 	/** "Please wait" with a title and a line of its own, no buttons (Restart the TV, a switch of the way of opening on Home);
 	 *  closed with close(). */
 	void open_working (const std::string &title, const std::string &text, double now);
+	/** Points under the question's text, under a heading of their own (what a new version brings); at most 6 show, then "and N
+	 *  more". Set after open_question; any other dialog opens without them. */
+	void set_points (std::vector<std::string> points, const std::string &heading);
 	void open_list (const std::string &title, const std::string &hint, std::vector<Row> rows, double now);
 	void set_list (const std::string &hint, std::vector<Row> rows, double now);
 	void wheel (int dy, double now);
@@ -72,6 +75,8 @@ private:
 	std::function<void()> q_fn_;     // set: the question of open_question
 	bool q_danger_ = false;
 	std::string w_text_;             // set: the "please wait" of open_working
+	std::vector<std::string> points_;
+	std::string points_heading_;
 	bool confirm_only_ = false;   // opened as the question alone: Back closes it
 	bool ok_armed_ = false;      // OK acts on its release; the release of the hold that opened the menu is not a press
 	double focus_at_ = -1e9;

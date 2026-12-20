@@ -5,6 +5,7 @@
 
 #include <optional>
 #include <string>
+#include <vector>
 
 extern const char *UPDATE_FEED;     // repo/apps.json on GitHub
 /** How often the launcher looks, while it is on (a look that could not reach GitHub waits as long: the next day will do). */
@@ -13,7 +14,14 @@ constexpr double UPDATE_EVERY_MS = 24 * 3600 * 1000.0;
 struct UpdateInfo {
 	std::string version, url, sha256;
 	long size = 0;               // bytes; 0 when the repository does not say
+	std::string news;            // repo/whatsnew.json as it was read with the feed (empty: not read)
 };
+
+/** What is new, from repo/whatsnew.json beside the feed: {"2.6.0": {"en": ["…"], "ru": ["…"]}, …}. The short lines of every version
+ *  after `from` up to `to`, the newest first, in `lang` (English when a version has none in it). */
+std::vector<std::string> whats_new (const std::string &json_text, const std::string &from, const std::string &to, const std::string &lang);
+/** The address of whatsnew.json beside a feed's apps.json (empty when the feed is not named so). */
+std::string whats_new_url (const std::string &feed);
 
 /** The package of `app_id` in a Homebrew Channel repository's apps.json, or none. Its address must be https; `local` lets a
  *  file:// one through too (a test repository, named in the data folder's update-feed file). */

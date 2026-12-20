@@ -185,7 +185,7 @@ UserConfig parse_config (const std::string &raw) {
 	c.bottomMargin = ranged(field(p, "bottomMargin"), ranges::bottomMargin);
 	c.cardSize = ranged(field(p, "cardSize"), ranges::cardSize);
 	std::string plates = str(field(p, "plates"));
-	c.plates = plates == "light" || plates == "dark" || plates == "neutral" ? plates : "auto";
+	c.plates = plates == "light" || plates == "dark" || plates == "neutral" || plates == "none" ? plates : "auto";
 	c.glass = not_false(field(p, "glass"));
 	c.glassKind = str(field(p, "glassKind")) == "liquid" ? "liquid" : "frost";
 	c.frost = ranged(field(p, "frost"), ranges::frost);
@@ -210,6 +210,9 @@ UserConfig parse_config (const std::string &raw) {
 	c.weather.city = city;
 	c.weather.unit = str(field(wx, "unit")) == "f" ? "f" : "c";
 	c.weather.showCity = not_false(field(wx, "showCity"));
+	const json &wd = field(wx, "detail");
+	int detail = wd.is_number() ? (int)wd.get<double>() : 2;
+	c.weather.detail = detail == 0 || detail == 1 ? detail : 2;
 
 	c.calendar.on = is_true(field(cal, "on")) && !cal_sources.empty();
 	c.calendar.sources = cal_sources;
@@ -233,6 +236,22 @@ UserConfig parse_config (const std::string &raw) {
 	std::string dim = str(field(w, "dim"));
 	c.wallpaper.dim = dim == "night" || dim == "always" ? dim : "off";
 	c.wallpaper.dimStrength = ranged(field(w, "dimStrength"), ranges::dimStrength);
+	// the widgets placed by hand: only whole, sane rectangles on the screen
+	const json &lay = field(p, "layout");
+	const json &cards = field(lay, "cards");
+	if (cards.is_object())
+		for (auto it = cards.begin(); it != cards.end(); ++it) {
+			static const char *names[] = {"clock", "weather", "calendar", "news", "quote"};
+			if (std::none_of(std::begin(names), std::end(names), [&] (const char *n) { return it.key() == n; })) continue;
+			const json &r = it.value();
+			if (!r.is_array() || r.size() != 4 || !std::all_of(r.begin(), r.end(), [] (const json &v) { return v.is_number(); })) continue;
+			std::array<int, 4> v{(int)r[0].get<double>(), (int)r[1].get<double>(), (int)r[2].get<double>(), (int)r[3].get<double>()};
+			if (v[2] < 100 || v[3] < 100 || v[0] < 0 || v[1] < 0 || v[0] + v[2] > 1920 || v[1] + v[3] > 1080) continue;
+			c.layout.cards[it.key()] = v;
+		}
+	const json &ah = field(lay, "areaH");
+	c.layout.areaH = ah.is_number() ? std::max(0, std::min(1080, (int)ah.get<double>())) : 0;
+	c.layout.custom = is_true(field(lay, "custom")) && !c.layout.cards.empty();
 	(void)one_of;
 	return c;
 }
@@ -253,13 +272,14 @@ std::string config_json (const UserConfig &c) {
 		{"shadows", c.shadows}, {"pixelShift", c.pixelShift}, {"clockFormat", c.clockFormat}, {"saverMinutes", c.saverMinutes},
 		{"clock", {{"size", c.clock.size}, {"weight", c.clock.weight}, {"font", c.clock.font},
 			{"opacity", c.clock.opacity}, {"showDate", c.clock.showDate}, {"dateSize", c.clock.dateSize}, {"showPeriod", c.clock.showPeriod}}},
-		{"weather", {{"on", c.weather.on}, {"city", city}, {"unit", c.weather.unit}, {"showCity", c.weather.showCity}}},
+		{"weather", {{"on", c.weather.on}, {"city", city}, {"unit", c.weather.unit}, {"showCity", c.weather.showCity}, {"detail", c.weather.detail}}},
 		{"calendar", {{"on", c.calendar.on}, {"sources", c.calendar.sources}}},
 		{"news", {{"on", c.news.on}, {"google", c.news.google}, {"country", c.news.country}, {"feeds", c.news.feeds}}},
 		{"quote", {{"on", c.quote.on}}},
 		{"wallpaper", {{"mode", c.wallpaper.mode}, {"path", c.wallpaper.path}, {"paths", c.wallpaper.paths},
 			{"intervalSec", c.wallpaper.intervalSec}, {"shuffle", c.wallpaper.shuffle},
-			{"dim", c.wallpaper.dim}, {"dimStrength", c.wallpaper.dimStrength}}}
+			{"dim", c.wallpaper.dim}, {"dimStrength", c.wallpaper.dimStrength}}},
+		{"layout", {{"custom", c.layout.custom}, {"areaH", c.layout.areaH}, {"cards", c.layout.cards}}}
 	};
 	return j.dump();
 }

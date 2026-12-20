@@ -410,9 +410,20 @@ void trim () {
 	}
 }
 
+bool halo_on = false;
+void set_halo (bool on) { halo_on = on; }
+
 void draw (const std::string &s, const TextStyle &st, float x, float y, Color c, float opacity, const Color *to) {
 	const TextLine &l = line(s, st);
 	if (!l.tex) return;
+	// as the clock's: a close one for the edges and a wide one that darkens the picture round the words
+	// (seen on the TV: small grey words over a bright rock were lost with half of this)
+	if (halo_on) {
+		draw_shadow(s, st, x, y, 1, std::max(3.f, st.size * 0.18f), {0, 0, 0, 0.75f * opacity});
+		draw_shadow(s, st, x, y, 1, std::max(8.f, st.size * 0.5f), {0, 0, 0, 0.55f * opacity});
+		draw_shadow(s, st, x, y, 2, std::max(16.f, st.size * 1.1f), {0, 0, 0, 0.35f * opacity});
+		if (c.a < 0.9f) c.a = std::min(1.f, c.a + 0.25f);       // the dimmer words a little less dim: no plate keeps them apart
+	}
 	gfx::image(*l.tex, {x, y, (float)l.tex->w, (float)l.tex->h}, opacity, 0, c, 1, {}, to);
 }
 

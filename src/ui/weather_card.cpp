@@ -78,7 +78,7 @@ const Texture *curve_texture (const WeatherView &v, int W) {
 
 }  // namespace
 
-void draw_weather (const BoardCard &card, const WeatherView &v, int card_size, Face face, const std::tm &now, float focus) {
+void draw_weather (const BoardCard &card, const WeatherView &v, int card_size, Face face, const std::tm &now, float focus, int level) {
 	const Theme &t = current_theme();
 	float k = card_size / 100.f;
 	int t_hero = (int)std::lround(64 * k), t1 = (int)std::lround(22 * k), t2 = (int)std::lround(17 * k), t3 = (int)std::lround(14 * k);
@@ -98,10 +98,11 @@ void draw_weather (const BoardCard &card, const WeatherView &v, int card_size, F
 	line_at(v.text, main, x, cy - block / 2, main_lh, t.textPrimary);
 	if (!v.detail.empty()) line_at(v.detail, detail, x, cy - block / 2 + main_lh, detail_lh, t.textSecondary);
 
+	if (level <= 0) return;
 	// the hours
 	float hours_y = y0 + now_h + 6;
 	int W = (int)w_in;
-	if (v.hours.size() >= 2) {
+	if (level >= 2 && v.hours.size() >= 2) {
 		const Texture *curve = curve_texture(v, W);
 		gfx::image(*curve, {x0, hours_y, (float)W, CURVE_H});
 		// the present moment (today only): a dashed line
@@ -124,7 +125,7 @@ void draw_weather (const BoardCard &card, const WeatherView &v, int card_size, F
 	}
 
 	// the days
-	float days_y = hours_y + CURVE_H + 6, days_h = card.y + card.h - 26 - days_y;
+	float days_y = hours_y + (level >= 2 ? CURVE_H + 6 : 0), days_h = card.y + card.h - 26 - days_y;
 	size_t n = v.days.size();
 	if (!n || days_h <= 0) return;
 	float dw = (w_in - 8 * (n - 1)) / n;
@@ -149,11 +150,12 @@ void draw_weather (const BoardCard &card, const WeatherView &v, int card_size, F
 	}
 }
 
-int weather_day_at (const BoardCard &card, int days, int card_size, float x, float y) {
+int weather_day_at (const BoardCard &card, int days, int card_size, float x, float y, int detail) {
 	// the same places as draw_weather's
 	float k = card_size / 100.f;
 	float x0 = card.x + 32.f, w_in = card.w - 64.f, y0 = card.y + 26.f;
-	float days_y = y0 + 68 * k + 6 + CURVE_H + 6, days_h = card.y + card.h - 26 - days_y;
+	if (detail <= 0) return -1;
+	float days_y = y0 + 68 * k + 6 + (detail >= 2 ? CURVE_H + 6 : 0), days_h = card.y + card.h - 26 - days_y;
 	if (days <= 0 || days_h <= 0 || y < days_y || y > days_y + days_h || x < x0 || x > x0 + w_in) return -1;
 	float dw = (w_in - 8 * (days - 1)) / days;
 	int i = (int)std::floor((x - x0) / (dw + 8));

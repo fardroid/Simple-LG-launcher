@@ -52,5 +52,9 @@
 	"download": "<path stroke-width=\"2.6\" d=\"M12 5v10.5M7.5 11l4.5 4.5 4.5-4.5M6 19.5h12\" />",
 	"collection": "<><path d=\"M3 18.5l5.5-8 4 5.5 2.5-3 6 5.5z\" /><circle cx=\"17\" cy=\"6.5\" r=\"1.8\" /></>",
 	"note-info": "<path stroke-width=\"2.6\" d=\"M12 10.5v7.5M12 6.2v.1\" />",
-	"note-alert": "<path stroke-width=\"2.6\" d=\"M12 5.8v8.2M12 18.2v.1\" />"
+	"note-alert": "<path stroke-width=\"2.6\" d=\"M12 5.8v8.2M12 18.2v.1\" />",
+	"chev-up": "<path stroke-width=\"3\" d=\"M5 15l7-7 7 7\" />",
+	"chev-down": "<path stroke-width=\"3\" d=\"M5 9l7 7 7-7\" />",
+	"arrows": "<g stroke=\"none\" fill=\"#fff\"><path d=\"M12 2.5l-4 4h8z\"/><path d=\"M12 21.5l-4-4h8z\"/><path d=\"M2.5 12l4-4v8z\"/><path d=\"M21.5 12l-4-4v8z\"/></g>",
+	"back": "<g stroke-width=\"2.2\"><path d=\"M9 14l-4-4 4-4\"/><path d=\"M5 10h11a4 4 0 1 1 0 8h-1\"/></g>"
 }

@@ -1,0 +1,22 @@
+{
+	"2.6.0": {
+		"en": [
+			"Arrange the widgets with the remote: move them anywhere on the screen and change their size",
+			"Weather: Brief, Usual or Full — how much the card shows, and its size with it",
+			"Widgets with no background: the text right on the wallpaper",
+			"Before an update, the launcher shows what is new in it",
+			"Hold OK with the pointer up: the tile lifts instead of opening",
+			"Hide on an input or Live TV hides it for good, a device switched on later too",
+			"Banners without the countdown ring: the text takes its place"
+		],
+		"ru": [
+			"Расстановка виджетов пультом: двигайте их по всему экрану и меняйте размер",
+			"Погода: «Кратко», «Обычно» или «Подробно» — сколько показывает виджет, и его размер вместе с этим",
+			"Виджеты без подложки: текст прямо на обоях",
+			"Перед обновлением лаунчер показывает, что в нём нового",
+			"Долгое OK с указкой поднимает плитку, а не открывает её",
+			"«Скрыть» на входе или «Прямом эфире» скрывает насовсем, даже если устройство включат позже",
+			"Уведомления без кольца отсчёта: его место занимает текст"
+		]
+	}
+}

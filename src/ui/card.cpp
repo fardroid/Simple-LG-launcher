@@ -48,6 +48,14 @@ void rim (Rect card, bool liquid, float radius = CARD_RADIUS) {
 void draw_plate (Rect card, const Wallpaper &wp, const UserConfig &cfg, const PlateLook &look, const PlateLook &old_look, float focus, float f) {
 	if (card.w <= 0 || card.h <= 0) return;
 	const float radius = CARD_RADIUS;
+	if (cfg.plates == "none") {
+		// no plate: the text lies on the picture; the card the remote is on comes up as neutral glass, so the focus shows
+		if (focus <= 0) return;
+		const TexturePtr &glass = wp.glass().frost;
+		layer(card, radius, glass, look, focus, wp.dim(), liquid_on(cfg) && glass, false);
+		gfx::rect(card, radius, color(look.focus).with_alpha(look.focus.a * focus));
+		return;
+	}
 	if (cfg.shadows) gfx::shadow(card, radius, 34, 70, {0, 0, 0, 0.45f});
 	const TexturePtr &frost = cfg.glass ? wp.glass().frost : nullptr;
 	const TexturePtr &old_frost = cfg.glass ? wp.old_glass().frost : nullptr;
@@ -65,12 +73,13 @@ void draw_plate_over (Rect card, const TexturePtr &glass, const UserConfig &cfg,
 	if (cfg.shadows) gfx::shadow(card, radius, 34, 70, {0, 0, 0, 0.45f});
 	bool liquid = liquid_on(cfg);
 	// the glass (and the shadow under the plate), then the colour: in "auto" the light or the dark one, as the GPU measured it
-	bool by_under = cfg.plates != "neutral" && cfg.plates != "light" && cfg.plates != "dark";
-	PlateLook glass_only = plate_look_at(cfg.plates, cfg.theme, 0);
+	std::string mode = plate_mode_for_popups(cfg.plates);
+	bool by_under = mode != "neutral" && mode != "light" && mode != "dark";
+	PlateLook glass_only = plate_look_at(mode, cfg.theme, 0);
 	if (by_under) glass_only.bg.a = 0;
 	layer(card, radius, cfg.glass ? glass : nullptr, glass_only, 1, 0, liquid, cfg.shadows);
 	if (by_under)
-		gfx::under_rect(card, radius, band, color(plate_look_at(cfg.plates, cfg.theme, 0).bg), color(plate_look_at(cfg.plates, cfg.theme, 1).bg),
+		gfx::under_rect(card, radius, band, color(plate_look_at(mode, cfg.theme, 0).bg), color(plate_look_at(mode, cfg.theme, 1).bg),
 			LIGHT_PLATE_BELOW);
 	rim(card, liquid, radius);
 }
