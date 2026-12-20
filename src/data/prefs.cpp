@@ -79,7 +79,7 @@ std::string labels_text (std::string v) { return v == "none" ? tr("None", "Не�
 std::string shift_text (std::string v) { return v == "on" ? tr("On", "Вкл.") : v == "off" ? tr("Off", "Выкл.") : tr("Auto", "Авто"); }
 std::string dim_text (std::string v) { return v == "night" ? tr("At night", "Ночью") : v == "always" ? tr("Always", "Всегда") : tr("Off", "Выкл."); }
 std::string glass_text (std::string v) { return v == "liquid" ? tr("Liquid", "Жидкое") : v == "frost" ? tr("Frosted", "Матовое") : tr("Off", "Выкл."); }
-std::string plate_text (std::string v) { return v == "light" ? tr("Light", "Светлая") : v == "dark" ? tr("Dark", "Тёмная") : v == "neutral" ? tr("Neutral", "Нейтральная") : v == "none" ? tr("None", "Нет") : tr("Auto", "Авто"); }
+std::string plate_text (std::string v) { return v == "light" ? tr("Light", "Светлая") : v == "dark" ? tr("Dark", "Тёмная") : v == "neutral" ? tr("Neutral", "Нейтральная") : v == "none" ? tr("Off", "Выкл.") : tr("Auto", "Авто"); }
 std::string detail_text (int v) { return v == 0 ? tr("Brief", "Кратко") : v == 1 ? tr("Usual", "Обычно") : tr("Full", "Подробно"); }
 std::string theme_text (std::string v) { const ThemeColors &t = theme_colors(v); return tr(t.en, t.ru); }
 std::vector<std::string> theme_list () {
@@ -155,7 +155,10 @@ std::vector<Pref> base_prefs () {
 		range("sideMargin", "look", tr("Side margin", "Поля по бокам"), tr("Space left and right of the row.", "Отступ слева и справа от ряда."),
 			ranges::sideMargin, [] (const UserConfig &c) { return c.sideMargin; }, [] (UserConfig c, int v) { c.sideMargin = v; return c; }, px),
 		range("bottomMargin", "look", tr("Bottom margin", "Поле снизу"), tr("Space below the row.", "Отступ под рядом."),
-			ranges::bottomMargin, [] (const UserConfig &c) { return c.bottomMargin; }, [] (UserConfig c, int v) { c.bottomMargin = v; return c; }, px)
+			ranges::bottomMargin, [] (const UserConfig &c) { return c.bottomMargin; }, [] (UserConfig c, int v) { c.bottomMargin = v; return c; }, px),
+		// on its own: with the widgets' plates off too (its colour is then Auto), with their glass
+		toggle("rowPlate", "look", tr("Row background", "Подложка ряда"), tr("A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.", "Подложка под рядом приложений, как у виджетов. Она длиной с ряд и прокручивается вместе с ним."),
+			[] (const UserConfig &c) { return c.rowPlate; }, [] (UserConfig c, bool v) { c.rowPlate = v; return c; })
 	}));
 	append(out, group(tr("Widgets", "Виджеты"), {
 		choice<std::string>("clockFont", "look", tr("Font", "Шрифт"), tr("For the clock, the date, the weather and the calendar. \"TV font\" is built into the TV; the others come with the launcher.", "Для часов, даты, погоды и календаря. «Шрифт ТВ» встроен в телевизор, остальные идут с лаунчером."),
@@ -164,13 +167,14 @@ std::vector<Pref> base_prefs () {
 			{200, 300, 400, 500, 600}, [] (const UserConfig &c) { return c.clock.weight; }, [] (UserConfig c, int v) { c.clock.weight = v; return c; }, weight_text),
 		range("cardSize", "look", tr("Text size", "Размер текста"), tr("All the text on the weather and calendar cards.", "Весь текст на виджетах погоды и календаря."),
 			ranges::cardSize, [] (const UserConfig &c) { return c.cardSize; }, [] (UserConfig c, int v) { c.cardSize = v; return c; }, pct),
-		choice<std::string>("plates", "look", tr("Card background", "Подложка виджетов"), tr("Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. None: the text right on the picture, with a shadow.", "Светлая или тёмная — в оттенке темы. Нейтральная — только стекло. Авто — светлая или тёмная по картинке за виджетами. Нет — текст прямо на картинке, с тенью."),
-			SV{"auto", "light", "dark", "neutral", "none"}, [] (const UserConfig &c) { return c.plates; }, [] (UserConfig c, std::string v) { c.plates = v; return c; }, plate_text),
-		only([] (const UserConfig &c) { return c.wallpaper.mode != "gradient" && c.plates != "none"; },
+		choice<std::string>("plates", "look", tr("Card background", "Подложка виджетов"), tr("Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. Off: the text right on the picture, with a shadow.", "Светлая или тёмная — в оттенке темы. Нейтральная — только стекло. Авто — светлая или тёмная по картинке за виджетами. Выкл. — текст прямо на картинке, с тенью."),
+			SV{"none", "auto", "light", "neutral", "dark"}, [] (const UserConfig &c) { return c.plates; }, [] (UserConfig c, std::string v) { c.plates = v; return c; }, plate_text),
+		// the glass of every plate: the widgets' and the row's (shown while either has one)
+		only([] (const UserConfig &c) { return c.wallpaper.mode != "gradient" && (c.plates != "none" || c.rowPlate); },
 			choice<std::string>("glass", "look", tr("Glass", "Стекло"), tr("Frosted: the cards blur the picture behind them. Liquid: they also bend it at their edges, like thick glass.", "Матовое: виджеты размывают картинку под собой. Жидкое: ещё и преломляют её у краёв, как толстое стекло."),
 				SV{"off", "frost", "liquid"}, [] (const UserConfig &c) { return c.glass ? c.glassKind : std::string("off"); },
 				[] (UserConfig c, std::string v) { c.glass = v != "off"; if (v != "off") c.glassKind = v; return c; }, glass_text)),
-		only([] (const UserConfig &c) { return c.wallpaper.mode != "gradient" && c.glass && c.plates != "none"; },
+		only([] (const UserConfig &c) { return c.wallpaper.mode != "gradient" && c.glass && (c.plates != "none" || c.rowPlate); },
 			range("frost", "look", tr("Frost", "Матовость"), tr("How much the glass blurs the picture behind it: 100% is the most; off leaves it clear, so that liquid glass only bends it.", "Насколько стекло размывает картинку под собой: 100% — сильнее всего; если выключить, стекло прозрачное, и жидкое стекло только преломляет картинку."),
 				ranges::frost, [] (const UserConfig &c) { return c.frost; }, [] (UserConfig c, int v) { c.frost = v; return c; }, [] (int v) { return v == 0 ? tr("Off", "Выкл.") : pct(v); })),
 		toggle("shadows", "look", tr("Shadows", "Тени"), tr("A soft shadow under the clock and the cards. Without it the TV has a little less to draw.", "Мягкая тень под часами и виджетами. Без неё ТВ рисует экран чуть легче."),
@@ -192,8 +196,10 @@ std::vector<Pref> base_prefs () {
 	append(out, group(tr("Clock", "Часы"), {
 		choice<std::string>("clockFormat", "widgets", tr("Format", "Формат"), tr("12-hour, 24-hour, or the same as the TV.", "12 или 24 часа, или как на ТВ."),
 			SV{"24h", "12h", "tv"}, [] (const UserConfig &c) { return c.clockFormat; }, [] (UserConfig c, std::string v) { c.clockFormat = v; return c; }, format_text),
-		range("clockSize", "widgets", tr("Size", "Размер"), tr("The height of the digits.", "Высота цифр."),
-			ranges::clockSize, [] (const UserConfig &c) { return c.clock.size; }, [] (UserConfig c, int v) { c.clock.size = v; return c; }, px),
+		// placed by hand, the clock's card decides the digits' size (Arrange the widgets)
+		only([] (const UserConfig &c) { return !c.layout.custom; },
+			range("clockSize", "widgets", tr("Size", "Размер"), tr("The height of the digits.", "Высота цифр."),
+				ranges::clockSize, [] (const UserConfig &c) { return c.clock.size; }, [] (UserConfig c, int v) { c.clock.size = v; return c; }, px)),
 		toggle("showDate", "widgets", tr("Show the date", "Показывать дату"), tr("The weekday and the date beside the time.", "День недели и дата рядом со временем."),
 			[] (const UserConfig &c) { return c.clock.showDate; }, [] (UserConfig c, bool v) { c.clock.showDate = v; return c; }),
 		only([] (const UserConfig &c) { return c.clock.showDate; },
@@ -335,6 +341,7 @@ UserConfig reset_look (const UserConfig &c) {
 	out.glassKind = first.glassKind;
 	out.frost = first.frost;
 	out.shadows = true;
+	out.rowPlate = true;
 	out.clockFormat = "24h";
 	out.clock = ClockConfig();
 	return out;

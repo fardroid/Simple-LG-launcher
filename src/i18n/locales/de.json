@@ -629,7 +629,7 @@
 	"How much the glass blurs the picture behind it: 100% is the most; off leaves it clear, so that liquid glass only bends it.": "Wie stark das Glas das Bild dahinter weichzeichnet: 100 % am stärksten; aus lässt es klar, sodass Flüssigglas es nur bricht.",
 	"After this long without a key, only the wallpaper stays on the screen. Any key brings everything back.": "Nach dieser Zeit ohne Tastendruck bleibt auf dem Bildschirm nur das Hintergrundbild. Jede Taste holt alles zurück.",
 	"Neutral": "Neutral",
-	"Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. None: the text right on the picture, with a shadow.": "Hell oder dunkel, im Farbton des Themas. Neutral: nur das Glas. Auto: hell oder dunkel je nach Bild dahinter. Keiner: der Text direkt auf dem Bild, mit Schatten.",
+	"Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. Off: the text right on the picture, with a shadow.": "Hell oder dunkel, im Farbton des Themas. Neutral: nur das Glas. Auto: hell oder dunkel je nach Bild dahinter. Aus: der Text direkt auf dem Bild, mit Schatten.",
 	"Close app": "App schließen",
 	"Close this app?": "Diese App schließen?",
 	"Closing app…": "App wird geschlossen…",
@@ -670,5 +670,7 @@
 	"Pick up": "Aufnehmen",
 	"The widgets are arranged automatically": "Die Widgets sind automatisch angeordnet",
 	"The widgets go back to where the launcher puts them by itself.": "Die Widgets kehren dorthin zurück, wo der Launcher sie selbst platziert.",
-	"Your own": "Eigene"
+	"Your own": "Eigene",
+	"Row background": "Hintergrund der Reihe",
+	"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.": "Eine Fläche unter der App-Reihe, wie unter den Widgets. Sie ist so lang wie die Reihe und bewegt sich mit ihr."
 }

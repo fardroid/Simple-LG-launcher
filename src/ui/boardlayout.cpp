@@ -14,8 +14,9 @@ const int LEFT_WIDTH = 880, RIGHT_WIDTH = 600, THIRD_WIDTH = 560;
 const int QUOTE_HEIGHT = 176;
 const int CLOCK_PAD = 12, CLOCK_SIDE = 40;
 
-// every card but a weather card with nothing to choose on it (the clock and the quote: for holding OK on them, their edit mode)
-bool focusable (const BoardLayout &l, CardId id) { return id != CardId::weather || l.weatherFocus; }
+// every card, also one with nothing to choose on it (the clock, the quote, the weather without its hours): holding OK on it opens
+// the edit mode of the widgets, on it
+bool focusable (const BoardLayout &, CardId) { return true; }
 }  // namespace
 
 int board_top (const BoardInput &a, int item_count) {
@@ -26,8 +27,14 @@ int board_top (const BoardInput &a, int item_count) {
 	int rows = (int)split_rows(item_count, a.rows).size();
 	double rows_height = rows * (tile + label) + (rows - 1) * ROW_GAP;
 	double rows_top = layout::SCREEN_H - a.bottomMargin - rows_height;
-	double biggest_top = rows_top - tile * (motion::FOCUS_SCALE - 1);
+	double biggest_top = a.plate ? rows_top - row_plate_pad(a.iconScale) : rows_top - tile * (motion::FOCUS_SCALE - 1);
 	return std::max(MIN_TOP, (int)std::lround((biggest_top - BOARD_HEIGHT) / 2));
+}
+
+int row_plate_pad (int icon_scale) {
+	// the focused tile's growth (it grows up from its bottom edge) and as much again: 36 px at 100 %, as round as a card
+	double tile = layout::TILE_SIZE * icon_scale / 100.0;
+	return (int)std::lround(tile * (motion::FOCUS_SCALE - 1) + tile * 0.12);
 }
 
 int focus_top (const BoardInput &a, int item_count) {
@@ -38,6 +45,7 @@ int focus_top (const BoardInput &a, int item_count) {
 	int rows = (int)split_rows(item_count, a.rows).size();
 	double rows_height = rows * (tile + label) + (rows - 1) * ROW_GAP;
 	double rows_top = layout::SCREEN_H - a.bottomMargin - rows_height;
+	if (a.plate) return (int)std::lround(rows_top - row_plate_pad(a.iconScale));
 	return (int)std::lround(rows_top - tile * (motion::FOCUS_SCALE - 1));
 }
 

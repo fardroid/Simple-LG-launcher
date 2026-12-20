@@ -629,7 +629,7 @@
 	"How much the glass blurs the picture behind it: 100% is the most; off leaves it clear, so that liquid glass only bends it.": "Cuánto difumina el cristal la imagen de detrás: 100 % es el máximo; desactivado lo deja transparente, y el cristal líquido solo la refracta.",
 	"After this long without a key, only the wallpaper stays on the screen. Any key brings everything back.": "Tras este tiempo sin pulsar nada, en la pantalla solo queda el fondo. Cualquier tecla lo devuelve todo.",
 	"Neutral": "Neutro",
-	"Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. None: the text right on the picture, with a shadow.": "Clara u oscura, en el tono del tema. Neutra: solo el cristal. Auto: clara u oscura según la imagen de detrás. Ninguno: el texto sobre la imagen, con sombra.",
+	"Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. Off: the text right on the picture, with a shadow.": "Clara u oscura, en el tono del tema. Neutra: solo el cristal. Auto: clara u oscura según la imagen de detrás. Desactivado: el texto sobre la imagen, con sombra.",
 	"Close app": "Cerrar aplicación",
 	"Close this app?": "¿Cerrar esta aplicación?",
 	"Closing app…": "Cerrando la aplicación…",
@@ -670,5 +670,7 @@
 	"Pick up": "Tomar",
 	"The widgets are arranged automatically": "Los widgets se colocan automáticamente",
 	"The widgets go back to where the launcher puts them by itself.": "Los widgets vuelven a donde los coloca el propio launcher.",
-	"Your own": "Propia"
+	"Your own": "Propia",
+	"Row background": "Fondo de la fila",
+	"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.": "Un fondo bajo la fila de apps, como el de los widgets. Es tan largo como la fila y se mueve con ella."
 }

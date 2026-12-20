@@ -629,7 +629,7 @@
 	"How much the glass blurs the picture behind it: 100% is the most; off leaves it clear, so that liquid glass only bends it.": "ガラスが背後の画像をどれだけぼかすか。100%が最大、オフにすると透明になり、リキッドガラスは画像を屈折させるだけになります。",
 	"After this long without a key, only the wallpaper stays on the screen. Any key brings everything back.": "この時間キーを押さないと、画面には壁紙だけが残ります。いずれかのキーで元に戻ります。",
 	"Neutral": "ニュートラル",
-	"Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. None: the text right on the picture, with a shadow.": "明るいか暗いかをテーマの色合いで。ニュートラル：ガラスのみ。自動：背景の画像に合わせて明暗。なし：文字を画像の上に影付きで。",
+	"Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. Off: the text right on the picture, with a shadow.": "明るいか暗いかをテーマの色合いで。ニュートラル：ガラスのみ。自動：背景の画像に合わせて明暗。オフ：文字を画像の上に影付きで。",
 	"Close app": "アプリを終了",
 	"Close this app?": "このアプリを終了しますか？",
 	"Closing app…": "アプリを終了しています…",
@@ -670,5 +670,7 @@
 	"Pick up": "持ち上げる",
 	"The widgets are arranged automatically": "ウィジェットを自動で配置しました",
 	"The widgets go back to where the launcher puts them by itself.": "ウィジェットはランチャーが自動で置く位置に戻ります。",
-	"Your own": "カスタム"
+	"Your own": "カスタム",
+	"Row background": "列の背景",
+	"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.": "ウィジェットと同じように、アプリの列の下に背景を敷きます。列と同じ長さで、列と一緒に動きます。"
 }

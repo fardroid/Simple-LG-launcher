@@ -630,7 +630,7 @@ static const Entry LOCALE_DE[] = {
 	{"How much the glass blurs the picture behind it: 100% is the most; off leaves it clear, so that liquid glass only bends it.", "Wie stark das Glas das Bild dahinter weichzeichnet: 100 % am stärksten; aus lässt es klar, sodass Flüssigglas es nur bricht."},
 	{"After this long without a key, only the wallpaper stays on the screen. Any key brings everything back.", "Nach dieser Zeit ohne Tastendruck bleibt auf dem Bildschirm nur das Hintergrundbild. Jede Taste holt alles zurück."},
 	{"Neutral", "Neutral"},
-	{"Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. None: the text right on the picture, with a shadow.", "Hell oder dunkel, im Farbton des Themas. Neutral: nur das Glas. Auto: hell oder dunkel je nach Bild dahinter. Keiner: der Text direkt auf dem Bild, mit Schatten."},
+	{"Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. Off: the text right on the picture, with a shadow.", "Hell oder dunkel, im Farbton des Themas. Neutral: nur das Glas. Auto: hell oder dunkel je nach Bild dahinter. Aus: der Text direkt auf dem Bild, mit Schatten."},
 	{"Close app", "App schließen"},
 	{"Close this app?", "Diese App schließen?"},
 	{"Closing app…", "App wird geschlossen…"},
@@ -672,6 +672,8 @@ static const Entry LOCALE_DE[] = {
 	{"The widgets are arranged automatically", "Die Widgets sind automatisch angeordnet"},
 	{"The widgets go back to where the launcher puts them by itself.", "Die Widgets kehren dorthin zurück, wo der Launcher sie selbst platziert."},
 	{"Your own", "Eigene"},
+	{"Row background", "Hintergrund der Reihe"},
+	{"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.", "Eine Fläche unter der App-Reihe, wie unter den Widgets. Sie ist so lang wie die Reihe und bewegt sich mit ihr."},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_ES[] = {
@@ -1305,7 +1307,7 @@ static const Entry LOCALE_ES[] = {
 	{"How much the glass blurs the picture behind it: 100% is the most; off leaves it clear, so that liquid glass only bends it.", "Cuánto difumina el cristal la imagen de detrás: 100 % es el máximo; desactivado lo deja transparente, y el cristal líquido solo la refracta."},
 	{"After this long without a key, only the wallpaper stays on the screen. Any key brings everything back.", "Tras este tiempo sin pulsar nada, en la pantalla solo queda el fondo. Cualquier tecla lo devuelve todo."},
 	{"Neutral", "Neutro"},
-	{"Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. None: the text right on the picture, with a shadow.", "Clara u oscura, en el tono del tema. Neutra: solo el cristal. Auto: clara u oscura según la imagen de detrás. Ninguno: el texto sobre la imagen, con sombra."},
+	{"Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. Off: the text right on the picture, with a shadow.", "Clara u oscura, en el tono del tema. Neutra: solo el cristal. Auto: clara u oscura según la imagen de detrás. Desactivado: el texto sobre la imagen, con sombra."},
 	{"Close app", "Cerrar aplicación"},
 	{"Close this app?", "¿Cerrar esta aplicación?"},
 	{"Closing app…", "Cerrando la aplicación…"},
@@ -1347,6 +1349,8 @@ static const Entry LOCALE_ES[] = {
 	{"The widgets are arranged automatically", "Los widgets se colocan automáticamente"},
 	{"The widgets go back to where the launcher puts them by itself.", "Los widgets vuelven a donde los coloca el propio launcher."},
 	{"Your own", "Propia"},
+	{"Row background", "Fondo de la fila"},
+	{"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.", "Un fondo bajo la fila de apps, como el de los widgets. Es tan largo como la fila y se mueve con ella."},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_FR[] = {
@@ -1980,7 +1984,7 @@ static const Entry LOCALE_FR[] = {
 	{"How much the glass blurs the picture behind it: 100% is the most; off leaves it clear, so that liquid glass only bends it.", "À quel point le verre floute l'image derrière lui : 100 % au maximum ; désactivé, il reste clair et le verre liquide ne fait que la réfracter."},
 	{"After this long without a key, only the wallpaper stays on the screen. Any key brings everything back.", "Après ce délai sans appui, seul le fond d'écran reste à l'écran. N'importe quelle touche ramène tout."},
 	{"Neutral", "Neutre"},
-	{"Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. None: the text right on the picture, with a shadow.", "Claire ou sombre, dans la teinte du thème. Neutre : le verre seul. Auto : claire ou sombre selon l’image derrière. Aucun : le texte sur l’image, avec une ombre."},
+	{"Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. Off: the text right on the picture, with a shadow.", "Claire ou sombre, dans la teinte du thème. Neutre : le verre seul. Auto : claire ou sombre selon l’image derrière. Désactivé : le texte sur l’image, avec une ombre."},
 	{"Close app", "Fermer l’application"},
 	{"Close this app?", "Fermer cette application ?"},
 	{"Closing app…", "Fermeture de l’application…"},
@@ -2022,6 +2026,8 @@ static const Entry LOCALE_FR[] = {
 	{"The widgets are arranged automatically", "Les widgets sont placés automatiquement"},
 	{"The widgets go back to where the launcher puts them by itself.", "Les widgets reviennent là où le launcher les place lui-même."},
 	{"Your own", "Personnalisée"},
+	{"Row background", "Fond de la rangée"},
+	{"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.", "Un fond sous la rangée d’applis, comme sous les widgets. Il est aussi long que la rangée et défile avec elle."},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_IT[] = {
@@ -2655,7 +2661,7 @@ static const Entry LOCALE_IT[] = {
 	{"How much the glass blurs the picture behind it: 100% is the most; off leaves it clear, so that liquid glass only bends it.", "Quanto il vetro sfoca l'immagine dietro: 100% al massimo; disattivato resta trasparente e il vetro liquido la rifrange soltanto."},
 	{"After this long without a key, only the wallpaper stays on the screen. Any key brings everything back.", "Dopo questo tempo senza premere tasti, sullo schermo resta solo lo sfondo. Qualsiasi tasto riporta tutto."},
 	{"Neutral", "Neutro"},
-	{"Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. None: the text right on the picture, with a shadow.", "Chiaro o scuro, nella tinta del tema. Neutro: solo il vetro. Auto: chiaro o scuro secondo l’immagine dietro. Nessuno: il testo sull’immagine, con un’ombra."},
+	{"Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. Off: the text right on the picture, with a shadow.", "Chiaro o scuro, nella tinta del tema. Neutro: solo il vetro. Auto: chiaro o scuro secondo l’immagine dietro. No: il testo sull’immagine, con un’ombra."},
 	{"Close app", "Chiudi app"},
 	{"Close this app?", "Chiudere questa app?"},
 	{"Closing app…", "Chiusura dell’app…"},
@@ -2697,6 +2703,8 @@ static const Entry LOCALE_IT[] = {
 	{"The widgets are arranged automatically", "I widget sono disposti automaticamente"},
 	{"The widgets go back to where the launcher puts them by itself.", "I widget tornano dove li mette il launcher da solo."},
 	{"Your own", "Personale"},
+	{"Row background", "Sfondo della fila"},
+	{"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.", "Uno sfondo sotto la fila delle app, come sotto i widget. È lungo quanto la fila e scorre con essa."},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_JA[] = {
@@ -3330,7 +3338,7 @@ static const Entry LOCALE_JA[] = {
 	{"How much the glass blurs the picture behind it: 100% is the most; off leaves it clear, so that liquid glass only bends it.", "ガラスが背後の画像をどれだけぼかすか。100%が最大、オフにすると透明になり、リキッドガラスは画像を屈折させるだけになります。"},
 	{"After this long without a key, only the wallpaper stays on the screen. Any key brings everything back.", "この時間キーを押さないと、画面には壁紙だけが残ります。いずれかのキーで元に戻ります。"},
 	{"Neutral", "ニュートラル"},
-	{"Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. None: the text right on the picture, with a shadow.", "明るいか暗いかをテーマの色合いで。ニュートラル：ガラスのみ。自動：背景の画像に合わせて明暗。なし：文字を画像の上に影付きで。"},
+	{"Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. Off: the text right on the picture, with a shadow.", "明るいか暗いかをテーマの色合いで。ニュートラル：ガラスのみ。自動：背景の画像に合わせて明暗。オフ：文字を画像の上に影付きで。"},
 	{"Close app", "アプリを終了"},
 	{"Close this app?", "このアプリを終了しますか？"},
 	{"Closing app…", "アプリを終了しています…"},
@@ -3372,6 +3380,8 @@ static const Entry LOCALE_JA[] = {
 	{"The widgets are arranged automatically", "ウィジェットを自動で配置しました"},
 	{"The widgets go back to where the launcher puts them by itself.", "ウィジェットはランチャーが自動で置く位置に戻ります。"},
 	{"Your own", "カスタム"},
+	{"Row background", "列の背景"},
+	{"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.", "ウィジェットと同じように、アプリの列の下に背景を敷きます。列と同じ長さで、列と一緒に動きます。"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_KO[] = {
@@ -4005,7 +4015,7 @@ static const Entry LOCALE_KO[] = {
 	{"How much the glass blurs the picture behind it: 100% is the most; off leaves it clear, so that liquid glass only bends it.", "유리가 뒤의 사진을 얼마나 흐리게 할지 정합니다. 100%가 가장 강하고, 끄면 투명해져 리퀴드 글래스는 사진을 굴절만 시킵니다."},
 	{"After this long without a key, only the wallpaper stays on the screen. Any key brings everything back.", "이 시간 동안 키를 누르지 않으면 화면에 배경 화면만 남습니다. 아무 키나 누르면 모두 돌아옵니다."},
 	{"Neutral", "중립"},
-	{"Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. None: the text right on the picture, with a shadow.", "테마 색조의 밝은 또는 어두운 배경. 중립: 유리만. 자동: 뒤 그림에 따라 밝게 또는 어둡게. 없음: 글자를 그림 위에 그림자와 함께."},
+	{"Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. Off: the text right on the picture, with a shadow.", "테마 색조의 밝은 또는 어두운 배경. 중립: 유리만. 자동: 뒤 그림에 따라 밝게 또는 어둡게. 꺼짐: 글자를 그림 위에 그림자와 함께."},
 	{"Close app", "앱 종료"},
 	{"Close this app?", "이 앱을 종료할까요?"},
 	{"Closing app…", "앱 종료 중…"},
@@ -4047,6 +4057,8 @@ static const Entry LOCALE_KO[] = {
 	{"The widgets are arranged automatically", "위젯이 자동으로 배치되었습니다"},
 	{"The widgets go back to where the launcher puts them by itself.", "위젯이 런처가 스스로 두는 자리로 돌아갑니다."},
 	{"Your own", "사용자 지정"},
+	{"Row background", "줄 배경"},
+	{"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.", "위젯처럼 앱 줄 아래에 배경을 깝니다. 줄 길이만큼 길고 줄과 함께 움직입니다."},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_PL[] = {
@@ -4680,7 +4692,7 @@ static const Entry LOCALE_PL[] = {
 	{"How much the glass blurs the picture behind it: 100% is the most; off leaves it clear, so that liquid glass only bends it.", "Jak mocno szkło rozmywa obraz pod sobą: 100% najmocniej; wyłączone zostawia je przejrzyste, a płynne szkło tylko go załamuje."},
 	{"After this long without a key, only the wallpaper stays on the screen. Any key brings everything back.", "Po tym czasie bez naciśnięcia klawisza na ekranie zostaje tylko tapeta. Dowolny klawisz przywraca wszystko."},
 	{"Neutral", "Neutralne"},
-	{"Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. None: the text right on the picture, with a shadow.", "Jasne lub ciemne, w odcieniu motywu. Neutralne: samo szkło. Auto: jasne lub ciemne wg obrazu w tle. Brak: tekst wprost na obrazie, z cieniem."},
+	{"Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. Off: the text right on the picture, with a shadow.", "Jasne lub ciemne, w odcieniu motywu. Neutralne: samo szkło. Auto: jasne lub ciemne wg obrazu w tle. Wyłączone: tekst wprost na obrazie, z cieniem."},
 	{"Close app", "Zamknij aplikację"},
 	{"Close this app?", "Zamknąć tę aplikację?"},
 	{"Closing app…", "Zamykanie aplikacji…"},
@@ -4722,6 +4734,8 @@ static const Entry LOCALE_PL[] = {
 	{"The widgets are arranged automatically", "Widżety rozmieszczone automatycznie"},
 	{"The widgets go back to where the launcher puts them by itself.", "Widżety wrócą tam, gdzie umieszcza je sam launcher."},
 	{"Your own", "Własny"},
+	{"Row background", "Tło rzędu"},
+	{"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.", "Tło pod rzędem aplikacji, jak pod widżetami. Jest tak długie jak rząd i przesuwa się razem z nim."},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_PT[] = {
@@ -5355,7 +5369,7 @@ static const Entry LOCALE_PT[] = {
 	{"How much the glass blurs the picture behind it: 100% is the most; off leaves it clear, so that liquid glass only bends it.", "Quanto o vidro desfoca a imagem atrás: 100% é o máximo; desligado deixa-o transparente, e o vidro líquido só a refrata."},
 	{"After this long without a key, only the wallpaper stays on the screen. Any key brings everything back.", "Após esse tempo sem nenhuma tecla, só o papel de parede fica na tela. Qualquer tecla traz tudo de volta."},
 	{"Neutral", "Neutro"},
-	{"Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. None: the text right on the picture, with a shadow.", "Clara ou escura, no tom do tema. Neutra: só o vidro. Auto: clara ou escura conforme a imagem atrás. Nenhum: o texto sobre a imagem, com sombra."},
+	{"Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. Off: the text right on the picture, with a shadow.", "Clara ou escura, no tom do tema. Neutra: só o vidro. Auto: clara ou escura conforme a imagem atrás. Desativado: o texto sobre a imagem, com sombra."},
 	{"Close app", "Fechar aplicação"},
 	{"Close this app?", "Fechar esta aplicação?"},
 	{"Closing app…", "A fechar a aplicação…"},
@@ -5397,6 +5411,8 @@ static const Entry LOCALE_PT[] = {
 	{"The widgets are arranged automatically", "Os widgets foram organizados automaticamente"},
 	{"The widgets go back to where the launcher puts them by itself.", "Os widgets voltam para onde o próprio launcher os coloca."},
 	{"Your own", "Própria"},
+	{"Row background", "Fundo da fila"},
+	{"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.", "Um fundo sob a fila de apps, como o dos widgets. Tem o comprimento da fila e move-se com ela."},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_TR[] = {
@@ -6030,7 +6046,7 @@ static const Entry LOCALE_TR[] = {
 	{"How much the glass blurs the picture behind it: 100% is the most; off leaves it clear, so that liquid glass only bends it.", "Camın arkasındaki resmi ne kadar bulanıklaştıracağı: en fazla %100; kapalıyken cam saydam kalır ve sıvı cam resmi yalnızca kırar."},
 	{"After this long without a key, only the wallpaper stays on the screen. Any key brings everything back.", "Bu süre boyunca tuşa basılmazsa ekranda yalnızca duvar kağıdı kalır. Herhangi bir tuş her şeyi geri getirir."},
 	{"Neutral", "Nötr"},
-	{"Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. None: the text right on the picture, with a shadow.", "Temanın tonunda açık ya da koyu. Nötr: yalnızca cam. Otomatik: arkadaki resme göre açık ya da koyu. Yok: yazı doğrudan resmin üzerinde, gölgeli."},
+	{"Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. Off: the text right on the picture, with a shadow.", "Temanın tonunda açık ya da koyu. Nötr: yalnızca cam. Otomatik: arkadaki resme göre açık ya da koyu. Kapalı: yazı doğrudan resmin üzerinde, gölgeli."},
 	{"Close app", "Uygulamayı kapat"},
 	{"Close this app?", "Bu uygulama kapatılsın mı?"},
 	{"Closing app…", "Uygulama kapatılıyor…"},
@@ -6072,6 +6088,8 @@ static const Entry LOCALE_TR[] = {
 	{"The widgets are arranged automatically", "Widget'lar otomatik yerleştirildi"},
 	{"The widgets go back to where the launcher puts them by itself.", "Widget'lar başlatıcının kendisinin koyduğu yere döner."},
 	{"Your own", "Kendi"},
+	{"Row background", "Sıra arka planı"},
+	{"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.", "Widget’larda olduğu gibi uygulama sırasının altında bir arka plan. Sıra kadar uzundur ve onunla birlikte kayar."},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_UK[] = {
@@ -6705,7 +6723,7 @@ static const Entry LOCALE_UK[] = {
 	{"How much the glass blurs the picture behind it: 100% is the most; off leaves it clear, so that liquid glass only bends it.", "Наскільки скло розмиває картинку під собою: 100% — найсильніше; якщо вимкнути, скло прозоре, і рідке скло лише заломлює картинку."},
 	{"After this long without a key, only the wallpaper stays on the screen. Any key brings everything back.", "Після цього часу без натискань на екрані лишаються самі шпалери. Будь-яка кнопка повертає все."},
 	{"Neutral", "Нейтральна"},
-	{"Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. None: the text right on the picture, with a shadow.", "Світла або темна — у відтінку теми. Нейтральна — лише скло. Авто — світла або темна за картинкою позаду. Немає — текст просто на картинці, з тінню."},
+	{"Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. Off: the text right on the picture, with a shadow.", "Світла або темна — у відтінку теми. Нейтральна — лише скло. Авто — світла або темна за картинкою позаду. Вимк. — текст просто на картинці, з тінню."},
 	{"Close app", "Закрити застосунок"},
 	{"Close this app?", "Закрити цей застосунок?"},
 	{"Closing app…", "Закриваємо застосунок…"},
@@ -6747,6 +6765,8 @@ static const Entry LOCALE_UK[] = {
 	{"The widgets are arranged automatically", "Віджети розставлено автоматично"},
 	{"The widgets go back to where the launcher puts them by itself.", "Віджети повернуться туди, де їх ставить сам лаунчер."},
 	{"Your own", "Своя"},
+	{"Row background", "Підкладка ряду"},
+	{"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.", "Підкладка під рядом застосунків, як у віджетів. Вона завдовжки з ряд і прокручується разом із ним."},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_ZH[] = {
@@ -7380,7 +7400,7 @@ static const Entry LOCALE_ZH[] = {
 	{"How much the glass blurs the picture behind it: 100% is the most; off leaves it clear, so that liquid glass only bends it.", "玻璃对其后图片的模糊程度：100% 最强；关闭后玻璃透明，液态玻璃只折射图片。"},
 	{"After this long without a key, only the wallpaper stays on the screen. Any key brings everything back.", "在这段时间内不按任何键，屏幕上只留下壁纸。按任意键即可恢复。"},
 	{"Neutral", "中性"},
-	{"Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. None: the text right on the picture, with a shadow.", "浅色或深色，带主题色调。中性：只有玻璃。自动：按背后的图片变浅或变深。无：文字直接显示在图片上，带阴影。"},
+	{"Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. Off: the text right on the picture, with a shadow.", "浅色或深色，带主题色调。中性：只有玻璃。自动：按背后的图片变浅或变深。关：文字直接显示在图片上，带阴影。"},
 	{"Close app", "关闭应用"},
 	{"Close this app?", "要关闭此应用吗？"},
 	{"Closing app…", "正在关闭应用…"},
@@ -7422,6 +7442,8 @@ static const Entry LOCALE_ZH[] = {
 	{"The widgets are arranged automatically", "小组件已自动排列"},
 	{"The widgets go back to where the launcher puts them by itself.", "小组件回到启动器自己安排的位置。"},
 	{"Your own", "自定义"},
+	{"Row background", "行背景"},
+	{"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.", "在应用行下方加一层背景，和小组件一样。它和整行一样长，并随行一起滚动。"},
 	{nullptr, nullptr}
 };
 static const Locale LOCALES[] = {

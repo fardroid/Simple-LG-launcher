@@ -191,20 +191,43 @@ static void boardlayout () {
 	l = board_layout(brief, 40);
 	eq(R(l, CardId::weather), std::vector<int>{200, 264, 880, weather_height(0, 100)}, "brief weather: the now line only, under the clock");
 	eq(weather_height(0, 100) == 120 && weather_height(1, 100) == 259 && weather_height(2, 100) == -1 && weather_height(0, 150) == 154, true, "weather heights by detail and text size");
-	eq(!l.weatherFocus && entry_card(l, 0).has_value() && *entry_card(l, 0) == CardId::clock, true, "brief weather cannot be chosen: above the left tiles, the clock");
+	eq(!l.weatherFocus && entry_card(l, 0).has_value() && *entry_card(l, 0) == CardId::weather, true, "brief weather has no days to choose, yet the remote steps onto it (OK held on it arranges the widgets)");
+	eq(next_in_column(l, CardId::clock, 1).has_value() && *next_in_column(l, CardId::clock, 1) == CardId::weather, true, "down from the clock: the brief weather");
 	Cards usual = brief; usual.weatherDetail = 1;
 	eq(R(board_layout(usual, 40), CardId::weather)[3], 259, "usual weather: with the days");
 	eq(board_layout(on(true, true, false, false), 40).weatherFocus, true, "full weather can be chosen");
 }
 
+static void row_plate () {
+	BoardInput bare{100, 50, true, 1}, plated{100, 50, true, 1, true};
+	eq(row_plate_pad(100), 36, "the row's plate: 36 px round the tiles at 100 %");
+	eq(focus_top(bare, 10) - focus_top(plated, 10), 18, "the widgets keep their gap from the plate's top, not the focused tile's");
+	eq(board_top(plated, 10) < board_top(bare, 10), true, "and the automatic layout goes up for it");
+}
+
 static void arrange () {
 	Area a = widget_area(725);
-	eq(std::vector<int>{a.x, a.y, a.w, a.h}, std::vector<int>{64, 48, 1792, 677}, "the widgets' area: the screen less its margins, down to the gap over the row");
+	eq(std::vector<int>{a.x, a.y, a.w, a.h}, std::vector<int>{80, 48, 1760, 677}, "the widgets' area: as wide as the automatic layout in three columns, down to the gap over the row");
 	CardSizes sz;
 	Cards on; on.weather = on.calendar = true;
-	Placement p = snapped(placement_of(board_layout(on, 48), a), a, sz);
-	eq(valid(p, a), true, "the automatic layout, put on the grid, is a valid placement");
-	eq(p.at(CardId::clock).h == clock_height(sz.clock, false) && p.at(CardId::weather).h == arranged_weather_height(2, 100), true, "fixed heights kept on the grid");
+	BoardLayout autol = board_layout(on, 48);
+	Placement p = placement_of(autol, a);
+	eq(valid(p, a) && p.at(CardId::weather).y + p.at(CardId::weather).h == a.y + a.h, true, "the automatic layout, taller than the area, fits it (and is a valid placement)");
+	Area tall = widget_area(800);
+	BoardLayout mid = board_layout(on, 60);
+	Placement pt = placement_of(mid, tall);
+	bool same = true;
+	for (auto &c : pt) { auto b = mid.card(c.first); same = same && c.second == ARect{b->x, b->y, b->w, b->h}; }
+	eq(same && valid(pt, tall), true, "where it fits, taken as it is: nothing shrinks or moves when the edit mode opens");
+	// across, every place and width of the automatic layout is a multiple of 40 inside the area: steps of 80 (or to an edge or a
+	// card 40 px away) keep the cards lined up, nothing to round
+	bool lined = true;
+	for (int k = 0; k < 16; k++) {
+		Cards c; c.weather = k & 1; c.calendar = k & 2; c.news = k & 4; c.quote = k & 8;
+		for (auto &col : board_layout(c, 60).columns)
+			for (auto &card : col.cards) lined = lined && card.x % 40 == 0 && card.w % 40 == 0 && card.x >= tall.x && card.x + card.w <= tall.x + tall.w;
+	}
+	eq(lined, true, "the automatic layout lines up with 40 px across, inside the area");
 	// the calendar into the clock and the weather: they go behind it as one block
 	auto left = arrange_step(p, CardId::calendar, -1, 0, a);
 	eq(left.has_value(), true, "one card into two: they trade sides");
@@ -215,27 +238,58 @@ static void arrange () {
 	auto by_weather = arrange_step(*left, CardId::weather, -1, 0, a);
 	eq(by_weather && by_weather->at(CardId::weather).x < by_weather->at(CardId::calendar).x && by_weather->at(CardId::clock).x == by_weather->at(CardId::weather).x, true, "or the weather back to the left, taking the clock with it");
 	// free steps, and the edge
-	Placement solo{{CardId::clock, {64, 48, 640, 184}}};
+	Placement solo{{CardId::clock, {80, 48, 640, 184}}};
 	auto r1 = arrange_step(solo, CardId::clock, 1, 0, a);
-	eq(r1 && r1->at(CardId::clock).x > 64, true, "a free step on the grid");
+	eq(r1 && r1->at(CardId::clock) == ARect{160, 48, 640, 184}, true, "a free step: 80 px, nothing rounded");
+	Placement near_edge{{CardId::clock, {120, 100, 640, 184}}};
+	auto r2 = arrange_step(near_edge, CardId::clock, -1, 0, a), r3 = arrange_step(near_edge, CardId::clock, 0, -1, a);
+	eq(r2 && r3 && r2->at(CardId::clock).x == 80 && r3->at(CardId::clock).y == 48, true, "a shorter step where the area's edge is nearer: right to it");
+	Placement before{{CardId::clock, {80, 48, 400, 184}}, {CardId::weather, {560, 48, 600, 300}}};
+	auto r4 = arrange_step(before, CardId::clock, 1, 0, a);
+	eq(r4 && r4->at(CardId::clock).x == 120 && r4->at(CardId::weather) == before.at(CardId::weather), true, "and where a card is nearer: it stops 40 px from it");
 	eq(arrange_step(solo, CardId::clock, -1, 0, a).has_value() || arrange_step(solo, CardId::clock, 0, -1, a).has_value(), false, "no step past the area's edge");
 	// the one in the way trades places when a block cannot go
-	Placement trade{{CardId::calendar, {64, 48, 600, 677}}, {CardId::weather, {704, 48, 600, 330}}, {CardId::clock, {1344, 48, 512, 184}}};
+	Placement trade{{CardId::calendar, {80, 48, 600, 677}}, {CardId::weather, {720, 48, 600, 330}}, {CardId::clock, {1360, 48, 480, 184}}};
 	auto t = arrange_step(trade, CardId::calendar, 1, 0, a);
 	eq(t.has_value() && valid(*t, a) && t->at(CardId::calendar).x > t->at(CardId::weather).x, true, "the calendar passes the weather");
 	// nowhere to go: no step
-	Placement wide{{CardId::calendar, {64, 48, 1000, 677}}, {CardId::news, {1104, 48, 752, 300}}, {CardId::quote, {1104, 388, 752, 337}}};
+	Placement wide{{CardId::calendar, {80, 48, 1000, 677}}, {CardId::news, {1120, 48, 720, 300}}, {CardId::quote, {1120, 388, 720, 337}}};
 	auto w2 = arrange_step(wide, CardId::calendar, 1, 0, a);
-	eq(w2 && w2->at(CardId::news).x == 64 && w2->at(CardId::quote).x == 64 && w2->at(CardId::calendar).x == 856, true, "a wide card and a column trade sides whole");
+	eq(w2 && w2->at(CardId::news).x == 80 && w2->at(CardId::quote).x == 80 && w2->at(CardId::calendar).x == 840, true, "a wide card and a column trade sides whole");
 	// the clock into the weather, with the long calendar under the clock: nowhere for the weather to go, no step
-	Placement stuck{{CardId::clock, {64, 48, 600, 184}}, {CardId::weather, {704, 48, 600, 330}}, {CardId::calendar, {64, 272, 1240, 453}}};
+	Placement stuck{{CardId::clock, {80, 48, 600, 184}}, {CardId::weather, {720, 48, 600, 330}}, {CardId::calendar, {80, 272, 1240, 453}}};
 	eq(arrange_step(stuck, CardId::clock, 1, 0, a).has_value(), false, "nowhere for the one in the way: no step");
-	// sizes: the weather's height is its detail
-	Resized up = arrange_resize(*left, CardId::weather, 0, -1, a, sz);
-	eq(up.rect && up.sizes.weatherDetail == 1 && up.rect->h == arranged_weather_height(1, 100), true, "shorter weather: the days without the hours");
-	eq(arrange_resize(*left, CardId::weather, 0, 1, a, sz).rect.has_value(), false, "no more than all of it");
-	Resized narrow = arrange_resize(solo, CardId::clock, -1, 0, a, sz);
-	eq(narrow.rect && narrow.rect->w < 640 && narrow.rect->h == clock_height(sz.clock, true), true, "a narrower clock: the date under the time");
+	// a step right with the weather a little off the grid under the clock: the weather alone moves (it went up into the clock)
+	Placement under{{CardId::clock, {80, 48, 640, 184}}, {CardId::weather, {300, 290, 880, 415}}};
+	auto wr = arrange_step(under, CardId::weather, 1, 0, a);
+	eq(wr && wr->at(CardId::clock) == under.at(CardId::clock) && wr->at(CardId::weather) == ARect{380, 290, 880, 415}, true, "a step right moves the weather alone, on its own line");
+	// sizes: the weather's detail, then taller by grid cells
+	Placement wp{{CardId::weather, {80, 48, 880, arranged_weather_height(2, 100)}}};
+	Resized up = arrange_resize(wp, CardId::weather, 0, -1, a, sz);
+	eq(up.placement && up.sizes.weatherDetail == 1 && up.placement->at(CardId::weather).h == arranged_weather_height(1, 100), true, "shorter weather: the days without the hours");
+	Resized brief = arrange_resize(*up.placement, CardId::weather, 0, -1, a, up.sizes);
+	eq(brief.placement && brief.sizes.weatherDetail == 0, true, "and the now line only");
+	Resized bigger = arrange_resize(wp, CardId::weather, 0, 1, a, sz);
+	eq(bigger.placement && bigger.placement->at(CardId::weather).h == arranged_weather_height(2, 100) + 80 && bigger.sizes.weatherDetail == 2, true, "taller than all of it: by a step");
+	Resized back2 = arrange_resize(*bigger.placement, CardId::weather, 0, -1, a, bigger.sizes);
+	eq(back2.placement && back2.placement->at(CardId::weather).h == arranged_weather_height(2, 100), true, "and back to all of it");
+	// the clock: a card as any other, by grid cells both ways (its digits fit it)
+	Placement cw{{CardId::clock, {200, 48, 880, 184}}, {CardId::weather, {200, 272, 880, 300}}, {CardId::calendar, {1120, 48, 600, 677}}};
+	Resized taller = arrange_resize(cw, CardId::clock, 0, 1, a, sz);
+	eq(taller.placement && taller.placement->at(CardId::clock).h > 184 && valid(*taller.placement, a)
+		&& taller.placement->at(CardId::weather).y >= taller.placement->at(CardId::clock).y + taller.placement->at(CardId::clock).h + ARRANGE_GAP, true, "a taller clock: the weather under it moves down");
+	Resized wider = arrange_resize(cw, CardId::clock, 1, 0, a, sz);
+	eq(wider.placement && wider.placement->at(CardId::clock).w > 880 && wider.placement->at(CardId::calendar).x > 1120 && valid(*wider.placement, a), true, "a wider clock: the calendar beside it moves on");
+	Resized narrow = arrange_resize(cw, CardId::clock, -1, 0, a, sz);
+	Resized again = arrange_resize(*narrow.placement, CardId::clock, 1, 0, a, sz);
+	eq(narrow.placement && again.placement && again.placement->at(CardId::clock).w >= 876 && again.placement->at(CardId::clock).h == 184, true, "narrower and back: as wide as it was, as tall");
+	eq(taller.placement->at(CardId::clock).h == 264 && wider.placement->at(CardId::clock).w == 960 && wider.placement->at(CardId::calendar).x == 1200, true, "steps of 80 px; the card pushed just far enough");
+	Placement edge{{CardId::clock, {960, 48, 880, 184}}};
+	Resized at_edge = arrange_resize(edge, CardId::clock, 1, 0, a, sz);
+	eq(at_edge.placement && at_edge.placement->at(CardId::clock) == ARect{880, 48, 960, 184}, true, "at the area's edge it grows the other way");
+	Placement almost{{CardId::clock, {920, 48, 880, 184}}};
+	Resized last = arrange_resize(almost, CardId::clock, 1, 0, a, sz);
+	eq(last.placement && last.placement->at(CardId::clock) == ARect{920, 48, 920, 184}, true, "with less than a step left, as far as the edge");
 	// the remote between cards, and columns for the board
 	eq(card_toward(p, CardId::clock, 0, 1).has_value() && *card_toward(p, CardId::clock, 0, 1) == CardId::weather, true, "down from the clock: the weather");
 	BoardLayout l = layout_of(p);
@@ -275,6 +329,7 @@ static void config () {
 	eq(parse_config(config_json(w)).weather.city->name, std::string("Milano"), "the settings survive being saved and read again");
 	eq(parse_config(config_json(w)).weather.detail == 2 && parse_config(R"({"weather":{"detail":0}})").weather.detail == 0 && parse_config(R"({"weather":{"detail":7}})").weather.detail == 2, true, "weather detail: full at first, kept, nonsense is full");
 	{ UserConfig n = parse_config(R"({"plates":"none"})"); eq(n.plates == "none" && parse_config(config_json(n)).plates == "none", true, "no card background is kept"); }
+	{ UserConfig n = parse_config(R"({"rowPlate":false})"); eq(parse_config("").rowPlate && !n.rowPlate && !parse_config(config_json(n)).rowPlate, true, "the row's plate: on unless turned off, and kept off"); }
 	{
 		UserConfig l = parse_config(R"({"layout":{"custom":true,"areaH":677,"cards":{"clock":[64,48,640,184],"weather":[1,2,3],"bogus":[64,48,300,300],"news":[1800,48,400,300]}}})");
 		eq(l.layout.custom && l.layout.areaH == 677 && l.layout.cards.size() == 1 && l.layout.cards.count("clock"), true, "cards placed by hand: only whole ones on the screen");
@@ -642,8 +697,8 @@ static void settings () {
 	auto look = options_for("look", c0, info);
 	S texts, groups;
 	for (auto &o : look) { texts.push_back(o.value >= 0 ? "-" : o.valueText); groups.push_back(o.group); }
-	eq(texts, S{"Вечернее небо", "100%", "У всех", "80 px", "50 px", "Inter (по умолчанию)", "Тонкий", "100%", "Авто", "-", "Авто"}, "Appearance shows current values, the colour theme first (switches have no text; no frosted glass without a picture)");
-	eq(groups, S{"", "Ряд приложений", "Ряд приложений", "Ряд приложений", "Ряд приложений", "Виджеты", "Виджеты", "Виджеты", "Виджеты", "Виджеты", "Виджеты"}, "Appearance: the colour theme, then two groups (the clock's weight with the widgets' look)");
+	eq(texts, S{"Вечернее небо", "100%", "У всех", "80 px", "50 px", "-", "Inter (по умолчанию)", "Тонкий", "100%", "Авто", "-", "Авто"}, "Appearance shows current values, the colour theme first (switches have no text: the row's plate, shadows; no frosted glass without a picture)");
+	eq(groups, S{"", "Ряд приложений", "Ряд приложений", "Ряд приложений", "Ряд приложений", "Ряд приложений", "Виджеты", "Виджеты", "Виджеты", "Виджеты", "Виджеты", "Виджеты"}, "Appearance: the colour theme, then two groups (the clock's weight with the widgets' look)");
 	S clock_rows, clock_groups;
 	for (auto &o : options_for("widgets", c0, info)) if (o.group == "Часы") clock_rows.push_back(o.id);
 	eq(clock_rows, S{"clockFormat", "clockSize", "showDate", "dateSize"}, "Widgets: the clock and its date in one group");
@@ -1129,6 +1184,7 @@ int main () {
 	tileorder();
 	boardlayout();
 	arrange();
+	row_plate();
 	config();
 	dates();
 	printf("%d passed, %d failed\n", passes, fails);

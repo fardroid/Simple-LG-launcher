@@ -629,7 +629,7 @@
 	"How much the glass blurs the picture behind it: 100% is the most; off leaves it clear, so that liquid glass only bends it.": "유리가 뒤의 사진을 얼마나 흐리게 할지 정합니다. 100%가 가장 강하고, 끄면 투명해져 리퀴드 글래스는 사진을 굴절만 시킵니다.",
 	"After this long without a key, only the wallpaper stays on the screen. Any key brings everything back.": "이 시간 동안 키를 누르지 않으면 화면에 배경 화면만 남습니다. 아무 키나 누르면 모두 돌아옵니다.",
 	"Neutral": "중립",
-	"Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. None: the text right on the picture, with a shadow.": "테마 색조의 밝은 또는 어두운 배경. 중립: 유리만. 자동: 뒤 그림에 따라 밝게 또는 어둡게. 없음: 글자를 그림 위에 그림자와 함께.",
+	"Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. Off: the text right on the picture, with a shadow.": "테마 색조의 밝은 또는 어두운 배경. 중립: 유리만. 자동: 뒤 그림에 따라 밝게 또는 어둡게. 꺼짐: 글자를 그림 위에 그림자와 함께.",
 	"Close app": "앱 종료",
 	"Close this app?": "이 앱을 종료할까요?",
 	"Closing app…": "앱 종료 중…",
@@ -670,5 +670,7 @@
 	"Pick up": "들기",
 	"The widgets are arranged automatically": "위젯이 자동으로 배치되었습니다",
 	"The widgets go back to where the launcher puts them by itself.": "위젯이 런처가 스스로 두는 자리로 돌아갑니다.",
-	"Your own": "사용자 지정"
+	"Your own": "사용자 지정",
+	"Row background": "줄 배경",
+	"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.": "위젯처럼 앱 줄 아래에 배경을 깝니다. 줄 길이만큼 길고 줄과 함께 움직입니다."
 }

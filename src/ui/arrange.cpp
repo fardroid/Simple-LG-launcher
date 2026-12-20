@@ -21,12 +21,23 @@ ARect bbox (const Placement &p, const std::vector<CardId> &ids) {
 
 bool has (const std::vector<CardId> &v, CardId id) { return std::find(v.begin(), v.end(), id) != v.end(); }
 
-// A position on the grid lines (the size as it is).
-ARect on_grid (ARect r, const Area &a) {
-	double sx = col_step(a), sy = row_step(a);
-	r.x = (int)std::lround(a.x + std::round((r.x - a.x) / sx) * sx);
-	r.y = (int)std::lround(a.y + std::round((r.y - a.y) / sy) * sy);
-	return r;
+// How far `r` can go that way (dx, dy): to the area's edge, or to 40 px from the nearest card ahead of it in its band (closer than
+// the gap the other way); `touching`: the cards it is already 40 px from that way.
+int room_toward (const Placement &p, CardId id, const ARect &r, int dx, int dy, const Area &a, std::vector<CardId> *touching = nullptr) {
+	int room = dx > 0 ? a.x + a.w - (r.x + r.w) : dx < 0 ? r.x - a.x : dy > 0 ? a.y + a.h - (r.y + r.h) : r.y - a.y;
+	room = std::max(0, room);
+	for (auto &o : p) {
+		if (o.first == id) continue;
+		const ARect &b = o.second;
+		bool band = dx ? b.y < r.y + r.h + ARRANGE_GAP && r.y < b.y + b.h + ARRANGE_GAP : b.x < r.x + r.w + ARRANGE_GAP && r.x < b.x + b.w + ARRANGE_GAP;
+		if (!band) continue;
+		int d = dx > 0 ? b.x - (r.x + r.w) : dx < 0 ? r.x - (b.x + b.w) : dy > 0 ? b.y - (r.y + r.h) : r.y - (b.y + b.h);
+		if (d < 0) continue;          // behind it
+		d -= ARRANGE_GAP;
+		if (d <= 0) { if (touching) touching->push_back(o.first); d = 0; }
+		room = std::min(room, d);
+	}
+	return room;
 }
 
 // The blocks trade sides: `mine` (the picked-up card and what goes with it) and `theirs` (what is in its way).
@@ -52,12 +63,39 @@ ARect clamp_into (ARect r, const Area &a) {
 	return r;
 }
 
-// the size a card is put at when it gets a place of its own
+// the size a card is put at when it gets a place of its own (the clock: as in the automatic layout)
 ARect wanted (CardId id, const Area &a, const CardSizes &s) {
-	int w = id == CardId::weather ? 880 : id == CardId::clock ? 640 : id == CardId::calendar ? 600 : 560;
-	int h = id == CardId::calendar ? a.h : id == CardId::news ? 420 : id == CardId::quote ? 176 : 0;
-	int f = fixed_height(id, w, s);
-	return {a.x, a.y, w, f > 0 ? f : h};
+	int w = id == CardId::weather || id == CardId::clock ? 880 : id == CardId::calendar ? 600 : 560;
+	int h = id == CardId::calendar ? a.h : id == CardId::news ? 420 : id == CardId::quote ? 176
+		: id == CardId::clock ? clock_height(s.clock, false) : arranged_weather_height(s.weatherDetail, s.cardSize);
+	return {a.x, a.y, w, h};
+}
+
+// `id` at `c`: the cards in its way that way (dx, dy) move on just far enough, and the ones they then reach too; none when that
+// takes any of them out of the area
+std::optional<Placement> push_aside (const Placement &p, CardId id, const ARect &c, int dx, int dy, const Area &a) {
+	Placement m = p;
+	m[id] = c;
+	std::vector<CardId> moved{id};
+	for (int round = 0; round < 8; round++) {
+		bool any = false;
+		for (size_t i = 0; i < moved.size(); i++) {
+			const ARect b = m.at(moved[i]);
+			for (auto &o : m) {
+				if (o.first == id || o.first == moved[i] || !near(b, o.second)) continue;
+				ARect &r = o.second;
+				int d = dx > 0 ? b.x + b.w + ARRANGE_GAP - r.x : dx < 0 ? r.x + r.w + ARRANGE_GAP - b.x
+					: dy > 0 ? b.y + b.h + ARRANGE_GAP - r.y : r.y + r.h + ARRANGE_GAP - b.y;
+				if (d <= 0) continue;
+				if (dx) r.x += dx * d; else r.y += dy * d;
+				if (!has(moved, o.first)) moved.push_back(o.first);
+				any = true;
+			}
+		}
+		if (!any) break;
+	}
+	if (!valid(m, a)) return std::nullopt;
+	return m;
 }
 
 }  // namespace
@@ -68,9 +106,6 @@ Area widget_area (int bottom) {
 	return a;
 }
 
-double col_step (const Area &a) { return (a.w + ARRANGE_GAP) / (double)ARRANGE_COLS; }
-double row_step (const Area &a) { return (a.h + ARRANGE_GAP) / (double)ARRANGE_ROWS; }
-
 int arranged_weather_height (int detail, int card_size) {
 	if (detail < 2) return weather_height(detail, card_size);
 	// as draw_weather lays it out: 26 above, the now line, 6, the hours' curve (150), 6, the days, 26 below
@@ -78,26 +113,19 @@ int arranged_weather_height (int detail, int card_size) {
 	return (int)std::lround(26 + 68 * k + 6 + 150 + 6 + 92 * k + 13 + 28 + 26);
 }
 
-int fixed_height (CardId id, int width, const CardSizes &s) {
-	if (id == CardId::clock) return clock_height(s.clock, width < CLOCK_WIDE_FROM);
-	if (id == CardId::weather) return arranged_weather_height(s.weatherDetail, s.cardSize);
-	return -1;
-}
-
 int min_width (CardId id) {
 	switch (id) {
 		case CardId::weather: return 520;
 		case CardId::calendar: return 480;
 		case CardId::news: return 440;
-		case CardId::clock: return 520;      // the digits with the date under them (narrow_clock_size) and the card's sides
+		case CardId::clock: return 400;      // its digits fit the card (ui/clock.cpp: fit_clock)
 		default: return 400;
 	}
 }
 
 int min_height (CardId id, const CardSizes &s) {
-	int f = fixed_height(id, min_width(id), s);
-	if (f > 0) return f;
-	return id == CardId::calendar ? 300 : id == CardId::news ? 260 : 160;
+	if (id == CardId::weather) return arranged_weather_height(0, s.cardSize);
+	return id == CardId::calendar ? 300 : id == CardId::news ? 260 : id == CardId::clock ? 120 : 160;
 }
 
 bool inside (const ARect &r, const Area &a) {
@@ -117,47 +145,37 @@ bool valid (const Placement &p, const Area &a) {
 	return true;
 }
 
-ARect snap (const ARect &r, const Area &a) {
-	double sx = col_step(a), sy = row_step(a);
-	ARect o = on_grid(r, a);
-	o.w = (int)std::lround(std::max(1L, std::lround((r.w + ARRANGE_GAP) / sx)) * sx - ARRANGE_GAP);
-	o.h = (int)std::lround(std::max(1L, std::lround((r.h + ARRANGE_GAP) / sy)) * sy - ARRANGE_GAP);
-	return clamp_into(o, a);
-}
-
-Placement snapped (const Placement &p, const Area &a, const CardSizes &s) {
-	Placement out;
-	for (auto &c : p) {
-		ARect r = snap(c.second, a);
-		int f = fixed_height(c.first, r.w, s);
-		if (f > 0) r.h = f;
-		out[c.first] = clamp_into(r, a);
-	}
-	return valid(out, a) ? out : p;
-}
-
 Placement placement_of (const BoardLayout &l, const Area &a) {
+	// the automatic layout leaves as much room above it as under it, which can come closer to the row than the area does: it goes
+	// up as a whole (as far as the area's top; down when above it), then what still reaches under the area is made shorter (a card
+	// moved alone came into the one above it)
+	int top = 1 << 30, bottom = -(1 << 30);
+	for (auto &col : l.columns) for (auto &c : col.cards) { top = std::min(top, c.y); bottom = std::max(bottom, c.y + c.h); }
+	int up = top < a.y ? top - a.y : std::max(0, std::min(bottom - (a.y + a.h), top - a.y));
 	Placement p;
 	for (auto &col : l.columns)
-		for (auto &c : col.cards) p[c.id] = clamp_into({c.x, c.y, c.w, c.h}, a);
+		for (auto &c : col.cards) {
+			ARect r{c.x, c.y - up, c.w, c.h};
+			if (r.y + r.h > a.y + a.h) r.h = std::max(1, a.y + a.h - r.y);
+			p[c.id] = clamp_into(r, a);
+		}
 	return p;
 }
 
 ARect place_card (const Placement &others, CardId id, const Area &a, const CardSizes &s) {
-	double sx = col_step(a), sy = row_step(a);
+	const int S = ARRANGE_GAP;      // scanned by 40 px: the places stay multiples of 40 across, as the automatic layout's
 	ARect want = wanted(id, a, s);
-	bool fixed = fixed_height(id, want.w, s) > 0;
+	bool fixed = id == CardId::weather;      // its height is its detail (resolve tries the smaller ones)
 	auto free = [&] (const ARect &r) {
 		if (!inside(r, a)) return false;
 		for (auto &o : others) if (o.first != id && near(r, o.second)) return false;
 		return true;
 	};
-	for (double h = std::min(want.h, a.h); h >= min_height(id, s) - 0.5; h -= sy) {
-		for (double w = want.w; w >= min_width(id) - 0.5; w -= sx)
-			for (double y = a.y; y + h <= a.y + a.h + 1; y += sy)
-				for (double x = a.x; x + w <= a.x + a.w + 1; x += sx) {
-					ARect r = snap({(int)std::lround(x), (int)std::lround(y), (int)std::lround(w), (int)std::lround(h)}, a);
-					if (fixed) r.h = fixed_height(id, r.w, s);
+	for (int h = std::min(want.h, a.h); h >= min_height(id, s); h -= S) {
+		for (int w = std::min(want.w, a.w); w >= min_width(id); w -= S)
+			for (int y = a.y; y + h <= a.y + a.h; y += S)
+				for (int x = a.x; x + w <= a.x + a.w; x += S) {
+					ARect r{x, y, w, fixed ? want.h : h};
 					if (free(r)) return r;
 				}
 		if (fixed) break;
@@ -176,11 +194,14 @@ Placement resolve (const Placement &saved, int saved_h, const std::vector<CardId
 	Placement out;
 	double k = saved_h > 0 ? (double)a.h / saved_h : 1;
 	auto clash = [&] (const ARect &r) { for (auto &o : out) if (near(r, o.second)) return true; return false; };
-	// the heights a card may take: the weather shows less where all of it does not fit
+	// the heights a card may take: the weather's by its detail (with all of it, as tall as it was put, if taller), and less where
+	// that does not fit
 	auto heights = [&] (CardId id, const ARect &r) {
 		std::vector<int> hs;
-		if (id == CardId::weather) for (int d = s.weatherDetail; d >= 0; d--) hs.push_back(arranged_weather_height(d, s.cardSize));
-		else { int f = fixed_height(id, r.w, s); hs.push_back(f > 0 ? f : std::max(min_height(id, s), (int)std::lround(r.h * k))); }
+		if (id == CardId::weather) {
+			if (s.weatherDetail >= 2) hs.push_back(std::max(arranged_weather_height(2, s.cardSize), (int)std::lround(r.h * k)));
+			for (int d = s.weatherDetail; d >= 0; d--) hs.push_back(arranged_weather_height(d, s.cardSize));
+		} else hs.push_back(std::max(min_height(id, s), (int)std::lround(r.h * k)));
 		return hs;
 	};
 	for (CardId id : ORDER) {
@@ -238,15 +259,17 @@ BoardLayout layout_of (const Placement &p) {
 std::optional<Placement> arrange_step (const Placement &p, CardId id, int dx, int dy, const Area &a) {
 	if (!p.count(id) || (!dx && !dy)) return std::nullopt;
 	const ARect cur = p.at(id);
-	ARect c = cur;
-	c.x = (int)std::lround(cur.x + dx * col_step(a));
-	c.y = (int)std::lround(cur.y + dy * row_step(a));
-	c = on_grid(c, a);
-	if (c.x == cur.x && c.y == cur.y) { c.x = cur.x + dx * (int)std::ceil(col_step(a)); c.y = cur.y + dy * (int)std::ceil(row_step(a)); }
-	if (!inside(c, a)) return std::nullopt;
 	std::vector<CardId> in_way;
-	for (auto &o : p) if (o.first != id && near(c, o.second)) in_way.push_back(o.first);
-	if (in_way.empty()) { Placement out = p; out[id] = c; return out; }
+	int room = room_toward(p, id, cur, dx, dy, a, &in_way);
+	if (room > 0) {
+		// free: a step, or as far as there is room (it stops at the edge, or 40 px from the card ahead)
+		int d = std::min(ARRANGE_STEP, room);
+		Placement out = p;
+		out[id].x += dx * d;
+		out[id].y += dy * d;
+		return out;
+	}
+	if (in_way.empty()) return std::nullopt;      // at the area's edge
 	// 1. the ones in the way go behind it as a block; a card they would land on goes along with the picked-up one (and one the
 	//    picked-up block would land on, with them): what was done one way can be undone the other
 	std::vector<CardId> mine{id}, theirs = in_way;
@@ -291,26 +314,43 @@ std::optional<Placement> arrange_step (const Placement &p, CardId id, int dx, in
 
 Resized arrange_resize (const Placement &p, CardId id, int dx, int dy, const Area &a, const CardSizes &s) {
 	Resized out{std::nullopt, s};
-	if (!p.count(id)) return out;
+	if (!p.count(id) || (!dx && !dy)) return out;
 	const ARect r = p.at(id);
+	const int S = ARRANGE_STEP;
 	ARect c = r;
-	double sx = col_step(a), sy = row_step(a);
-	if (dx) c.w = (int)std::lround((std::lround((r.w + ARRANGE_GAP) / sx) + dx) * sx - ARRANGE_GAP);
+	if (dx) c.w = std::max(std::min(r.w, min_width(id)), r.w + dx * S);       // narrower: down to its smallest at most
 	if (dy && id == CardId::weather) {
-		int d = std::max(0, std::min(2, s.weatherDetail + dy));
-		if (d == s.weatherDetail) return out;
-		out.sizes.weatherDetail = d;
-	} else if (dy && id == CardId::clock) {
-		int size = std::max(ranges::clockSize.min, std::min(ranges::clockSize.max, s.clock.size + dy * ranges::clockSize.step));
-		if (size == s.clock.size) return out;
-		out.sizes.clock.size = size;
-	} else if (dy) c.h = (int)std::lround((std::lround((r.h + ARRANGE_GAP) / sy) + dy) * sy - ARRANGE_GAP);
-	int f = fixed_height(id, c.w, out.sizes);
-	if (f > 0) c.h = f;
-	if (c.w < min_width(id) || c.h < min_height(id, out.sizes) || c == r) return out;
-	if (!inside(c, a)) return out;
-	for (auto &o : p) if (o.first != id && near(c, o.second)) return out;
-	out.rect = c;
+		// brief, usual, full; taller than full by steps (and back down to full)
+		int h0 = arranged_weather_height(0, s.cardSize), h1 = arranged_weather_height(1, s.cardSize), h2 = arranged_weather_height(2, s.cardSize);
+		int d = weather_detail_for(r.h, s.cardSize);
+		if (dy > 0) c.h = d == 0 ? h1 : d == 1 ? h2 : r.h + S;
+		else if (d == 2 && r.h > h2) c.h = std::max(h2, r.h - S);
+		else if (d == 2) c.h = h1;
+		else if (d == 1) c.h = h0;
+		else return out;
+	} else if (dy) c.h = std::max(std::min(r.h, min_height(id, s)), r.h + dy * S);
+	if (id == CardId::weather) out.sizes.weatherDetail = weather_detail_for(c.h, s.cardSize);
+	if (c == r) return out;
+	// smaller: from the right or the bottom, nothing in the way
+	if (c.w <= r.w && c.h <= r.h) { out.placement = p; (*out.placement)[id] = c; return out; }
+	// bigger: to the right or down, the cards there moving on; with no room for them, as far as there is room; then the same the
+	// other way (at the area's edge)
+	int gx = c.w > r.w ? 1 : 0, gy = c.h > r.h ? 1 : 0;
+	int grow = gx ? c.w - r.w : c.h - r.h;
+	for (int side : {1, -1}) {
+		ARect o = c;
+		if (side < 0) { if (gx) o.x = r.x + r.w - c.w; else o.y = r.y + r.h - c.h; }
+		if (auto m = push_aside(p, id, o, side * gx, side * gy, a)) { out.placement = m; return out; }
+		// the weather's height is its detail: all of a step or none
+		int room = id == CardId::weather && gy ? 0 : std::min(grow, room_toward(p, id, r, side * gx, side * gy, a));
+		if (room <= 0) continue;
+		ARect q = r;
+		if (gx) { q.w += room; if (side < 0) q.x -= room; }
+		else { q.h += room; if (side < 0) q.y -= room; }
+		out.placement = p;
+		(*out.placement)[id] = q;
+		return out;
+	}
 	return out;
 }
 

@@ -9,10 +9,12 @@
 constexpr int BOARD_HEIGHT = 686;
 constexpr int BOARD_GAP = 40;
 
-struct BoardInput { int iconScale; int bottomMargin; bool showLabels; int rows; };
+struct BoardInput { int iconScale; int bottomMargin; bool showLabels; int rows; bool plate = false; };
 int board_top (const BoardInput &a, int item_count);
-/** The top of the focused tile of the (first) row: the widgets' area ends a gap above it. */
+/** The top of the focused tile of the (first) row, or of the row's plate when it has one: the widgets' area ends a gap above it. */
 int focus_top (const BoardInput &a, int item_count);
+/** How far the row's plate reaches past the tiles on each side (and above the tiles, the focused one's growth within it). */
+int row_plate_pad (int icon_scale);
 
 enum class CardId { clock, weather, calendar, news, quote };
 
@@ -28,7 +30,7 @@ struct BoardCard { CardId id; int x, y, w, h; };
 struct BoardColumn { int x, w; std::vector<BoardCard> cards; };
 struct BoardLayout {
 	bool narrow = false;
-	bool weatherFocus = true;    // the weather card can be chosen (it has days to choose from: only with the hours)
+	bool weatherFocus = true;    // the weather card has days to choose from (only with the hours); it can be stepped onto anyway
 	bool custom = false;         // placed by hand (ui/arrange.h): each card's width decides its own narrow look
 	std::vector<BoardColumn> columns;
 	std::optional<BoardCard> card (CardId id) const;
