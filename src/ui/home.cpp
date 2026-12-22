@@ -248,7 +248,7 @@ BoardLayout Home::layout (int *drop) const {
 		// placed by hand: the edit mode's places, or the saved ones fitted to the area and the cards on now
 		std::vector<CardId> shown{CardId::clock};
 		for (CardId id : {CardId::weather, CardId::calendar, CardId::news, CardId::quote}) if (card_on(id)) shown.push_back(id);
-		Placement p = ar_.on ? ar_.now : resolve(saved_placement(), cfg_.layout.areaH, shown, current_area(), current_sizes());
+		Placement p = ar_.on ? ar_.now : resolve(saved_placement(), saved_area(), shown, current_area(), current_sizes());
 		BoardLayout l = layout_of(p);
 		auto w = p.find(CardId::weather);
 		l.weatherFocus = w != p.end() && weather_detail_for(w->second.h, cfg_.cardSize) >= 2;
@@ -1169,7 +1169,7 @@ void Home::draw (double now, const std::tm &clock) {
 // ---------- the remote's edit mode of the widgets ----------
 
 Area Home::current_area () const {
-	return widget_area(focus_top({cfg_.iconScale, cfg_.bottomMargin, cfg_.showLabels, cfg_.rows, row_plate_on()}, (int)items_.size()) - ARRANGE_GAP);
+	return widget_area(focus_top({cfg_.iconScale, cfg_.bottomMargin, cfg_.showLabels, cfg_.rows, row_plate_on()}, (int)items_.size()));
 }
 
 CardSizes Home::current_sizes () const {
@@ -1179,6 +1179,13 @@ CardSizes Home::current_sizes () const {
 	s.weatherDetail = cfg_.weather.detail;
 	s.cardSize = cfg_.cardSize;
 	return s;
+}
+
+Area Home::saved_area () const {
+	Area a;
+	a.y = cfg_.layout.areaY;
+	a.h = cfg_.layout.areaH;
+	return a;
 }
 
 Placement Home::saved_placement () const {
@@ -1194,8 +1201,7 @@ void Home::start_arrange (double now, std::optional<CardId> held) {
 	set_zone(Zone::dock, now);
 	Area a = current_area();
 	CardSizes s = current_sizes();
-	// the widgets where they stand now (placed by hand or by the launcher), as they are: only the one that moves goes onto the grid
-	// (all of them put on it at once shrank them, and the gap over the row grew)
+	// the widgets where they stand now, placed by hand or by the launcher: both are on the grid already, nothing moves
 	Placement p = placement_of(layout(), a);
 	if (p.empty()) return;
 	if (p.count(CardId::weather)) s.weatherDetail = weather_detail_for(p.at(CardId::weather).h, cfg_.cardSize);

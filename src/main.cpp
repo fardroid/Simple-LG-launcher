@@ -1489,6 +1489,7 @@ void setup_gallery_and_menu () {
 	app.home.on_arranged = [] (const Placement &p, const Area &a, const CardSizes &s) {
 		UserConfig next = app.cfg;
 		next.layout.custom = true;
+		next.layout.areaY = a.y;
 		next.layout.areaH = a.h;
 		for (auto &c : p) next.layout.cards[card_name(c.first)] = {c.second.x, c.second.y, c.second.w, c.second.h};
 		if (p.count(CardId::weather)) next.weather.detail = s.weatherDetail;

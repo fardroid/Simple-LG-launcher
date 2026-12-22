@@ -252,6 +252,8 @@ UserConfig parse_config (const std::string &raw) {
 		}
 	const json &ah = field(lay, "areaH");
 	c.layout.areaH = ah.is_number() ? std::max(0, std::min(1080, (int)ah.get<double>())) : 0;
+	const json &ay = field(lay, "areaY");
+	if (ay.is_number()) c.layout.areaY = std::max(0, std::min(1080, (int)ay.get<double>()));
 	c.layout.custom = is_true(field(lay, "custom")) && !c.layout.cards.empty();
 	(void)one_of;
 	return c;
@@ -280,7 +282,7 @@ std::string config_json (const UserConfig &c) {
 		{"wallpaper", {{"mode", c.wallpaper.mode}, {"path", c.wallpaper.path}, {"paths", c.wallpaper.paths},
 			{"intervalSec", c.wallpaper.intervalSec}, {"shuffle", c.wallpaper.shuffle},
 			{"dim", c.wallpaper.dim}, {"dimStrength", c.wallpaper.dimStrength}}},
-		{"layout", {{"custom", c.layout.custom}, {"areaH", c.layout.areaH}, {"cards", c.layout.cards}}}
+		{"layout", {{"custom", c.layout.custom}, {"areaY", c.layout.areaY}, {"areaH", c.layout.areaH}, {"cards", c.layout.cards}}}
 	};
 	return j.dump();
 }

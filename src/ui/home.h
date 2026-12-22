@@ -233,6 +233,7 @@ private:
 	double nope_at_ = -1e9;                   // a refused step: the widget shakes that way
 	int nope_dx_ = 0, nope_dy_ = 0;
 	Area current_area () const;
+	Area saved_area () const;       // the area the saved places were made in
 	CardSizes current_sizes () const;
 	Placement saved_placement () const;
 	bool arrange_key (int scancode, bool repeat, double now);

@@ -58,7 +58,7 @@ struct WallpaperConfig {
 /** The widgets placed by hand (Settings → Widgets → Arrange the widgets, ui/arrange.h); off: the automatic layout. */
 struct LayoutConfig {
 	bool custom = false;
-	int areaH = 0;               // the widgets' area's height when they were placed (a different one scales them)
+	int areaY = 48, areaH = 0;   // the widgets' area's top and height when they were placed (a different one scales them; 48: up to 2.6.0)
 	std::map<std::string, std::array<int, 4>> cards;     // "clock" … "quote": x, y, w, h on the 1920 x 1080 screen
 };
 

@@ -61,8 +61,13 @@ Fit fit_clock (const BoardCard &card, const ClockConfig &cfg, Face face, const s
 		for (int m = 0; m < 12; m++) { t.tm_mon = m; date_w = std::max(date_w, text::width(date_year(lang, t), date_st)); }
 	}
 	double room = card.w - 2 * SIDE;
-	double beside = std::min<double>(card.h - 2 * PAD, (room - date_w) / (k + (cfg.showDate ? 0.2 : 0)));
-	double under = cfg.showDate ? std::min<double>(card.h - 2 * PAD - date_line - 8, room / k) : -1;
+	// a card as tall as the launcher's own layout makes it (whole cells) keeps the digits' size of the settings: nothing changes when
+	// the edit mode opens on it
+	ClockShape shape{cfg.size, cfg.showDate, cfg.dateSize, period};
+	double beside_h = card.h == clock_height(shape, false) ? cfg.size : card.h - 2 * PAD;
+	double under_h = card.h == clock_height(shape, true) ? narrow_clock_size(shape) : card.h - 2 * PAD - date_line - 8;
+	double beside = std::min<double>(beside_h, (room - date_w) / (k + (cfg.showDate ? 0.2 : 0)));
+	double under = cfg.showDate ? std::min<double>(under_h, room / k) : -1;
 	bool u = under > beside * 1.05;
 	int size = (int)std::floor(u ? under : beside);
 	return {std::max(40, std::min(400, size)), u};
@@ -110,8 +115,8 @@ void draw_clock (const BoardCard &card, const std::tm &now, const ClockConfig &c
 		int digits_top = (int)std::lround(size * fi.capTop);
 		date_y = top + std::max(0, digits_top - (int)std::lround(date_size * 0.24));
 	} else {
-		// fitted to a card taller than the digits and the date need: the two in its middle
-		if (fit) top = card.y + std::max(12.f, std::round((card.h - (size + (cfg.showDate ? 8 + date_line : 0))) / 2.f));
+		// in a card taller than the digits and the date need: the two in its middle
+		top = card.y + std::max(12.f, std::round((card.h - (size + (cfg.showDate ? 8 + date_line : 0))) / 2.f));
 		time_x = card.x + (card.w - time_w) / 2.f;
 		date_y = top + size + 8;
 	}
