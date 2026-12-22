@@ -8,11 +8,11 @@ Smooth and fast, with no lag: scrolling the row, stepping between the cards and 
 
 It began as a fork of [Hearth](https://github.com/rudra-avatar/Hearth) by rudra-avatar. This version adds the calendar, the news, frosted-glass cards, a seven-day forecast, thirteen languages and ways to make the launcher the TV's Home.
 
-![Home screen: clock, weather with the hourly curve, today's calendar and the app row](docs/screenshots/home.jpg)
+![Home screen: the clock, the weather with the hourly curve and the calendar in liquid glass, over the app row on its own plate](docs/screenshots/home.jpg)
 
 | | |
 |---|---|
-| ![With the news and the quote on, the cards stand in three columns](docs/screenshots/home-widgets.jpg) | ![Up on the calendar opens the whole month](docs/screenshots/calendar-month.jpg) |
+| ![Arranging the widgets with the remote: the weather in hand, arrows showing where it can go](docs/screenshots/arrange.jpg) | ![Sizing a widget: the clock's digits grow with its card, the weather shows what its size leaves room for](docs/screenshots/resize.jpg) |
 | ![Down from the app row: the TV's quick settings](docs/screenshots/quick-settings.jpg) | ![On a lighter wallpaper the glass follows the picture](docs/screenshots/home-light.jpg) |
 | ![Settings: Appearance](docs/screenshots/settings-appearance.jpg) | ![Settings: Home screen, with the check for new versions](docs/screenshots/settings-home.jpg) |
 | ![The wallpaper gallery: tick pictures in any folder](docs/screenshots/wallpapers.jpg) | ![How the launcher opens: four ways, each with its pros and cons](docs/screenshots/home-method.jpg) |
