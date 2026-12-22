@@ -58,7 +58,7 @@ struct WallpaperConfig {
 /** The widgets placed by hand (Settings → Widgets → Arrange the widgets, ui/arrange.h); off: the automatic layout. */
 struct LayoutConfig {
 	bool custom = false;
-	int areaH = 0;               // the widgets' area's height when they were placed (a different one scales them)
+	int areaY = 48, areaH = 0;   // the widgets' area's top and height when they were placed (a different one scales them; 48: up to 2.6.0)
 	std::map<std::string, std::array<int, 4>> cards;     // "clock" … "quote": x, y, w, h on the 1920 x 1080 screen
 };
 
@@ -87,6 +87,7 @@ struct UserConfig {
 	std::string glassKind = "frost";     // frost: it blurs; liquid: it also bends the picture at the cards' edges
 	int frost = ranges::frost.def;
 	bool shadows = true;
+	bool rowPlate = true;            // a plate under the row of apps too, as the cards' (Settings → Appearance → Row background)
 	std::string pixelShift = "auto"; // auto on off
 	std::string clockFormat = "24h"; // tv 12h 24h
 	int saverMinutes = 5;            // the screen saver after this long without a key on the home screen (0: never)

@@ -629,7 +629,7 @@
 	"How much the glass blurs the picture behind it: 100% is the most; off leaves it clear, so that liquid glass only bends it.": "玻璃对其后图片的模糊程度：100% 最强；关闭后玻璃透明，液态玻璃只折射图片。",
 	"After this long without a key, only the wallpaper stays on the screen. Any key brings everything back.": "在这段时间内不按任何键，屏幕上只留下壁纸。按任意键即可恢复。",
 	"Neutral": "中性",
-	"Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. None: the text right on the picture, with a shadow.": "浅色或深色，带主题色调。中性：只有玻璃。自动：按背后的图片变浅或变深。无：文字直接显示在图片上，带阴影。",
+	"Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. Off: the text right on the picture, with a shadow.": "浅色或深色，带主题色调。中性：只有玻璃。自动：按背后的图片变浅或变深。关：文字直接显示在图片上，带阴影。",
 	"Close app": "关闭应用",
 	"Close this app?": "要关闭此应用吗？",
 	"Closing app…": "正在关闭应用…",
@@ -670,5 +670,7 @@
 	"Pick up": "拿起",
 	"The widgets are arranged automatically": "小组件已自动排列",
 	"The widgets go back to where the launcher puts them by itself.": "小组件回到启动器自己安排的位置。",
-	"Your own": "自定义"
+	"Your own": "自定义",
+	"Row background": "行背景",
+	"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.": "在应用行下方加一层背景，和小组件一样。它和整行一样长，并随行一起滚动。"
 }

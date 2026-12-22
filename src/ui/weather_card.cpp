@@ -85,7 +85,9 @@ void draw_weather (const BoardCard &card, const WeatherView &v, int card_size, F
 	float x0 = card.x + 32.f, w_in = card.w - 64.f, y0 = card.y + 26.f;
 
 	// now: the picture, the temperature, the words
-	float now_h = 68 * k, cy = y0 + now_h / 2;
+	float now_h = 68 * k;
+	if (level <= 0) y0 = card.y + std::max(26.f, std::round((card.h - now_h) / 2));      // alone: in the card's middle
+	float cy = y0 + now_h / 2;
 	float icon = 60 * k;
 	draw_icon(v.icon, {x0, cy - icon / 2, icon, icon});
 	TextStyle hero{face, t_hero, 300, -2};

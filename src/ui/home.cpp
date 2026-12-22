@@ -248,7 +248,7 @@ BoardLayout Home::layout (int *drop) const {
 		// placed by hand: the edit mode's places, or the saved ones fitted to the area and the cards on now
 		std::vector<CardId> shown{CardId::clock};
 		for (CardId id : {CardId::weather, CardId::calendar, CardId::news, CardId::quote}) if (card_on(id)) shown.push_back(id);
-		Placement p = ar_.on ? ar_.now : resolve(saved_placement(), cfg_.layout.areaH, shown, current_area(), current_sizes());
+		Placement p = ar_.on ? ar_.now : resolve(saved_placement(), saved_area(), shown, current_area(), current_sizes());
 		BoardLayout l = layout_of(p);
 		auto w = p.find(CardId::weather);
 		l.weatherFocus = w != p.end() && weather_detail_for(w->second.h, cfg_.cardSize) >= 2;
@@ -265,7 +265,7 @@ BoardLayout Home::layout (int *drop) const {
 		}
 		return l;
 	}
-	int top = board_top({cfg_.iconScale, cfg_.bottomMargin, cfg_.showLabels, cfg_.rows}, (int)items_.size());
+	int top = board_top({cfg_.iconScale, cfg_.bottomMargin, cfg_.showLabels, cfg_.rows, row_plate_on()}, (int)items_.size());
 	BoardLayout l = board_layout(on, top);
 	// the line over the row needs room between the lowest card and the selected tile
 	int need = 0;
@@ -529,8 +529,9 @@ bool Home::key (int sc, bool repeat, double now) {
 		if (calendar_key(left, right, up, down, back, ok, now)) return true;
 		return false;
 	}
-	if (zone_ == Zone::clock || (zone_ == Zone::quote && card_on(CardId::quote))) {
-		CardId id = zone_ == Zone::clock ? CardId::clock : CardId::quote;
+	// the clock, the quote and the weather without its hours: nothing to choose on them, only holding OK (their edit mode)
+	if (zone_ == Zone::clock || (zone_ == Zone::quote && card_on(CardId::quote)) || (zone_ == Zone::weather && card_on(CardId::weather))) {
+		CardId id = zone_ == Zone::clock ? CardId::clock : zone_ == Zone::quote ? CardId::quote : CardId::weather;
 		if (left || right) leave_side(id, left ? -1 : 1, now);
 		else if (up) enter_above(id, now);
 		else if (down) leave_down(id, now);
@@ -683,8 +684,8 @@ void Home::pointer_card (float x, float y, double now) {
 		for (auto &c : col.cards) {
 			if (x < c.x || x > c.x + c.w || y < c.y || y > c.y + c.h) continue;
 			if (c.id == CardId::weather && card_on(CardId::weather)) {
-				if (!board_.weatherFocus) return;          // nothing on it to choose
 				if (zone_ != Zone::weather) set_zone(Zone::weather, now);
+				if (!board_.weatherFocus) return;          // no days on it to choose
 				int d = weather_day_at(c, weather_days(), cfg_.cardSize, x, y, board_.custom ? weather_detail_for(c.h, cfg_.cardSize) : cfg_.weather.detail);
 				if (d >= 0 && d != weather_day_) { weather_day_ = d; board_dirty_ = true; }
 			} else if (c.id == CardId::calendar && card_on(CardId::calendar)) {
@@ -907,10 +908,21 @@ void Home::prepare_board (double now) {
 	// the plates: one look for all, from the brightest place behind any of them
 	std::vector<std::array<int, 4>> rects;
 	for (auto &col : board_.columns) for (auto &c : col.cards) rects.push_back({c.x, c.y, c.w, c.h});
+	// the row's plate is one of them (the part on the screen)
+	std::vector<std::array<int, 4>> row_rects;
+	if (auto p = row_plate(now)) {
+		float x0 = std::max(0.f, p->x), x1 = std::min(1920.f, p->x + p->w);
+		if (x1 > x0) row_rects.push_back({(int)x0, (int)p->y, (int)(x1 - x0), (int)p->h});
+	}
+	if (cfg_.plates != "none") rects.insert(rects.end(), row_rects.begin(), row_rects.end());
 	// (a dimmed wallpaper is that much darker behind them)
 	auto seen = [this] (BrightnessMap map) { if (wp_) for (auto &v : map) v *= 1 - wp_->dim(); return map; };
 	look_ = plate_look(cfg_.plates, cfg_.theme, wp_ ? seen(wp_->glass().map) : BrightnessMap(), rects);
 	old_look_ = plate_look(cfg_.plates, cfg_.theme, wp_ ? seen(wp_->old_glass().map) : BrightnessMap(), rects);
+	// with no plates on the cards the row's own is Auto, by what is behind it alone
+	std::string row_mode = plate_mode_for_popups(cfg_.plates);
+	row_look_ = cfg_.plates != "none" ? look_ : plate_look(row_mode, cfg_.theme, wp_ ? seen(wp_->glass().map) : BrightnessMap(), row_rects);
+	row_old_look_ = cfg_.plates != "none" ? old_look_ : plate_look(row_mode, cfg_.theme, wp_ ? seen(wp_->old_glass().map) : BrightnessMap(), row_rects);
 	// each change of the plates' colour goes to the log, with what it was chosen from
 	char why[160];
 	snprintf(why, sizeof why, "plates %s: %s %.2f (dim %.2f, brightest %.3f)", cfg_.plates.c_str(), look_.light ? "light" : "dark", look_.bg.a,
@@ -938,10 +950,8 @@ void Home::draw_card (const BoardCard &c, double now, const std::tm &clock, bool
 	// no plate: the cards' words get a shadow (the clock too, over its own: thin digits on white clouds were faint on the TV)
 	text::set_halo(cfg_.plates == "none");
 	if (c.id == CardId::clock) {
-		// placed by hand, the card's width decides whether the date goes beside the time or under it
-		ClockConfig cc = cfg_.clock;
-		if (ar_.on) cc.size = ar_.sizes.clock.size;
-		draw_clock(c, clock, cc, lang_, h24_, board_.custom ? c.w < CLOCK_WIDE_FROM : board_.narrow);
+		// placed by hand, the card decides the digits' size and whether the date goes beside the time or under it
+		draw_clock(c, clock, cfg_.clock, lang_, h24_, board_.narrow, board_.custom);
 	} else if (c.id == CardId::weather && weather_) {
 		WeatherView v = weather_view(*weather_, cfg_.weather.unit, "", weather_day_);     // no city on the card
 		// in three columns the card is narrow: five days, so the names and temperatures keep their room
@@ -1030,6 +1040,29 @@ void Home::draw_lift (float x, float top_y, double now) {
 	gfx::set_alpha(1);
 }
 
+std::optional<Rect> Home::row_plate (double now) const {
+	if (!row_plate_on()) return std::nullopt;
+	auto s = sizes();
+	if (s.empty()) return std::nullopt;
+	int ts = tile_size(), step = ts + tile_gap();
+	float pad = (float)row_plate_pad(cfg_.iconScale);
+	float left = 1e9f, right = -1e9f;
+	for (int r = 0; r < (int)s.size(); r++) {
+		// where the row's tiles are drawn (draw_row): centred when they fit, else from the left end, scrolled
+		double total = s[r] * step - tile_gap();
+		bool fits = total <= viewport_w();
+		float x0 = row_x0() + (fits ? (float)((viewport_w() - total) / 2) : 0) - (float)std::round(rows_[r].offset.at(now));
+		left = std::min(left, x0);
+		right = std::max(right, x0 + (float)total);
+	}
+	// past the screen's edges it only goes on as far as its rounded end stays out of sight (a smaller picture for the glass)
+	float radius = layout::TILE_RADIUS * cfg_.iconScale / 100.f + pad;
+	left = std::max(left - pad, -2 * radius);
+	right = std::min(right + pad, 1920 + 2 * radius);
+	float top = row_top(0) - pad, bottom = row_top((int)s.size() - 1) + ts + label_area() + pad;
+	return Rect{std::round(left), std::round(top), std::round(right - left), std::round(bottom - top)};
+}
+
 void Home::draw_row (double now) {
 	edge_glide(now);          // the row glides under the resting pointer
 	auto s = sizes();
@@ -1041,6 +1074,16 @@ void Home::draw_row (double now) {
 		float bottom = row_top(0) + ts * 0.6f;
 		GradientStop stops[] = {{{0, 0, 0, 0.82f}, 0}, {{0, 0, 0, 0.6f}, 0.6f}, {{0, 0, 0, 0}, 1}};
 		gfx::gradient({0, 0, 1920, bottom}, 180, stops, 3, lift);
+	}
+	// the row's plate, as the cards' (their colour, glass and shadow), its corners as round as a tile's and the room round it; it
+	// stays while the remote is on the cards (as theirs do), and fades as they do in their edit mode
+	if (auto p = row_plate(now); p && wp_) {
+		float radius = layout::TILE_RADIUS * cfg_.iconScale / 100.f + (float)row_plate_pad(cfg_.iconScale);
+		gfx::set_alpha(1 - 0.3f * (float)arrange_fade_.at(now));
+		UserConfig rc = cfg_;
+		rc.plates = plate_mode_for_popups(cfg_.plates);      // its own plate with the cards' off (Auto)
+		draw_plate(*p, *wp_, rc, row_look_, row_old_look_, 0, wp_->change(now), radius);
+		gfx::set_alpha(1);
 	}
 	for (int r = 0; r < (int)s.size(); r++) {
 		float top_y = row_top(r);
@@ -1126,7 +1169,7 @@ void Home::draw (double now, const std::tm &clock) {
 // ---------- the remote's edit mode of the widgets ----------
 
 Area Home::current_area () const {
-	return widget_area(focus_top({cfg_.iconScale, cfg_.bottomMargin, cfg_.showLabels, cfg_.rows}, (int)items_.size()) - ARRANGE_GAP);
+	return widget_area(focus_top({cfg_.iconScale, cfg_.bottomMargin, cfg_.showLabels, cfg_.rows, row_plate_on()}, (int)items_.size()));
 }
 
 CardSizes Home::current_sizes () const {
@@ -1136,6 +1179,13 @@ CardSizes Home::current_sizes () const {
 	s.weatherDetail = cfg_.weather.detail;
 	s.cardSize = cfg_.cardSize;
 	return s;
+}
+
+Area Home::saved_area () const {
+	Area a;
+	a.y = cfg_.layout.areaY;
+	a.h = cfg_.layout.areaH;
+	return a;
 }
 
 Placement Home::saved_placement () const {
@@ -1151,8 +1201,8 @@ void Home::start_arrange (double now, std::optional<CardId> held) {
 	set_zone(Zone::dock, now);
 	Area a = current_area();
 	CardSizes s = current_sizes();
-	// the widgets where they stand now (placed by hand or by the launcher), put on the grid
-	Placement p = snapped(placement_of(layout(), a), a, s);
+	// the widgets where they stand now, placed by hand or by the launcher: both are on the grid already, nothing moves
+	Placement p = placement_of(layout(), a);
 	if (p.empty()) return;
 	if (p.count(CardId::weather)) s.weatherDetail = weather_detail_for(p.at(CardId::weather).h, cfg_.cardSize);
 	ar_ = Arranging();
@@ -1178,6 +1228,8 @@ void Home::end_arrange (double now, bool glide) {
 	if (glide) arrange_fade_.set(0, now, 220, Ease::ease_out);
 	else arrange_fade_.jump(0);
 	board_dirty_ = true;
+	// the remote stays on the widget that was arranged, to go on from there (Home calls wake after this: back to the row)
+	enter(ar_.id, now);
 	logf("arrange: off");
 }
 
@@ -1209,7 +1261,7 @@ bool Home::arrange_key (int sc, bool repeat, double now) {
 	} else {
 		if (dx || dy) {
 			Resized r = arrange_resize(ar_.now, ar_.id, dx, dy, ar_.area, ar_.sizes);
-			if (r.rect) { ar_.now[ar_.id] = *r.rect; ar_.sizes = r.sizes; } else refuse();
+			if (r.placement) { ar_.now = *r.placement; ar_.sizes = r.sizes; } else refuse();
 		} else if (ok) {
 			// put down: saved, and the edit mode ends (another widget: OK held on it)
 			ar_.mode = Mode::choose;
@@ -1327,7 +1379,7 @@ std::optional<CardId> Home::card_at (float x, float y) const {
 
 // the widget the remote is on (none: on the row)
 std::optional<CardId> Home::zone_card () const {
-	if (zone_ == Zone::weather && card_on(CardId::weather) && board_.weatherFocus) return CardId::weather;
+	if (zone_ == Zone::weather && card_on(CardId::weather)) return CardId::weather;
 	if (zone_ == Zone::news && card_on(CardId::news)) return CardId::news;
 	if (zone_ == Zone::calendar && card_on(CardId::calendar)) return CardId::calendar;
 	if (zone_ == Zone::clock) return CardId::clock;

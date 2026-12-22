@@ -1484,15 +1484,15 @@ void setup_gallery_and_menu () {
 		next.sourceIds = update.sourceIds;
 		update_config(next);
 	};
-	// a widget put down in the edit mode: where they all stand, and the sizes that went with it (the weather's detail, the clock's
-	// digits). The places of the widgets turned off now stay as they were.
+	// a widget put down in the edit mode: where they all stand, and the weather's detail that went with its height (the clock's
+	// digits fit its card; its Size stays for the automatic layout). The places of the widgets turned off now stay as they were.
 	app.home.on_arranged = [] (const Placement &p, const Area &a, const CardSizes &s) {
 		UserConfig next = app.cfg;
 		next.layout.custom = true;
+		next.layout.areaY = a.y;
 		next.layout.areaH = a.h;
 		for (auto &c : p) next.layout.cards[card_name(c.first)] = {c.second.x, c.second.y, c.second.w, c.second.h};
 		if (p.count(CardId::weather)) next.weather.detail = s.weatherDetail;
-		next.clock.size = s.clock.size;
 		update_config(next);
 	};
 	app.home.on_hide = [] (const std::string &key) {

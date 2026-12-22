@@ -629,7 +629,7 @@
 	"How much the glass blurs the picture behind it: 100% is the most; off leaves it clear, so that liquid glass only bends it.": "Наскільки скло розмиває картинку під собою: 100% — найсильніше; якщо вимкнути, скло прозоре, і рідке скло лише заломлює картинку.",
 	"After this long without a key, only the wallpaper stays on the screen. Any key brings everything back.": "Після цього часу без натискань на екрані лишаються самі шпалери. Будь-яка кнопка повертає все.",
 	"Neutral": "Нейтральна",
-	"Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. None: the text right on the picture, with a shadow.": "Світла або темна — у відтінку теми. Нейтральна — лише скло. Авто — світла або темна за картинкою позаду. Немає — текст просто на картинці, з тінню.",
+	"Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. Off: the text right on the picture, with a shadow.": "Світла або темна — у відтінку теми. Нейтральна — лише скло. Авто — світла або темна за картинкою позаду. Вимк. — текст просто на картинці, з тінню.",
 	"Close app": "Закрити застосунок",
 	"Close this app?": "Закрити цей застосунок?",
 	"Closing app…": "Закриваємо застосунок…",
@@ -670,5 +670,7 @@
 	"Pick up": "Взяти",
 	"The widgets are arranged automatically": "Віджети розставлено автоматично",
 	"The widgets go back to where the launcher puts them by itself.": "Віджети повернуться туди, де їх ставить сам лаунчер.",
-	"Your own": "Своя"
+	"Your own": "Своя",
+	"Row background": "Підкладка ряду",
+	"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.": "Підкладка під рядом застосунків, як у віджетів. Вона завдовжки з ряд і прокручується разом із ним."
 }

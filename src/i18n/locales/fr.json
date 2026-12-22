@@ -629,7 +629,7 @@
 	"How much the glass blurs the picture behind it: 100% is the most; off leaves it clear, so that liquid glass only bends it.": "À quel point le verre floute l'image derrière lui : 100 % au maximum ; désactivé, il reste clair et le verre liquide ne fait que la réfracter.",
 	"After this long without a key, only the wallpaper stays on the screen. Any key brings everything back.": "Après ce délai sans appui, seul le fond d'écran reste à l'écran. N'importe quelle touche ramène tout.",
 	"Neutral": "Neutre",
-	"Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. None: the text right on the picture, with a shadow.": "Claire ou sombre, dans la teinte du thème. Neutre : le verre seul. Auto : claire ou sombre selon l’image derrière. Aucun : le texte sur l’image, avec une ombre.",
+	"Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. Off: the text right on the picture, with a shadow.": "Claire ou sombre, dans la teinte du thème. Neutre : le verre seul. Auto : claire ou sombre selon l’image derrière. Désactivé : le texte sur l’image, avec une ombre.",
 	"Close app": "Fermer l’application",
 	"Close this app?": "Fermer cette application ?",
 	"Closing app…": "Fermeture de l’application…",
@@ -670,5 +670,7 @@
 	"Pick up": "Prendre",
 	"The widgets are arranged automatically": "Les widgets sont placés automatiquement",
 	"The widgets go back to where the launcher puts them by itself.": "Les widgets reviennent là où le launcher les place lui-même.",
-	"Your own": "Personnalisée"
+	"Your own": "Personnalisée",
+	"Row background": "Fond de la rangée",
+	"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.": "Un fond sous la rangée d’applis, comme sous les widgets. Il est aussi long que la rangée et défile avec elle."
 }

@@ -121,6 +121,10 @@ private:
 	void moved (double now);
 	int tile_at (float x, float y, int &row) const;
 	void draw_tile (const TileModel &m, float x, float y, float f, double now, bool label_on);
+	/** The plate under the row (Settings → Row background): around every tile of the rows, as long as they are, where they are
+	 *  scrolled to now (past the screen's edges where they go on); none when it is off. */
+	std::optional<Rect> row_plate (double now) const;
+	bool row_plate_on () const { return cfg_.rowPlate && !items_.empty(); }
 	/** `drop`: how far the row goes down to make room for the line over it (null: not asked). */
 	BoardLayout layout (int *drop = nullptr) const;
 	bool card_on (CardId id) const;
@@ -205,6 +209,7 @@ private:
 	Tween card_grow_[5];     // and their growth by 1.02
 	BoardLayout board_;
 	PlateLook look_{}, old_look_{};
+	PlateLook row_look_{}, row_old_look_{};      // the row's plate: the cards' look; with theirs off, Auto over what is behind it
 	int drawn_live_ = 0;
 	int live_mask (double now) const;
 	void prepare_board (double now);
@@ -228,6 +233,7 @@ private:
 	double nope_at_ = -1e9;                   // a refused step: the widget shakes that way
 	int nope_dx_ = 0, nope_dy_ = 0;
 	Area current_area () const;
+	Area saved_area () const;       // the area the saved places were made in
 	CardSizes current_sizes () const;
 	Placement saved_placement () const;
 	bool arrange_key (int scancode, bool repeat, double now);

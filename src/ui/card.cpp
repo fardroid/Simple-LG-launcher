@@ -45,17 +45,10 @@ void rim (Rect card, bool liquid, float radius = CARD_RADIUS) {
 
 }  // namespace
 
-void draw_plate (Rect card, const Wallpaper &wp, const UserConfig &cfg, const PlateLook &look, const PlateLook &old_look, float focus, float f) {
+void draw_plate (Rect card, const Wallpaper &wp, const UserConfig &cfg, const PlateLook &look, const PlateLook &old_look, float focus, float f, float radius) {
 	if (card.w <= 0 || card.h <= 0) return;
-	const float radius = CARD_RADIUS;
-	if (cfg.plates == "none") {
-		// no plate: the text lies on the picture; the card the remote is on comes up as neutral glass, so the focus shows
-		if (focus <= 0) return;
-		const TexturePtr &glass = wp.glass().frost;
-		layer(card, radius, glass, look, focus, wp.dim(), liquid_on(cfg) && glass, false);
-		gfx::rect(card, radius, color(look.focus).with_alpha(look.focus.a * focus));
-		return;
-	}
+	// no plate: the text lies on the picture, the card the remote is on too (it only grows); no glass of any kind
+	if (cfg.plates == "none") return;
 	if (cfg.shadows) gfx::shadow(card, radius, 34, 70, {0, 0, 0, 0.45f});
 	const TexturePtr &frost = cfg.glass ? wp.glass().frost : nullptr;
 	const TexturePtr &old_frost = cfg.glass ? wp.old_glass().frost : nullptr;
@@ -65,7 +58,7 @@ void draw_plate (Rect card, const Wallpaper &wp, const UserConfig &cfg, const Pl
 	if (f < 1) layer(card, radius, old_frost, old_look, frost || old_frost ? 1 : 1 - f, wp.dim(), liquid, cfg.shadows);
 	layer(card, radius, frost, look, f < 1 ? f : 1, wp.dim(), liquid, cfg.shadows);
 	if (focus > 0) gfx::rect(card, radius, color(look.focus).with_alpha(look.focus.a * focus));
-	rim(card, liquid);
+	rim(card, liquid, radius);
 }
 
 void draw_plate_over (Rect card, const TexturePtr &glass, const UserConfig &cfg, int band, float radius) {

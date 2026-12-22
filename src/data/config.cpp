@@ -190,6 +190,7 @@ UserConfig parse_config (const std::string &raw) {
 	c.glassKind = str(field(p, "glassKind")) == "liquid" ? "liquid" : "frost";
 	c.frost = ranged(field(p, "frost"), ranges::frost);
 	c.shadows = not_false(field(p, "shadows"));
+	c.rowPlate = not_false(field(p, "rowPlate"));
 	std::string shift = str(field(p, "pixelShift"));
 	c.pixelShift = shift == "on" || shift == "off" ? shift : "auto";
 	std::string fmt = str(field(p, "clockFormat"));
@@ -251,6 +252,8 @@ UserConfig parse_config (const std::string &raw) {
 		}
 	const json &ah = field(lay, "areaH");
 	c.layout.areaH = ah.is_number() ? std::max(0, std::min(1080, (int)ah.get<double>())) : 0;
+	const json &ay = field(lay, "areaY");
+	if (ay.is_number()) c.layout.areaY = std::max(0, std::min(1080, (int)ay.get<double>()));
 	c.layout.custom = is_true(field(lay, "custom")) && !c.layout.cards.empty();
 	(void)one_of;
 	return c;
@@ -269,7 +272,7 @@ std::string config_json (const UserConfig &c) {
 		{"hookBoot", c.hookBoot}, {"theme", c.theme}, {"iconScale", c.iconScale}, {"showLabels", c.showLabels},
 		{"labelsSelectedOnly", c.labelsSelectedOnly}, {"rows", c.rows}, {"sideMargin", c.sideMargin},
 		{"bottomMargin", c.bottomMargin}, {"cardSize", c.cardSize}, {"plates", c.plates}, {"glass", c.glass}, {"glassKind", c.glassKind}, {"frost", c.frost},
-		{"shadows", c.shadows}, {"pixelShift", c.pixelShift}, {"clockFormat", c.clockFormat}, {"saverMinutes", c.saverMinutes},
+		{"shadows", c.shadows}, {"rowPlate", c.rowPlate}, {"pixelShift", c.pixelShift}, {"clockFormat", c.clockFormat}, {"saverMinutes", c.saverMinutes},
 		{"clock", {{"size", c.clock.size}, {"weight", c.clock.weight}, {"font", c.clock.font},
 			{"opacity", c.clock.opacity}, {"showDate", c.clock.showDate}, {"dateSize", c.clock.dateSize}, {"showPeriod", c.clock.showPeriod}}},
 		{"weather", {{"on", c.weather.on}, {"city", city}, {"unit", c.weather.unit}, {"showCity", c.weather.showCity}, {"detail", c.weather.detail}}},
@@ -279,7 +282,7 @@ std::string config_json (const UserConfig &c) {
 		{"wallpaper", {{"mode", c.wallpaper.mode}, {"path", c.wallpaper.path}, {"paths", c.wallpaper.paths},
 			{"intervalSec", c.wallpaper.intervalSec}, {"shuffle", c.wallpaper.shuffle},
 			{"dim", c.wallpaper.dim}, {"dimStrength", c.wallpaper.dimStrength}}},
-		{"layout", {{"custom", c.layout.custom}, {"areaH", c.layout.areaH}, {"cards", c.layout.cards}}}
+		{"layout", {{"custom", c.layout.custom}, {"areaY", c.layout.areaY}, {"areaH", c.layout.areaH}, {"cards", c.layout.cards}}}
 	};
 	return j.dump();
 }

@@ -8,26 +8,26 @@
 #include <cmath>
 
 namespace {
-const int MIN_TOP = 16;
 const int ROW_GAP = 14;
 const int LEFT_WIDTH = 880, RIGHT_WIDTH = 600, THIRD_WIDTH = 560;
-const int QUOTE_HEIGHT = 176;
+const int QUOTE_HEIGHT = 4 * BOARD_CELL;
 const int CLOCK_PAD = 12, CLOCK_SIDE = 40;
 
-// every card but a weather card with nothing to choose on it (the clock and the quote: for holding OK on them, their edit mode)
-bool focusable (const BoardLayout &l, CardId id) { return id != CardId::weather || l.weatherFocus; }
+// every card, also one with nothing to choose on it (the clock, the quote, the weather without its hours): holding OK on it opens
+// the edit mode of the widgets, on it
+bool focusable (const BoardLayout &, CardId) { return true; }
+
+int cells_up (double px) { return (int)std::ceil(px / BOARD_CELL - 1e-6) * BOARD_CELL; }
 }  // namespace
 
 int board_top (const BoardInput &a, int item_count) {
-	double scale = a.iconScale / 100.0;
-	int tile = (int)std::lround(layout::TILE_SIZE * scale);
-	int font = std::min(30, std::max(16, (int)std::lround(layout::TILE_LABEL * scale)));
-	double label = a.showLabels ? font * 2.4 + 14 : 0;
-	int rows = (int)split_rows(item_count, a.rows).size();
-	double rows_height = rows * (tile + label) + (rows - 1) * ROW_GAP;
-	double rows_top = layout::SCREEN_H - a.bottomMargin - rows_height;
-	double biggest_top = rows_top - tile * (motion::FOCUS_SCALE - 1);
-	return std::max(MIN_TOP, (int)std::lround((biggest_top - BOARD_HEIGHT) / 2));
+	return std::max(BOARD_MIN_TOP, (int)std::lround((focus_top(a, item_count) - BOARD_HEIGHT) / 2.0));
+}
+
+int row_plate_pad (int icon_scale) {
+	// the focused tile's growth (it grows up from its bottom edge) and as much again: 36 px at 100 %, as round as a card
+	double tile = layout::TILE_SIZE * icon_scale / 100.0;
+	return (int)std::lround(tile * (motion::FOCUS_SCALE - 1) + tile * 0.12);
 }
 
 int focus_top (const BoardInput &a, int item_count) {
@@ -38,6 +38,7 @@ int focus_top (const BoardInput &a, int item_count) {
 	int rows = (int)split_rows(item_count, a.rows).size();
 	double rows_height = rows * (tile + label) + (rows - 1) * ROW_GAP;
 	double rows_top = layout::SCREEN_H - a.bottomMargin - rows_height;
+	if (a.plate) return (int)std::lround(rows_top - row_plate_pad(a.iconScale));
 	return (int)std::lround(rows_top - tile * (motion::FOCUS_SCALE - 1));
 }
 
@@ -59,12 +60,13 @@ int weather_height (int detail, int card_size) {
 	// 26 above and below, the "now" line 68; the days 6 under it: a column of 92 (and 13 between its lines), 14 above and below
 	double h = 26 + 68 * k + 26;
 	if (detail == 1) h += 6 + 92 * k + 13 + 28;
-	return (int)std::lround(h);
+	return cells_up(h);
 }
 
 int clock_height (const ClockShape &c, bool narrow) {
-	if (!narrow) return c.size + 2 * CLOCK_PAD;
-	return narrow_clock_size(c) + 2 * CLOCK_PAD + (c.showDate ? narrow_date_line(c) + 8 : 0);
+	// the nearest whole cell (the digits are drawn well inside their line); with the date under them, the next one up
+	if (!narrow) return (int)std::lround((c.size + 2.0 * CLOCK_PAD) / BOARD_CELL) * BOARD_CELL;
+	return cells_up(narrow_clock_size(c) + 2 * CLOCK_PAD + (c.showDate ? narrow_date_line(c) + 8 : 0));
 }
 
 BoardLayout board_layout (const Cards &on, int top) {

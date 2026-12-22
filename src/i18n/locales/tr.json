@@ -629,7 +629,7 @@
 	"How much the glass blurs the picture behind it: 100% is the most; off leaves it clear, so that liquid glass only bends it.": "Camın arkasındaki resmi ne kadar bulanıklaştıracağı: en fazla %100; kapalıyken cam saydam kalır ve sıvı cam resmi yalnızca kırar.",
 	"After this long without a key, only the wallpaper stays on the screen. Any key brings everything back.": "Bu süre boyunca tuşa basılmazsa ekranda yalnızca duvar kağıdı kalır. Herhangi bir tuş her şeyi geri getirir.",
 	"Neutral": "Nötr",
-	"Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. None: the text right on the picture, with a shadow.": "Temanın tonunda açık ya da koyu. Nötr: yalnızca cam. Otomatik: arkadaki resme göre açık ya da koyu. Yok: yazı doğrudan resmin üzerinde, gölgeli.",
+	"Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. Off: the text right on the picture, with a shadow.": "Temanın tonunda açık ya da koyu. Nötr: yalnızca cam. Otomatik: arkadaki resme göre açık ya da koyu. Kapalı: yazı doğrudan resmin üzerinde, gölgeli.",
 	"Close app": "Uygulamayı kapat",
 	"Close this app?": "Bu uygulama kapatılsın mı?",
 	"Closing app…": "Uygulama kapatılıyor…",
@@ -670,5 +670,7 @@
 	"Pick up": "Al",
 	"The widgets are arranged automatically": "Widget'lar otomatik yerleştirildi",
 	"The widgets go back to where the launcher puts them by itself.": "Widget'lar başlatıcının kendisinin koyduğu yere döner.",
-	"Your own": "Kendi"
+	"Your own": "Kendi",
+	"Row background": "Sıra arka planı",
+	"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.": "Widget’larda olduğu gibi uygulama sırasının altında bir arka plan. Sıra kadar uzundur ve onunla birlikte kayar."
 }
