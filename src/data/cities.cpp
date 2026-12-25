@@ -63,6 +63,27 @@ std::vector<Preset> presets () {
 		city("PL", "Kraków", "Краков", "Poland", "Польша", 50.0647, 19.945),
 		city("CZ", "Prague", "Прага", "Czechia", "Чехия", 50.0755, 14.4378),
 		city("AT", "Vienna", "Вена", "Austria", "Австрия", 48.2082, 16.3738),
+		city("LT", "Vilnius", "Вильнюс", "Lithuania", "Литва", 54.6892, 25.2798),
+		city("LT", "Kaunas", "Каунас", "Lithuania", "Литва", 54.9027, 23.9096),
+		city("LV", "Riga", "Рига", "Latvia", "Латвия", 56.946, 24.1059),
+		city("EE", "Tallinn", "Таллин", "Estonia", "Эстония", 59.437, 24.7535),
+		city("SK", "Bratislava", "Братислава", "Slovakia", "Словакия", 48.1482, 17.1067),
+		city("HU", "Budapest", "Будапешт", "Hungary", "Венгрия", 47.4984, 19.0404),
+		city("RO", "Bucharest", "Бухарест", "Romania", "Румыния", 44.4323, 26.1063),
+		city("NL", "Amsterdam", "Амстердам", "Netherlands", "Нидерланды", 52.374, 4.8897),
+		city("SI", "Ljubljana", "Любляна", "Slovenia", "Словения", 46.0511, 14.5051),
+		city("HR", "Zagreb", "Загреб", "Croatia", "Хорватия", 45.8144, 15.978),
+		city("RS", "Belgrade", "Белград", "Serbia", "Сербия", 44.804, 20.4651),
+		city("BG", "Sofia", "София", "Bulgaria", "Болгария", 42.6975, 23.3242),
+		city("GR", "Athens", "Афины", "Greece", "Греция", 37.9838, 23.7278),
+		city("GR", "Thessaloniki", "Салоники", "Greece", "Греция", 40.6436, 22.9309),
+		city("SE", "Stockholm", "Стокгольм", "Sweden", "Швеция", 59.3294, 18.0687),
+		city("DK", "Copenhagen", "Копенгаген", "Denmark", "Дания", 55.6759, 12.5655),
+		city("NO", "Oslo", "Осло", "Norway", "Норвегия", 59.9127, 10.7461),
+		city("FI", "Helsinki", "Хельсинки", "Finland", "Финляндия", 60.1695, 24.9354),
+		city("VN", "Hanoi", "Ханой", "Vietnam", "Вьетнам", 21.0245, 105.8412),
+		city("VN", "Ho Chi Minh City", "Хошимин", "Vietnam", "Вьетнам", 10.823, 106.6296),
+		city("ID", "Jakarta", "Джакарта", "Indonesia", "Индонезия", -6.2146, 106.8451),
 		city("US", "New York", "Нью-Йорк", "USA", "США", 40.7128, -74.006),
 		city("US", "Los Angeles", "Лос-Анджелес", "USA", "США", 34.0522, -118.2437),
 		city("US", "Chicago", "Чикаго", "USA", "США", 41.8781, -87.6298),
@@ -109,7 +130,36 @@ std::vector<std::string> language_countries (const std::string &lang) {
 	if (lang == "zh") return {"CN"};
 	if (lang == "ja") return {"JP"};
 	if (lang == "ko") return {"KR"};
+	static const std::vector<std::pair<const char *, std::vector<std::string>>> OTHERS = {
+		{"lt", {"LT"}}, {"lv", {"LV"}}, {"et", {"EE"}}, {"cs", {"CZ"}}, {"sk", {"SK"}}, {"sl", {"SI"}}, {"hr", {"HR"}}, {"sr", {"RS"}}, {"hu", {"HU"}},
+		{"ro", {"RO"}}, {"nl", {"NL"}}, {"sv", {"SE"}}, {"da", {"DK"}}, {"no", {"NO"}}, {"fi", {"FI"}}, {"ca", {"ES"}}, {"be", {"BY"}}, {"bg", {"BG"}},
+		{"el", {"GR"}}, {"az", {"AZ"}}, {"vi", {"VN"}}, {"id", {"ID"}}};
+	for (auto &o : OTHERS) if (lang == o.first) return o.second;
 	return {};
+}
+
+std::vector<std::string> languages_for (const std::string &tv_lang, const std::string &country) {
+	// the languages of countries that have several, or one whose own country is another; elsewhere language_countries says it
+	static const std::vector<std::pair<const char *, std::vector<std::string>>> SPOKEN = {
+		{"AZ", {"az", "ru"}}, {"BY", {"be", "ru"}}, {"UA", {"uk", "ru"}}, {"KZ", {"ru"}}, {"KG", {"ru"}}, {"UZ", {"ru"}}, {"MD", {"ro", "ru"}},
+		{"LV", {"lv", "ru"}}, {"EE", {"et", "ru"}}, {"FI", {"fi", "sv"}}, {"BE", {"nl", "fr", "de"}}, {"CH", {"de", "fr", "it"}}, {"LU", {"fr", "de"}},
+		{"ES", {"es", "ca"}}, {"AD", {"ca", "es"}}, {"CA", {"en", "fr"}}, {"CY", {"el", "tr"}}, {"ME", {"sr"}}, {"BA", {"hr", "sr"}}, {"IE", {"en"}},
+		{"AU", {"en"}}, {"NZ", {"en"}}, {"ZA", {"en"}}, {"IN", {"en"}}, {"SG", {"en", "zh"}}, {"TW", {"zh"}}, {"HK", {"zh", "en"}},
+		{"MX", {"es"}}, {"AR", {"es"}}, {"CL", {"es"}}, {"CO", {"es"}}, {"PE", {"es"}}, {"UY", {"es"}}, {"EC", {"es"}}, {"VE", {"es"}}};
+	std::vector<std::string> out = {"auto"};
+	auto add = [&] (const std::string &l) {
+		if (std::find(LANG_SETTINGS.begin(), LANG_SETTINGS.end(), l) != LANG_SETTINGS.end() && std::find(out.begin(), out.end(), l) == out.end()) out.push_back(l);
+	};
+	add(tv_lang);
+	bool listed = false;
+	for (auto &s : SPOKEN) if (country == s.first) { listed = true; for (auto &l : s.second) add(l); }
+	if (!listed)
+		for (auto &l : LANG_SETTINGS) {
+			auto own = language_countries(l);
+			if (std::find(own.begin(), own.end(), country) != own.end()) add(l);
+		}
+	for (auto &l : LANG_SETTINGS) add(l);
+	return out;
 }
 
 std::vector<City> preset_cities (const std::string &region, const std::string &lang) {

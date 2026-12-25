@@ -24,6 +24,8 @@ constexpr double NEWS_FRESH_MS = 25 * 60000.0;
 std::string country_of (const std::string &chosen, const std::string &tag, const std::string &lang);
 std::string country_name (const std::string &code, const std::string &lang);
 /** The language a country's headlines come in (the launcher's when the country has an edition in it), named in `lang`. */
+/** A language's name in `lang` ("литовский"); the code itself when it is not known. */
+std::string language_name (const std::string &code, const std::string &lang);
 std::string edition_language (const std::string &code, const std::string &lang);
 std::string google_news_url (const std::string &country, const std::string &lang);
 std::vector<std::string> news_countries ();

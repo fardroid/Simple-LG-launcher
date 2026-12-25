@@ -21,12 +21,21 @@ using json = nlohmann::json;
 namespace {
 
 struct Edition { const char *country, *lang, *hl, *ceid; };
-struct CountryName { const char *code; const char *names[13]; };
+constexpr int LANG_COUNT = 35;       // the launcher's languages (scripts/langs.mjs)
+struct CountryName { const char *code; const char *names[LANG_COUNT]; };
 #include "data/editions.inc"
 
 struct Home { const char *lang, *country; };
 const Home HOME_COUNTRY[] = {{"en", "US"}, {"ru", "RU"}, {"es", "ES"}, {"fr", "FR"}, {"de", "DE"}, {"it", "IT"}, {"pt", "PT"}, {"tr", "TR"},
-	{"uk", "UA"}, {"zh", "CN"}, {"ja", "JP"}, {"ko", "KR"}, {"pl", "PL"}};
+	{"uk", "UA"}, {"zh", "CN"}, {"ja", "JP"}, {"ko", "KR"}, {"pl", "PL"},
+	{"lt", "LT"}, {"lv", "LV"}, {"cs", "CZ"}, {"sk", "SK"}, {"sl", "SI"}, {"sr", "RS"}, {"hu", "HU"}, {"ro", "RO"}, {"nl", "NL"}, {"sv", "SE"},
+	{"no", "NO"}, {"bg", "BG"}, {"el", "GR"}, {"vi", "VN"}, {"id", "ID"}, {"ca", "ES"}, {"et", "EE"}, {"fi", "FI"}};      // the others have no edition: English news
+
+// the place of a language among the names in editions.inc (English when it is not there)
+int name_index (const std::string &lang) {
+	for (int i = 0; i < LANG_COUNT; i++) if (lang == NAME_LANGS[i]) return i;
+	return 0;
+}
 
 bool has_country (const std::string &c) {
 	for (auto &e : EDITIONS) if (c == e.country) return true;
@@ -190,8 +199,7 @@ std::vector<std::string> news_countries () {
 }
 
 std::vector<std::string> news_countries_by_name (const std::string &lang) {
-	int li = 0;
-	for (int i = 0; i < 13; i++) if (lang == NAME_LANGS[i]) li = i;
+	int li = name_index(lang);
 	return std::vector<std::string>(std::begin(COUNTRY_ORDER[li]), std::end(COUNTRY_ORDER[li]));
 }
 
@@ -211,19 +219,18 @@ std::string country_of (const std::string &chosen, const std::string &tag, const
 }
 
 std::string country_name (const std::string &code, const std::string &lang) {
-	int li = 0;
-	for (int i = 0; i < 13; i++) if (lang == NAME_LANGS[i]) li = i;
+	int li = name_index(lang);
 	for (auto &c : COUNTRY_NAMES) if (code == c.code) return c.names[li];
 	return code;
 }
 
-std::string edition_language (const std::string &code, const std::string &lang) {
-	std::string edition = edition_for(code, lang).lang;
-	int li = 0;
-	for (int i = 0; i < 13; i++) if (lang == NAME_LANGS[i]) li = i;
-	for (auto &l : LANGUAGE_NAMES) if (edition == l.code) return l.names[li];
-	return edition;
+std::string language_name (const std::string &code, const std::string &lang) {
+	int li = name_index(lang);
+	for (auto &l : LANGUAGE_NAMES) if (code == l.code) return l.names[li];
+	return code;
 }
+
+std::string edition_language (const std::string &code, const std::string &lang) { return language_name(edition_for(code, lang).lang, lang); }
 
 std::string google_news_url (const std::string &country, const std::string &lang) {
 	std::string code = has_country(country) ? country : "US";

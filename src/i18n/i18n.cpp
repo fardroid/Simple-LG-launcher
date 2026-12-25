@@ -17,7 +17,12 @@ const Info INFO[] = {
 	{"en", "English", "en", "en"}, {"ru", "Русский", "ru", "slavic"}, {"es", "Español", "es", "en"}, {"fr", "Français", "fr", "fr"},
 	{"de", "Deutsch", "de", "en"}, {"it", "Italiano", "it", "en"}, {"pt", "Português", "pt", "fr"}, {"tr", "Türkçe", "tr", "en"},
 	{"uk", "Українська", "uk", "slavic"}, {"zh", "简体中文", "zh-CN", "none"}, {"ja", "日本語", "ja", "none"}, {"ko", "한국어", "ko", "none"},
-	{"pl", "Polski", "pl", "pl"}
+	{"pl", "Polski", "pl", "pl"}, {"lt", "Lietuvių", "lt", "baltic"}, {"lv", "Latviešu", "lv", "baltic"}, {"et", "Eesti", "et", "en"},
+	{"cs", "Čeština", "cs", "cs"}, {"sk", "Slovenčina", "sk", "cs"}, {"sl", "Slovenščina", "sl", "sl"}, {"hr", "Hrvatski", "hr", "slavic"},
+	{"sr", "Srpski", "sr-Latn", "slavic"}, {"hu", "Magyar", "hu", "en"}, {"ro", "Română", "ro", "ro"}, {"nl", "Nederlands", "nl", "en"},
+	{"sv", "Svenska", "sv", "en"}, {"da", "Dansk", "da", "en"}, {"no", "Norsk", "nb", "en"}, {"fi", "Suomi", "fi", "en"},
+	{"ca", "Català", "ca", "en"}, {"be", "Беларуская", "be", "slavic"}, {"bg", "Български", "bg", "en"}, {"el", "Ελληνικά", "el", "en"},
+	{"az", "Azərbaycanca", "az", "en"}, {"vi", "Tiếng Việt", "vi", "en"}, {"id", "Bahasa Indonesia", "id", "en"}
 };
 
 std::string current = "en";
@@ -38,6 +43,19 @@ int form_index (const char *rule, long n) {
 	if (!strcmp(rule, "pl")) {
 		long a = x % 100, b = a % 10;
 		return x == 1 ? 0 : b > 1 && b < 5 && (a < 12 || a > 14) ? 1 : 2;
+	}
+	if (!strcmp(rule, "baltic")) {              // 1 diena, 2 dienos, 10 dienų; 21 diena (Lithuanian and Latvian)
+		long a = x % 100, b = a % 10;
+		return b == 0 || (a > 10 && a < 20) ? 2 : b == 1 ? 0 : 1;
+	}
+	if (!strcmp(rule, "cs")) return x == 1 ? 0 : x > 1 && x < 5 ? 1 : 2;
+	if (!strcmp(rule, "sl")) {                  // 1 dan, 2 dneva, 3 dnevi, 5 dni; 101 dan
+		long a = x % 100;
+		return a == 1 ? 0 : a == 2 ? 1 : a == 3 || a == 4 ? 2 : 3;
+	}
+	if (!strcmp(rule, "ro")) {                  // 1 zi, 2 zile, 20 de zile; 101 zile
+		long a = x % 100;
+		return x == 1 ? 0 : x == 0 || (a > 0 && a < 20) ? 1 : 2;
 	}
 	if (!strcmp(rule, "fr")) return x < 2 ? 0 : 1;
 	return x == 1 ? 0 : 1;

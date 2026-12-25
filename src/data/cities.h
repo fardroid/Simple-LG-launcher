@@ -13,3 +13,6 @@ std::vector<City> preset_cities (const std::string &region, const std::string &l
 std::string region_of (const std::string &tag);
 /** The countries a language of the launcher belongs to ("de": DE, AT). */
 std::vector<std::string> language_countries (const std::string &lang);
+/** The language settings in the order the list shows them: "auto", the TV's language, the languages of the TV's country ("LV": Latvian,
+ *  Russian), then the rest by their own names. */
+std::vector<std::string> languages_for (const std::string &tv_lang, const std::string &country);

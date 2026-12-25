@@ -773,7 +773,9 @@ std::string fmt_mb (long bytes) {
 	snprintf(b, sizeof b, "%.1f", bytes / 1048576.0);
 	std::string out = b;
 	// a decimal comma where the language writes one
-	for (const char *l : {"ru", "uk", "de", "fr", "es", "it", "pl", "pt", "tr"}) if (app.lang == l) std::replace(out.begin(), out.end(), '.', ',');
+	bool point = false;
+	for (const char *l : {"en", "zh", "ja", "ko"}) if (app.lang == l) point = true;
+	if (!point) std::replace(out.begin(), out.end(), '.', ',');
 	return out;
 }
 
@@ -1151,7 +1153,8 @@ void open_picker (Picker::Kind kind) {
 	std::vector<std::string> list = kind == Picker::Kind::calendars ? app.cfg.calendar.sources : kind == Picker::Kind::feeds ? app.cfg.news.feeds : std::vector<std::string>();
 	// the country set on the TV; the region of its language when it did not say
 	app.picker.set_tv_country(!app.tv_country.empty() ? app.tv_country : region_of(app.tv_tag));
-	app.picker.open(kind, country_of(app.cfg.news.country, app.tv_tag, app.lang), list, app.cfg.useHomebrew, now_ms());
+	app.picker.set_tv_lang(app.tv_lang);
+	app.picker.open(kind, kind == Picker::Kind::language ? app.cfg.language : country_of(app.cfg.news.country, app.tv_tag, app.lang), list, app.cfg.useHomebrew, now_ms());
 	app.screen = App::Screen::picker;
 	app.dirty = true;
 }
@@ -1206,6 +1209,7 @@ void change_option (const std::string &id, Press press) {
 		else if (id == "calendarUrl") open_picker(Picker::Kind::calendars);
 		else if (id == "newsFeeds") open_picker(Picker::Kind::feeds);
 		else if (id == "newsCountry") open_picker(Picker::Kind::country);
+		else if (id == "language") open_picker(Picker::Kind::language);
 		else if (id == "restartTv") {
 			app.menu.open_question(tr("Restart the TV?", "Перезагрузить ТВ?"), tr("The TV switches off and starts again, which takes about a minute.", "Телевизор выключится и запустится снова, это займёт около минуты."),
 				tr("Restart", "Перезагрузить"), [] { restart_tv(); }, now);
@@ -1316,6 +1320,12 @@ void setup_settings () {
 	app.picker.on_country = [back] (const std::string &country) {
 		UserConfig next = app.cfg;
 		next.news.country = country;
+		update_config(next);
+		back();
+	};
+	app.picker.on_language = [back] (const std::string &setting) {
+		UserConfig next = app.cfg;
+		next.language = setting;
 		update_config(next);
 		back();
 	};
@@ -1933,7 +1943,7 @@ void test_open (const std::string &what) {
 		change_option("wallpaper", Press::ok);
 	} else {
 		open_settings();
-		open_picker(what == "country" ? Picker::Kind::country : what == "calendars" ? Picker::Kind::calendars : what == "feeds" ? Picker::Kind::feeds : Picker::Kind::city);
+		open_picker(what == "country" ? Picker::Kind::country : what == "language" ? Picker::Kind::language : what == "calendars" ? Picker::Kind::calendars : what == "feeds" ? Picker::Kind::feeds : Picker::Kind::city);
 	}
 }
 

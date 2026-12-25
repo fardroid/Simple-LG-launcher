@@ -1,6 +1,7 @@
 #include "gfx/text.h"
 
 #include "core/log.h"
+#include "i18n/i18n.h"
 #include "sys/fs.h"
 
 #include <SDL.h>
@@ -118,6 +119,20 @@ std::vector<TTF_Font *> fonts_for (const std::vector<Uint32> &cps, TTF_Font *mai
 	return out;
 }
 
+bool has_glyph (TTF_Font *f, Uint32 cp) { return cp > 0xFFFF || TTF_GlyphIsProvided(f, (Uint16)cp); }
+
+// The font file of a line: its style's, or the TV's own of that weight when the bundled font lacks one of the line's Latin letters
+// (Azerbaijani "ə" in all of them, Vietnamese in Poppins). Such a letter from another font in the middle of a word looks wrong.
+std::string file_for (const std::vector<Uint32> &cps, const TextStyle &st) {
+	std::string f = file_of(st);
+	if (st.face == Face::ui || st.face == Face::tv) return f;
+	TTF_Font *main = font(f, st.size);
+	if (!main) return f;
+	for (Uint32 c : cps)
+		if (((c >= 0xC0 && c <= 0x2AF) || (c >= 0x1E00 && c <= 0x1EFF)) && !has_glyph(main, c)) return lg_smart_ui(st.weight, st.italic);
+	return f;
+}
+
 // Pieces of the line, each in one font: drawn one after another on the main font's baseline.
 struct Piece { SDL_Surface *s; int x; int ascent; };
 
@@ -125,12 +140,13 @@ struct Piece { SDL_Surface *s; int x; int ascent; };
 TextLine render (const std::string &s, const TextStyle &st, Pixels &px) {
 	TextLine out;
 	px = Pixels();
-	TTF_Font *main = font(file_of(st), st.size);
+	auto cps = codepoints(s);
+	const std::string file = file_for(cps, st);
+	TTF_Font *main = font(file, st.size);
 	if (!main || s.empty()) return out;
 	// a bundled font has no italic of its own: FreeType slants it (the TV's font has its Oblique files)
-	bool slant = st.italic && file_of(st).find("Oblique") == std::string::npos;
+	bool slant = st.italic && file.find("Oblique") == std::string::npos;
 	TTF_SetFontStyle(main, slant ? TTF_STYLE_ITALIC : TTF_STYLE_NORMAL);
-	auto cps = codepoints(s);
 	auto per = fonts_for(cps, main, st.size);
 	std::vector<Piece> pieces;
 	int x = 0;
@@ -307,11 +323,12 @@ int width (const std::string &s, const TextStyle &st) {
 	// a line already drawn knows its width; otherwise it is measured without drawing it (font by font, as render does)
 	auto it = cache.find(key_of(s, st, 0));
 	if (it != cache.end()) return it->second.line.w;
-	TTF_Font *main = font(file_of(st), st.size);
-	if (!main || s.empty()) return 0;
-	bool slant = st.italic && file_of(st).find("Oblique") == std::string::npos;
-	TTF_SetFontStyle(main, slant ? TTF_STYLE_ITALIC : TTF_STYLE_NORMAL);
 	auto cps = codepoints(s);
+	const std::string file = file_for(cps, st);
+	TTF_Font *main = font(file, st.size);
+	if (!main || s.empty()) return 0;
+	bool slant = st.italic && file.find("Oblique") == std::string::npos;
+	TTF_SetFontStyle(main, slant ? TTF_STYLE_ITALIC : TTF_STYLE_NORMAL);
 	auto per = fonts_for(cps, main, st.size);
 	int x = 0;
 	if (st.spacing != 0) {
@@ -389,15 +406,24 @@ std::string ellipsize (const std::string &s, const TextStyle &st, int max_w) {
 
 std::string upper (const std::string &s) {
 	auto cps = codepoints(s);
+	const bool dotted = lang() == "tr" || lang() == "az";                  // i and ı are two letters there: İ and I
+	static const std::map<Uint32, Uint32> OTHERS = {
+		{0x3AC, 0x391}, {0x3AD, 0x395}, {0x3AE, 0x397}, {0x3AF, 0x399}, {0x3CC, 0x39F}, {0x3CD, 0x3A5}, {0x3CE, 0x3A9}, {0x390, 0x3AA}, {0x3B0, 0x3AB},
+		{0x3CA, 0x3AA}, {0x3CB, 0x3AB}, {0x3C2, 0x3A3},                      // Greek: capitals carry no accent, the last ς is Σ
+		{0x131, 'I'}, {0x259, 0x18F}, {0x1A1, 0x1A0}, {0x1B0, 0x1AF}, {0x219, 0x218}, {0x21B, 0x21A}, {0x491, 0x490}};
 	for (auto &c : cps) {
-		if (c >= 'a' && c <= 'z') c -= 32;
+		auto it = OTHERS.find(c);
+		if (it != OTHERS.end()) c = it->second;
+		else if (c == 'i' && dotted) c = 0x130;
+		else if (c >= 'a' && c <= 'z') c -= 32;
 		else if (c >= 0xE0 && c <= 0xFE && c != 0xF7) c -= 32;            // Latin-1
 		else if (c >= 0x430 && c <= 0x44F) c -= 32;                         // Cyrillic а-я
 		else if (c >= 0x450 && c <= 0x45F) c -= 80;                         // ѐ-џ
-		else if (c >= 0x3B1 && c <= 0x3C9 && c != 0x3C2) c -= 32;           // Greek
+		else if (c >= 0x3B1 && c <= 0x3C9) c -= 32;                         // Greek
 		// Latin Extended-A: pairs of a capital and its small letter, the capital first (even) or second (odd) by range
-		else if (((c >= 0x100 && c <= 0x137) || (c >= 0x14A && c <= 0x177)) && (c & 1) && c != 0x131) c -= 1;
+		else if (((c >= 0x100 && c <= 0x137) || (c >= 0x14A && c <= 0x177)) && (c & 1)) c -= 1;
 		else if (((c >= 0x139 && c <= 0x148) || (c >= 0x179 && c <= 0x17E)) && !(c & 1)) c -= 1;
+		else if (c >= 0x1EA0 && c <= 0x1EF9 && (c & 1)) c -= 1;              // Vietnamese
 	}
 	return utf8(cps, 0, cps.size());
 }

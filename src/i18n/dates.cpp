@@ -55,6 +55,7 @@ std::string lang_from_tag (const std::string &tag) {
 		if (c == '-' || c == '_') break;
 		code += (char)tolower((unsigned char)c);
 	}
+	if (code == "nb" || code == "nn") code = "no";      // the TV's Norwegian is nb-NO
 	return known_lang(code) ? code : "en";
 }
 

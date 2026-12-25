@@ -405,7 +405,33 @@ static void dates () {
 	eq(time_parts(t, false).time + time_parts(t, false).period, std::string("3:04PM"), "12-hour");
 	eq(lang_from_tag("pt-BR"), std::string("pt"), "pt-BR -> pt");
 	eq(lang_from_tag("zh-Hans-CN"), std::string("zh"), "zh-Hans-CN -> zh");
-	eq(lang_from_tag("nl-NL"), std::string("en"), "a language the launcher lacks -> English");
+	eq(lang_from_tag("ar-SA"), std::string("en"), "a language the launcher lacks -> English");
+	eq(lang_from_tag("nb-NO") + lang_from_tag("sr-Latn-RS") + lang_from_tag("az-Latn-AZ") + lang_from_tag("lt-LT"), std::string("nosrazlt"), "the TV's tags of the languages added in 2.7.1");
+	eq(date_year("lt", t), std::string("2026 m. spalio 11 d."), "Lithuanian date");
+	eq(date_year("ca", t), std::string("11 d’octubre del 2026"), "Catalan date");
+	eq(date_year("hu", t) + " " + month_name("el", 9), std::string("2026. október 11. Οκτώβριος"), "Hungarian date; a Greek month as a heading");
+	for (auto &l : LANG_SETTINGS) if (l != "auto") {
+		eq(known_lang(l), true, "dates in " + l);
+		eq(lang_name(l) != l, true, "a name for " + l);
+		eq(language_name(l, "ru") != l, true, "the name of " + l + " in Russian");
+	}
+	auto forms = [] (const char *l, std::initializer_list<long> n, const char *noun = "days") {
+		set_lang(l);
+		std::string out;
+		for (long i : n) out += (out.empty() ? "" : ", ") + count(i, "", noun, "", "", "");
+		set_lang("en");
+		return out;
+	};
+	eq(forms("lt", {1, 2, 10, 11, 21}), std::string("1 diena, 2 dienos, 10 dienų, 11 dienų, 21 diena"), "Lithuanian numbers");
+	eq(forms("lv", {1, 2, 10, 11, 21}, "hours"), std::string("1 stunda, 2 stundas, 10 stundu, 11 stundu, 21 stunda"), "Latvian numbers");
+	eq(forms("cs", {1, 3, 5, 21}), std::string("1 den, 3 dny, 5 dní, 21 dní"), "Czech numbers");
+	eq(forms("sl", {1, 2, 3, 5, 101}, "hours"), std::string("1 ura, 2 uri, 3 ure, 5 ur, 101 ura"), "Slovenian numbers");
+	eq(forms("ro", {1, 2, 19, 20}), std::string("1 zi, 2 zile, 19 zile, 20 de zile"), "Romanian numbers");
+	eq(forms("hu", {1, 5}), std::string("1 nap, 5 nap"), "Hungarian numbers");
+	auto order = languages_for("ru", "LV");
+	eq(order[0] + " " + order[1] + " " + order[2] + " " + order[3], std::string("auto ru lv az"), "the list of languages: the TV's, its country's, then by name");
+	eq(languages_for("en", "LT")[2] + languages_for("de", "CH")[2] + languages_for("en", "BR")[2], std::string("ltfrpt"), "the languages of the TV's country");
+	eq((int)order.size(), (int)LANG_SETTINGS.size(), "every language once");
 }
 
 static std::string A (const PlateLook &l) {
@@ -656,6 +682,16 @@ static void quote () {
 	auto pt = daily("pt");
 	eq(pt ? pt->author + pt->text.substr(0, 1) : std::string(), std::string("Bill GatesD"), "pt: the quote marks taken off");
 	eq(daily("uk").has_value(), false, "uk: no quote chosen today gives none");
+	auto lt = daily("lt");
+	eq(lt ? lt->author : std::string(), std::string("Baltasaras Grasjanas"), "lt: the author after the week's quotes");
+	eq(lt && (lt->text.rfind("Daugelis nepameta proto", 0) == 0 || lt->text.rfind("Gerbk pats save", 0) == 0 || lt->text.rfind("Sunkiai pasiekta", 0) == 0), true, "lt: one of the week's quotes");
+	eq(daily_from_page("<h2>Savaitės citata</h2><p>Keisti</p><p>Vienas du trys keturi penki.</p>", "lt").has_value(), false, "lt: a box laid out another way gives none");
+	auto author = [&] (const std::string &l) { auto q = daily(l); return q ? q->author : std::string("none"); };
+	eq(author("cs") + ", " + author("sk") + ", " + author("hu") + ", " + author("sr") + ", " + author("sv"),
+		std::string("Arnošt Lustig, Thomas Carlyle, Nádas Péter, Божидар Кнежевић, John F. Kennedy"), "cs, sk, hu, sr, sv: the quote of the week");
+	auto ro = daily("ro"), bg = daily("bg");
+	eq(ro ? ro->text.substr(0, 16) + " | " + ro->author : std::string(), std::string("O conversație c | proverb chinez"), "ro: the author in brackets after the quote");
+	eq(bg ? bg->text.substr(bg->text.size() - 2) : std::string(), std::string(".\""), "bg: the mark that closes a quote inside the text stays");
 	auto it = daily_from_feed(qfix("feed-it.xml"), "it");
 	eq(it ? it->text + " | " + it->author : std::string(), std::string("La realtà è ciò che si rifiuta di sparire anche quando smetti di crederci. | Philip K. Dick"), "it: the newest entry of the feed");
 	eq(daily_from_page("<p>nothing here</p>", "en").has_value(), false, "a page without the box gives none");

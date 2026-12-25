@@ -1,6 +1,7 @@
 // The quote of the day from Wikiquote, in the launcher's language (lib/quote.ts, lib/quoteload.ts): the editors' quote where the
 // language's Wikiquote has one, else one picked by the date from the page of one of about 400 well-known authors (a Wikidata
-// query, kept for a month). The whole day shows the same quote.
+// query, kept for a month). The whole day shows the same quote. The languages added in 2.7.1 take their Wikiquote's quote of the day or
+// of the week, and the English quote where there is none.
 #pragma once
 
 #include <optional>

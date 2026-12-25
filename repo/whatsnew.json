@@ -1,4 +1,16 @@
 {
+	"2.7.1": {
+		"en": [
+			"22 more languages, 35 in all, Lithuanian and its neighbours among them",
+			"The language is chosen from a list, with the TV's language and those of its country first",
+			"News from the Estonian, Finnish and Catalan editions; 21 more cities for the weather"
+		],
+		"ru": [
+			"Ещё 22 языка, всего 35, в том числе литовский и его соседи",
+			"Язык выбирается из списка: первыми идут язык ТВ и языки его страны",
+			"Новости из эстонской, финской и каталонской редакций; ещё 21 город для погоды"
+		]
+	},
 	"2.7.0": {
 		"en": [
 			"The TV settings tile and LG Home can be moved and hidden, like any app",

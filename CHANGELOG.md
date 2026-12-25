@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.7.1
+
+Lithuanian was asked for in [issue 41](https://github.com/fardroid/Simple-LG-launcher/issues/41), thank you RobertSemashko.
+
+- **22 more languages, 35 in all**: Lithuanian, Latvian, Estonian, Czech, Slovak, Slovenian, Croatian, Serbian (Latin letters, as on the TV), Hungarian, Romanian, Dutch, Swedish, Danish, Norwegian, Finnish, Catalan, Belarusian, Bulgarian, Greek, Azerbaijani, Vietnamese and Indonesian. Dates and numbers follow each language's rules. The translations are machine-made; corrections are welcome.
+- **The language is chosen from a list** (Settings → Home screen → *Language*), as the country of the news is. *Same as the TV* is first, then the TV's language and the languages of the TV's country, then the others by name.
+- **News** from Google's Estonian, Finnish and Catalan editions too.
+- **Quote of the day** in the new languages: the Wikiquote's own quote of the day or of the week where there is one, the English quote elsewhere.
+- **21 more cities** in the weather's list without a search: the new languages' capitals, Kaunas, Thessaloniki and Ho Chi Minh City.
+- Headings in capitals are right in Turkish (İ), Greek (no accents, Σ at the end) and Vietnamese. In Chinese, the countries of the news are named in Chinese; they were in English.
+
 ## 2.7.0
 
 The first three come from [issue 39](https://github.com/fardroid/Simple-LG-launcher/issues/39), thank you Adorald.
