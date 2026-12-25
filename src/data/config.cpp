@@ -174,6 +174,8 @@ UserConfig parse_config (const std::string &raw) {
 	c.replaceHome = is_true(field(p, "replaceHome"));
 	c.checkUpdates = not_false(field(p, "checkUpdates"));
 	c.wipeOnUninstall = not_false(field(p, "wipeOnUninstall"));
+	c.pointer = not_false(field(p, "pointer"));
+	c.navSound = is_true(field(p, "navSound"));
 	c.hookBoot = not_false(field(p, "hookBoot"));
 	std::string theme = str(field(p, "theme"));
 	c.theme = theme_colors(theme).id;          // an unknown theme: the first, Evening sky
@@ -268,7 +270,7 @@ std::string config_json (const UserConfig &c) {
 	}
 	json j = {
 		{"language", c.language}, {"appIds", list(c.appIds)}, {"hiddenIds", list(c.hiddenIds)}, {"sourceIds", c.sourceIds},
-		{"tileOrder", list(c.tileOrder)}, {"useHomebrew", c.useHomebrew}, {"closeHome", c.closeHome}, {"replaceHome", c.replaceHome}, {"checkUpdates", c.checkUpdates}, {"wipeOnUninstall", c.wipeOnUninstall},
+		{"tileOrder", list(c.tileOrder)}, {"useHomebrew", c.useHomebrew}, {"closeHome", c.closeHome}, {"replaceHome", c.replaceHome}, {"checkUpdates", c.checkUpdates}, {"wipeOnUninstall", c.wipeOnUninstall}, {"pointer", c.pointer}, {"navSound", c.navSound},
 		{"hookBoot", c.hookBoot}, {"theme", c.theme}, {"iconScale", c.iconScale}, {"showLabels", c.showLabels},
 		{"labelsSelectedOnly", c.labelsSelectedOnly}, {"rows", c.rows}, {"sideMargin", c.sideMargin},
 		{"bottomMargin", c.bottomMargin}, {"cardSize", c.cardSize}, {"plates", c.plates}, {"glass", c.glass}, {"glassKind", c.glassKind}, {"frost", c.frost},

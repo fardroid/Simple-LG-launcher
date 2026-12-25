@@ -95,14 +95,18 @@ public:
 	void draw (double now, const std::tm &clock);
 	// Drawn in parts: the board (the clock, the cards and their plates) changes rarely and is kept in a picture; the app row and
 	// the headline over the screen are drawn every frame.
-	/** The board has to be drawn again (something on it changed, or it moves). */
-	bool board_needed (double now) const;
+	/** The board has to be drawn again (something on it changed, or it moves). While cards are arranged it also works out their
+	 *  places for this frame. */
+	bool board_needed (double now);
 	void mark_board () { board_dirty_ = true; }
 	void draw_board (double now, const std::tm &clock);
 	/** The cards the remote is on, over the picture of the board (drawn every frame they change). */
 	void draw_live (double now, const std::tm &clock);
 	void draw_row (double now);
 	void draw_overlay (double now);
+
+	/** Where the focus is, as text: compared before and after a key, to know whether it moved (the navigation sound). */
+	std::string focus_mark () const;
 
 private:
 	enum class Zone { dock, weather, calendar, news, clock, quote };
@@ -211,7 +215,11 @@ private:
 	PlateLook look_{}, old_look_{};
 	PlateLook row_look_{}, row_old_look_{};      // the row's plate: the cards' look; with theirs off, Auto over what is behind it
 	int drawn_live_ = 0;
+	PlateLook drawn_look_{}, drawn_old_look_{};      // the plates and the fade in the picture of the board
+	float drawn_fade_ = 0;
 	int live_mask (double now) const;
+	void draw_board_card (const BoardCard &c, double now, const std::tm &clock, bool live);
+	bool card_resizing (CardId id, double now) const;
 	void prepare_board (double now);
 	/** `live`: over the picture of the board, every frame (draw_live). */
 	void draw_card (const BoardCard &c, double now, const std::tm &clock, bool live);

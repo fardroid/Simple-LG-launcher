@@ -13,5 +13,6 @@
 Face clock_face (const std::string &font);
 
 /** Draws the clock into its card. `fit` (placed by hand): the digits as big as the card lets them be, the date beside the time
- *  or under it, whichever lets them be bigger (`narrow` and the size in `cfg` are then not used). */
-void draw_clock (const BoardCard &card, const std::tm &now, const ClockConfig &cfg, const std::string &lang, bool h24, bool narrow, bool fit = false);
+ *  or under it, whichever lets them be bigger (`narrow` and the size in `cfg` are then not used).
+ *  `moving`: the card is changing size, the digits are not made anew for every step. */
+void draw_clock (const BoardCard &card, const std::tm &now, const ClockConfig &cfg, const std::string &lang, bool h24, bool narrow, bool fit = false, bool moving = false);

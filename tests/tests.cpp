@@ -1,6 +1,7 @@
 // Tests of the logic carried over from the web version (1.x), with that version's own cases, so both
 // give the same answers.   Run: make test
 
+#include "sys/sound.h"
 #include "data/calendar.h"
 #include "data/config.h"
 #include "data/feeds.h"
@@ -142,6 +143,12 @@ static void tileorder () {
 	eq(reslot({"a", "b"}, {"b", "a", "ghost"}), S{"b", "a"}, "keys not on the row are ignored");
 	auto u = order_update({"h1", "b", "a"}, {"a", "b"}, {"h1"}, S{"a", "b", "hiddenApp"}, {"h1", "h9"});
 	eq(show(u.tileOrder) + show(*u.appIds) + show(u.sourceIds), std::string("[h1,b,a][b,a,hiddenApp][h1,h9]"), "order update keeps the others");
+	eq(saved_order({"a", "lg-home", "system-settings"}), S{"a"}, "LG Home and the TV's settings at the end, as at first: not saved, new apps come before them");
+	eq(saved_order({"a", "lg-home"}), S{"a"}, "the same with the TV's settings hidden");
+	eq(saved_order({"lg-home", "a", "system-settings"}), S{"lg-home", "a"}, "LG Home moved keeps its place");
+	eq(saved_order({"a", "system-settings", "lg-home"}), S{"a", "system-settings", "lg-home"}, "the two traded places: both kept");
+	eq(order_tiles(S{"a", "new", "lg-home", "system-settings"}, ID, O(S{"a"})), S{"a", "new", "lg-home", "system-settings"}, "an app installed later comes before them");
+	eq(*order_update({"lg-home", "b", "a"}, {"a", "b"}, {}, S{"a", "b"}, {}).appIds, S{"b", "a"}, "the launcher's own tiles are not among the apps' ids");
 	eq(order_update({"a"}, {"a"}, {}, std::nullopt, {}).appIds.has_value(), false, "old app settings are left alone");
 }
 
@@ -368,6 +375,15 @@ static void config () {
 	eq(parse_config(config_json(w)).weather.city->name, std::string("Milano"), "the settings survive being saved and read again");
 	eq(parse_config(config_json(w)).weather.detail == 2 && parse_config(R"({"weather":{"detail":0}})").weather.detail == 0 && parse_config(R"({"weather":{"detail":7}})").weather.detail == 2, true, "weather detail: full at first, kept, nonsense is full");
 	{ UserConfig n = parse_config(R"({"plates":"none"})"); eq(n.plates == "none" && parse_config(config_json(n)).plates == "none", true, "no card background is kept"); }
+	{ UserConfig n = parse_config(R"({"pointer":false})"); eq(parse_config("").pointer && !n.pointer && !parse_config(config_json(n)).pointer && apply_pref(n, "pointer", Press::ok).pointer, true, "the pointer: on unless turned off, kept off, OK switches it"); }
+	{ UserConfig n = parse_config(R"({"navSound":true})"); eq(!parse_config("").navSound && n.navSound && parse_config(config_json(n)).navSound, true, "the navigation sound: off unless turned on, and kept on"); }
+	{
+		auto s = sound::make_tick();
+		int peak = 0;
+		for (int v : s) peak = std::max(peak, std::abs(v));
+		eq(s.size() == 3064 && s.front() == 0 && std::abs(s.back()) < 40 && peak > 500 && peak < 2000, true, "the tick: 69 ms, soft, from silence to silence");
+		eq(sound::loudness(1000) == 1.f && sound::loudness(350) == 1.f && sound::loudness(60) < 0.5f && sound::loudness(200) > sound::loudness(100), true, "quick moves tick softer");
+	}
 	{ UserConfig n = parse_config(R"({"rowPlate":false})"); eq(parse_config("").rowPlate && !n.rowPlate && !parse_config(config_json(n)).rowPlate, true, "the row's plate: on unless turned off, and kept off"); }
 	{
 		UserConfig l = parse_config(R"({"layout":{"custom":true,"areaH":677,"cards":{"clock":[64,48,640,184],"weather":[1,2,3],"bogus":[64,48,300,300],"news":[1800,48,400,300]}}})");
@@ -794,8 +810,8 @@ static void settings () {
 	eq(S{show(l1.showLabels), show(l1.labelsSelectedOnly), show(l2.showLabels)}, S{"true", "true", "false"}, "App names: all, then only the selected one, then none");
 	S ids, hg;
 	for (auto &o : options_for("home", c0, info)) { ids.push_back(o.id); hg.push_back(o.group); }
-	eq(ids, S{"language", "resetLook", "homeMethod", "wipeOnUninstall", "resetLauncher", "uninstallLauncher", "about", "checkUpdates", "update", "restartTv"}, "Home screen: language, reset, how the launcher opens, reset and removal, about, the update check and its row, and Restart the TV last");
-	eq(hg, S{"", "", "Запуск лаунчера", "Сброс и удаление", "Сброс и удаление", "Сброс и удаление", "О лаунчере", "О лаунчере", "О лаунчере", ""}, "Home screen: the launch row, reset and removal, and About with the update check, in their groups");
+	eq(ids, S{"language", "pointer", "navSound", "resetLook", "homeMethod", "wipeOnUninstall", "resetLauncher", "uninstallLauncher", "about", "checkUpdates", "update", "restartTv"}, "Home screen: language, the pointer, the sound, reset, how the launcher opens, reset and removal, about, the update check and its row, and Restart the TV last");
+	eq(hg, S{"", "", "", "", "Запуск лаунчера", "Сброс и удаление", "Сброс и удаление", "Сброс и удаление", "О лаунчере", "О лаунчере", "О лаунчере", ""}, "Home screen: the launch row, reset and removal, and About with the update check, in their groups");
 	std::string reds;
 	for (auto &o : options_for("home", c0, info)) if (o.danger) reds += o.id + ":" + o.icon + " ";
 	eq(reds, std::string("resetLauncher:reset uninstallLauncher:trash "), "Reset and Uninstall drawn in red, with their glyphs; nothing else");
@@ -875,7 +891,9 @@ static void settings () {
 	w = apply_pref(w, "weatherOn", Press::ok);
 	eq(w.weather.on, false, "the weather stays off without a city");
 	set_lang("en");
-	eq(options_for("home", c0, info)[2].valueText, std::string("Unknown"), "how the launcher opens: unknown until the TV is asked");
+	std::string opens;
+	for (auto &o : options_for("home", c0, info)) if (o.id == "homeMethod") opens = o.valueText;
+	eq(opens, std::string("Unknown"), "how the launcher opens: unknown until the TV is asked");
 }
 
 static void gallery () {

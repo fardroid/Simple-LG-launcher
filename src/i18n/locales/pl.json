@@ -672,5 +672,9 @@
 	"The widgets go back to where the launcher puts them by itself.": "Widżety wrócą tam, gdzie umieszcza je sam launcher.",
 	"Your own": "Własny",
 	"Row background": "Tło rzędu",
-	"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.": "Tło pod rzędem aplikacji, jak pod widżetami. Jest tak długie jak rząd i przesuwa się razem z nim."
+	"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.": "Tło pod rzędem aplikacji, jak pod widżetami. Jest tak długie jak rząd i przesuwa się razem z nim.",
+	"Magic Remote pointer": "Kursor pilota Magic Remote",
+	"Off: the pointer does not show in the launcher, and OK always acts on the selected item. The wheel still scrolls. In other apps the pointer works as before.": "Wyłączone: kursor nie pojawia się w launcherze, a OK zawsze działa na wybranym elemencie. Kółko nadal przewija. W innych aplikacjach kursor działa jak dotąd.",
+	"Navigation sound": "Dźwięk nawigacji",
+	"A soft click when the arrows move the selection in the launcher.": "Ciche kliknięcie, gdy strzałki przesuwają zaznaczenie w launcherze."
 }

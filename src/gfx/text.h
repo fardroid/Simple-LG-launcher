@@ -60,6 +60,9 @@ void trim ();
 void draw (const std::string &s, const TextStyle &st, float x, float y, Color c, float opacity = 1, const Color *to = nullptr);
 /** While on, every line drawn gets a soft dark shadow under it (cards with no plate: their text right on the picture). */
 void set_halo (bool on);
+/** Everything drawn from now on is `z` times the size of its picture, from its own x, y (1 puts it back): the clock's digits while its
+ *  card changes size, instead of a new font at every step. */
+void set_zoom (float z);
 /** A CSS text-shadow: `0 dy blur color` under the line at x, y. */
 void draw_shadow (const std::string &s, const TextStyle &st, float x, float y, float dy, float blur, Color c);
 

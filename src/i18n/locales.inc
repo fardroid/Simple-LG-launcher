@@ -674,6 +674,10 @@ static const Entry LOCALE_DE[] = {
 	{"Your own", "Eigene"},
 	{"Row background", "Hintergrund der Reihe"},
 	{"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.", "Eine Fläche unter der App-Reihe, wie unter den Widgets. Sie ist so lang wie die Reihe und bewegt sich mit ihr."},
+	{"Magic Remote pointer", "Zeiger der Magic Remote"},
+	{"Off: the pointer does not show in the launcher, and OK always acts on the selected item. The wheel still scrolls. In other apps the pointer works as before.", "Aus: Im Launcher erscheint kein Zeiger, und OK wirkt immer auf das ausgewählte Element. Das Rad scrollt weiterhin. In anderen Apps funktioniert der Zeiger wie bisher."},
+	{"Navigation sound", "Navigationston"},
+	{"A soft click when the arrows move the selection in the launcher.", "Ein leises Klicken, wenn die Pfeiltasten die Auswahl im Launcher bewegen."},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_ES[] = {
@@ -1351,6 +1355,10 @@ static const Entry LOCALE_ES[] = {
 	{"Your own", "Propia"},
 	{"Row background", "Fondo de la fila"},
 	{"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.", "Un fondo bajo la fila de apps, como el de los widgets. Es tan largo como la fila y se mueve con ella."},
+	{"Magic Remote pointer", "Puntero del Magic Remote"},
+	{"Off: the pointer does not show in the launcher, and OK always acts on the selected item. The wheel still scrolls. In other apps the pointer works as before.", "Desactivado: el puntero no aparece en el lanzador y OK siempre actúa sobre el elemento seleccionado. La rueda sigue desplazando. En otras apps el puntero funciona como antes."},
+	{"Navigation sound", "Sonido de navegación"},
+	{"A soft click when the arrows move the selection in the launcher.", "Un clic suave cuando las flechas mueven la selección en el lanzador."},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_FR[] = {
@@ -2028,6 +2036,10 @@ static const Entry LOCALE_FR[] = {
 	{"Your own", "Personnalisée"},
 	{"Row background", "Fond de la rangée"},
 	{"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.", "Un fond sous la rangée d’applis, comme sous les widgets. Il est aussi long que la rangée et défile avec elle."},
+	{"Magic Remote pointer", "Pointeur de la Magic Remote"},
+	{"Off: the pointer does not show in the launcher, and OK always acts on the selected item. The wheel still scrolls. In other apps the pointer works as before.", "Désactivé : le pointeur n’apparaît pas dans le lanceur et OK agit toujours sur l’élément sélectionné. La molette fait toujours défiler. Dans les autres apps, le pointeur fonctionne comme avant."},
+	{"Navigation sound", "Son de navigation"},
+	{"A soft click when the arrows move the selection in the launcher.", "Un clic discret quand les flèches déplacent la sélection dans le lanceur."},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_IT[] = {
@@ -2705,6 +2717,10 @@ static const Entry LOCALE_IT[] = {
 	{"Your own", "Personale"},
 	{"Row background", "Sfondo della fila"},
 	{"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.", "Uno sfondo sotto la fila delle app, come sotto i widget. È lungo quanto la fila e scorre con essa."},
+	{"Magic Remote pointer", "Puntatore del Magic Remote"},
+	{"Off: the pointer does not show in the launcher, and OK always acts on the selected item. The wheel still scrolls. In other apps the pointer works as before.", "Disattivato: il puntatore non compare nel launcher e OK agisce sempre sull'elemento selezionato. La rotella continua a scorrere. Nelle altre app il puntatore funziona come prima."},
+	{"Navigation sound", "Suono di navigazione"},
+	{"A soft click when the arrows move the selection in the launcher.", "Un clic leggero quando le frecce spostano la selezione nel launcher."},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_JA[] = {
@@ -3382,6 +3398,10 @@ static const Entry LOCALE_JA[] = {
 	{"Your own", "カスタム"},
 	{"Row background", "列の背景"},
 	{"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.", "ウィジェットと同じように、アプリの列の下に背景を敷きます。列と同じ長さで、列と一緒に動きます。"},
+	{"Magic Remote pointer", "マジックリモコンのポインター"},
+	{"Off: the pointer does not show in the launcher, and OK always acts on the selected item. The wheel still scrolls. In other apps the pointer works as before.", "オフにすると、ランチャーにポインターは表示されず、OK は常に選択中の項目に働きます。ホイールでのスクロールは使えます。ほかのアプリではこれまでどおり使えます。"},
+	{"Navigation sound", "操作音"},
+	{"A soft click when the arrows move the selection in the launcher.", "ランチャーで矢印キーで選択を動かすと、小さなクリック音が鳴ります。"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_KO[] = {
@@ -4059,6 +4079,10 @@ static const Entry LOCALE_KO[] = {
 	{"Your own", "사용자 지정"},
 	{"Row background", "줄 배경"},
 	{"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.", "위젯처럼 앱 줄 아래에 배경을 깝니다. 줄 길이만큼 길고 줄과 함께 움직입니다."},
+	{"Magic Remote pointer", "매직 리모컨 포인터"},
+	{"Off: the pointer does not show in the launcher, and OK always acts on the selected item. The wheel still scrolls. In other apps the pointer works as before.", "끄면 런처에 포인터가 표시되지 않고 OK는 항상 선택한 항목에 적용됩니다. 휠 스크롤은 계속 됩니다. 다른 앱에서는 포인터가 이전처럼 작동합니다."},
+	{"Navigation sound", "탐색 소리"},
+	{"A soft click when the arrows move the selection in the launcher.", "런처에서 화살표로 선택을 옮길 때 작은 클릭 소리가 납니다."},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_PL[] = {
@@ -4736,6 +4760,10 @@ static const Entry LOCALE_PL[] = {
 	{"Your own", "Własny"},
 	{"Row background", "Tło rzędu"},
 	{"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.", "Tło pod rzędem aplikacji, jak pod widżetami. Jest tak długie jak rząd i przesuwa się razem z nim."},
+	{"Magic Remote pointer", "Kursor pilota Magic Remote"},
+	{"Off: the pointer does not show in the launcher, and OK always acts on the selected item. The wheel still scrolls. In other apps the pointer works as before.", "Wyłączone: kursor nie pojawia się w launcherze, a OK zawsze działa na wybranym elemencie. Kółko nadal przewija. W innych aplikacjach kursor działa jak dotąd."},
+	{"Navigation sound", "Dźwięk nawigacji"},
+	{"A soft click when the arrows move the selection in the launcher.", "Ciche kliknięcie, gdy strzałki przesuwają zaznaczenie w launcherze."},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_PT[] = {
@@ -5413,6 +5441,10 @@ static const Entry LOCALE_PT[] = {
 	{"Your own", "Própria"},
 	{"Row background", "Fundo da fila"},
 	{"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.", "Um fundo sob a fila de apps, como o dos widgets. Tem o comprimento da fila e move-se com ela."},
+	{"Magic Remote pointer", "Ponteiro do Magic Remote"},
+	{"Off: the pointer does not show in the launcher, and OK always acts on the selected item. The wheel still scrolls. In other apps the pointer works as before.", "Desativado: o ponteiro não aparece no lançador e OK sempre age no item selecionado. A roda continua rolando. Nos outros apps o ponteiro funciona como antes."},
+	{"Navigation sound", "Som de navegação"},
+	{"A soft click when the arrows move the selection in the launcher.", "Um clique suave quando as setas movem a seleção no lançador."},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_TR[] = {
@@ -6090,6 +6122,10 @@ static const Entry LOCALE_TR[] = {
 	{"Your own", "Kendi"},
 	{"Row background", "Sıra arka planı"},
 	{"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.", "Widget’larda olduğu gibi uygulama sırasının altında bir arka plan. Sıra kadar uzundur ve onunla birlikte kayar."},
+	{"Magic Remote pointer", "Magic Remote imleci"},
+	{"Off: the pointer does not show in the launcher, and OK always acts on the selected item. The wheel still scrolls. In other apps the pointer works as before.", "Kapalı: imleç başlatıcıda görünmez ve OK her zaman seçili öğeye etki eder. Tekerlek kaydırmaya devam eder. Diğer uygulamalarda imleç eskisi gibi çalışır."},
+	{"Navigation sound", "Gezinme sesi"},
+	{"A soft click when the arrows move the selection in the launcher.", "Oklar başlatıcıda seçimi hareket ettirdiğinde hafif bir tık sesi."},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_UK[] = {
@@ -6767,6 +6803,10 @@ static const Entry LOCALE_UK[] = {
 	{"Your own", "Своя"},
 	{"Row background", "Підкладка ряду"},
 	{"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.", "Підкладка під рядом застосунків, як у віджетів. Вона завдовжки з ряд і прокручується разом із ним."},
+	{"Magic Remote pointer", "Курсор Magic Remote"},
+	{"Off: the pointer does not show in the launcher, and OK always acts on the selected item. The wheel still scrolls. In other apps the pointer works as before.", "Якщо вимкнено, курсора в лаунчері немає, а OK завжди натискає вибраний елемент. Коліщатко й далі гортає. В інших застосунках курсор працює як раніше."},
+	{"Navigation sound", "Звук навігації"},
+	{"A soft click when the arrows move the selection in the launcher.", "Тихе клацання, коли стрілки рухають виділення в лаунчері."},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_ZH[] = {
@@ -7444,6 +7484,10 @@ static const Entry LOCALE_ZH[] = {
 	{"Your own", "自定义"},
 	{"Row background", "行背景"},
 	{"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.", "在应用行下方加一层背景，和小组件一样。它和整行一样长，并随行一起滚动。"},
+	{"Magic Remote pointer", "Magic Remote 光标"},
+	{"Off: the pointer does not show in the launcher, and OK always acts on the selected item. The wheel still scrolls. In other apps the pointer works as before.", "关闭后，启动器中不显示光标，OK 始终作用于所选项目。滚轮仍可滚动。在其他应用中光标照常使用。"},
+	{"Navigation sound", "导航音效"},
+	{"A soft click when the arrows move the selection in the launcher.", "在启动器中用方向键移动选择时发出轻微的咔嗒声。"},
 	{nullptr, nullptr}
 };
 static const Locale LOCALES[] = {

@@ -375,10 +375,25 @@ int Home::selected_index () const {
 
 // ---------- moving a tile ----------
 
-// The tiles that can be moved: every app and input (LG Home, the TV's settings and the launcher's settings end the row, in place)
+std::string Home::focus_mark () const {
+	std::string m;
+	auto add = [&m] (int v) { m += std::to_string(v) + ' '; };
+	add((int)zone_);
+	add(pos_.row);
+	for (int c : pos_.cols) add(c);
+	for (int v : {weather_day_, cal_.offset, cal_.month, cal_.scroll, news_sel_, lift_btn_}) add(v);
+	for (bool b : {cal_.month_mode, cal_.head, lifting_, ar_.on}) add(b);
+	if (ar_.on) {
+		add((int)ar_.id);
+		for (auto &c : ar_.now) for (int v : {c.second.x, c.second.y, c.second.w, c.second.h}) add(v);
+	}
+	return m;
+}
+
+// The tiles that can be moved: all but the update's and the launcher's settings, which end the row, in place
 int Home::movable_count () const {
 	int n = 0;
-	for (auto &t : items_) if (t.key != "lg-home" && t.key != "system-settings" && t.key != "settings" && t.key != "update") n++;
+	for (auto &t : items_) if (t.key != "settings" && t.key != "update") n++;
 	return n;
 }
 
@@ -867,14 +882,25 @@ void Home::draw_tile (const TileModel &m, float x, float y, float f, double now,
 	}
 }
 
+static int card_index (CardId id) { return id == CardId::weather ? 0 : id == CardId::calendar ? 1 : id == CardId::news ? 2 : id == CardId::clock ? 3 : 4; }
+
 int Home::live_mask (double now) const {
 	// the cards the remote is on, or that are still letting go of it, are drawn every frame over the picture of the board
 	int mask = 0;
 	for (int i = 0; i < 5; i++) if (card_focus_[i].at(now) > 0 || card_grow_[i].at(now) > 0) mask |= 1 << i;
+	// and so are the chosen one of the edit mode and those that glide: the picture of all the rest stays as it is meanwhile (made
+	// again at every step, it took 30 ms of each frame on the TV)
+	if (ar_.on || arrange_fade_.at(now) > 0) mask |= 1 << card_index(ar_.id);
+	if (glide_)
+		for (auto &t : card_tw_)
+			if (t.second.x.moving(now) || t.second.y.moving(now) || t.second.w.moving(now) || t.second.h.moving(now)) mask |= 1 << card_index(t.first);
 	return mask;
 }
 
-static int card_index (CardId id) { return id == CardId::weather ? 0 : id == CardId::calendar ? 1 : id == CardId::news ? 2 : id == CardId::clock ? 3 : 4; }
+bool Home::card_resizing (CardId id, double now) const {
+	auto t = card_tw_.find(id);
+	return glide_ && t != card_tw_.end() && (t->second.w.moving(now) || t->second.h.moving(now));
+}
 
 void Home::prepare_board (double now) {
 	// lib/pixelshift.ts: a small loop of whole-pixel offsets, one step a minute
@@ -951,7 +977,7 @@ void Home::draw_card (const BoardCard &c, double now, const std::tm &clock, bool
 	text::set_halo(cfg_.plates == "none");
 	if (c.id == CardId::clock) {
 		// placed by hand, the card decides the digits' size and whether the date goes beside the time or under it
-		draw_clock(c, clock, cfg_.clock, lang_, h24_, board_.narrow, board_.custom);
+		draw_clock(c, clock, cfg_.clock, lang_, h24_, board_.narrow, board_.custom, card_resizing(c.id, now));
 	} else if (c.id == CardId::weather && weather_) {
 		WeatherView v = weather_view(*weather_, cfg_.weather.unit, "", weather_day_);     // no city on the card
 		// in three columns the card is narrow: five days, so the names and temperatures keep their room
@@ -968,44 +994,59 @@ void Home::draw_card (const BoardCard &c, double now, const std::tm &clock, bool
 	if (grow != 1) gfx::set_grow(0, 0, 1);
 }
 
+// A card as the edit mode shows it: the others faded, the one in hand lifted or shaking at a step it cannot take.
+void Home::draw_board_card (const BoardCard &c, double now, const std::tm &clock, bool live) {
+	float fade = (float)arrange_fade_.at(now);
+	bool chosen = c.id == ar_.id;      // (still while everything comes back after the edit mode)
+	if (fade <= 0) { draw_card(c, now, clock, live); return; }
+	if (!chosen) gfx::set_alpha(1 - 0.3f * fade);        // the others stay well in sight (0.7)
+	float sx = 0, sy = 0;
+	double t = (now - nope_at_) / 320;
+	if (chosen && t >= 0 && t < 1) {
+		float off = 14 * (float)(std::sin(t * M_PI * 2) * (1 - t));
+		sx = nope_dx_ * off; sy = nope_dy_ * off;
+	}
+	bool lifted = ar_.on && chosen && ar_.mode == Arranging::Mode::move;
+	if (lifted) gfx::set_grow(c.x + c.w / 2.f, c.y + c.h / 2.f, 1.02f);
+	if (sx || sy) gfx::set_shift(sx, sy);
+	draw_card(c, now, clock, live);
+	if (sx || sy) gfx::set_shift(0, 0);
+	if (lifted) gfx::set_grow(0, 0, 1);
+	gfx::set_alpha(1);
+}
+
 void Home::draw_board (double now, const std::tm &clock) {
 	board_dirty_ = false;
 	prepare_board(now);
 	drawn_live_ = live_mask(now);
+	drawn_look_ = look_;
+	drawn_old_look_ = old_look_;
+	drawn_fade_ = (float)arrange_fade_.at(now);
 	for (auto &col : board_.columns)
-		for (auto &c : col.cards) {
-			int i = card_index(c.id);
-			if (i >= 0 && (drawn_live_ & (1 << i))) continue;      // drawn over the picture, every frame
-			float fade = (float)arrange_fade_.at(now);
-			bool chosen = c.id == ar_.id;      // (still while everything comes back after the edit mode)
-			if (fade <= 0) { draw_card(c, now, clock, false); continue; }
-			if (!chosen) gfx::set_alpha(1 - 0.3f * fade);        // the others stay well in sight (0.7)
-			float sx = 0, sy = 0;
-			double t = (now - nope_at_) / 320;
-			if (chosen && t >= 0 && t < 1) {
-				float off = 14 * (float)(std::sin(t * M_PI * 2) * (1 - t));
-				sx = nope_dx_ * off; sy = nope_dy_ * off;
-			}
-			bool lifted = ar_.on && chosen && ar_.mode == Arranging::Mode::move;
-			if (lifted) gfx::set_grow(c.x + c.w / 2.f, c.y + c.h / 2.f, 1.02f);
-			if (sx || sy) gfx::set_shift(sx, sy);
-			draw_card(c, now, clock, false);
-			if (sx || sy) gfx::set_shift(0, 0);
-			if (lifted) gfx::set_grow(0, 0, 1);
-			gfx::set_alpha(1);
-		}
+		for (auto &c : col.cards)
+			if (!(drawn_live_ & (1 << card_index(c.id)))) draw_board_card(c, now, clock, false);      // the live ones: draw_live
 }
 
 void Home::draw_live (double now, const std::tm &clock) {
-	for (auto &col : board_.columns)
-		for (auto &c : col.cards) {
-			int i = card_index(c.id);
-			if (i >= 0 && (drawn_live_ & (1 << i))) draw_card(c, now, clock, true);
-		}
+	// the chosen one of the edit mode last, over the others
+	bool arranged = arrange_fade_.at(now) > 0;
+	for (bool top : {false, true})
+		for (auto &col : board_.columns)
+			for (auto &c : col.cards)
+				if ((drawn_live_ & (1 << card_index(c.id))) && (arranged && c.id == ar_.id) == top) draw_board_card(c, now, clock, true);
 }
 
-bool Home::board_needed (double now) const {
-	if (board_dirty_ || live_mask(now) != drawn_live_ || arrange_animating(now)) return true;
+bool Home::board_needed (double now) {
+	// while cards are arranged their places are worked out for every frame; the picture only when what is in it changes
+	if (ar_.on || glide_) {
+		prepare_board(now);
+		auto same = [] (const PlateLook &a, const PlateLook &b) {
+			auto eq = [] (const Rgba &p, const Rgba &q) { return p.r == q.r && p.g == q.g && p.b == q.b && p.a == q.a; };
+			return eq(a.bg, b.bg) && eq(a.focus, b.focus) && a.light == b.light;
+		};
+		if (!same(look_, drawn_look_) || !same(old_look_, drawn_old_look_)) return true;
+	}
+	if (board_dirty_ || live_mask(now) != drawn_live_ || (float)arrange_fade_.at(now) != drawn_fade_) return true;
 	// a card that moves while it is not drawn live (the calendar settling after the remote left it)
 	return card_on(CardId::calendar) && !(drawn_live_ & 2) && cal_.animating(now);
 }
@@ -1239,7 +1280,6 @@ void Home::arrange_moved (double now) {
 	const int dirs[4][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
 	for (int i = 0; i < 4; i++)
 		ar_.can[i] = ar_.mode != Arranging::Mode::move || arrange_step(ar_.now, ar_.id, dirs[i][0], dirs[i][1], ar_.area).has_value();
-	board_dirty_ = true;
 }
 
 bool Home::arrange_key (int sc, bool repeat, double now) {
@@ -1247,7 +1287,7 @@ bool Home::arrange_key (int sc, bool repeat, double now) {
 	int dy = sc == SDL_SCANCODE_UP ? -1 : sc == SDL_SCANCODE_DOWN ? 1 : 0;
 	bool ok = (sc == SDL_SCANCODE_RETURN || sc == SDL_SCANCODE_KP_ENTER) && !repeat;
 	bool back = (sc == SDL_SCANCODE_WEBOS_BACK || sc == SDL_SCANCODE_ESCAPE) && !repeat;
-	auto refuse = [&] { nope_at_ = now; nope_dx_ = dx; nope_dy_ = dy; board_dirty_ = true; };
+	auto refuse = [&] { nope_at_ = now; nope_dx_ = dx; nope_dy_ = dy; };
 	auto put_back = [&] { ar_.now = ar_.picked; ar_.sizes = ar_.picked_sizes; ar_.mode = Arranging::Mode::choose; };
 	using Mode = Arranging::Mode;
 	if (ar_.mode == Mode::choose) {

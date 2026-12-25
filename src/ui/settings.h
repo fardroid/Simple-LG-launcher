@@ -60,6 +60,9 @@ public:
 	/** 0-1: how far Settings has stepped aside (the home screen is drawn under it then). */
 	float peek (double now) const { return (float)peek_.at(now); }
 
+	/** Where the focus is, as text: compared before and after a key, to know whether it moved (the navigation sound). */
+	std::string focus_mark () const { return std::to_string((int)zone_) + ' ' + std::to_string(tab_) + ' ' + std::to_string(button_) + ' ' + std::to_string(grid_) + ' ' + std::to_string(option_); }
+
 private:
 	enum class Zone { nav, buttons, content };
 	struct Held { int index; std::vector<std::string> original; };

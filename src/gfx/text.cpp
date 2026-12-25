@@ -413,6 +413,9 @@ void trim () {
 bool halo_on = false;
 void set_halo (bool on) { halo_on = on; }
 
+float zoom = 1;
+void set_zoom (float z) { zoom = z; }
+
 void draw (const std::string &s, const TextStyle &st, float x, float y, Color c, float opacity, const Color *to) {
 	const TextLine &l = line(s, st);
 	if (!l.tex) return;
@@ -424,13 +427,13 @@ void draw (const std::string &s, const TextStyle &st, float x, float y, Color c,
 		draw_shadow(s, st, x, y, 2, std::max(16.f, st.size * 1.1f), {0, 0, 0, 0.35f * opacity});
 		if (c.a < 0.9f) c.a = std::min(1.f, c.a + 0.25f);       // the dimmer words a little less dim: no plate keeps them apart
 	}
-	gfx::image(*l.tex, {x, y, (float)l.tex->w, (float)l.tex->h}, opacity, 0, c, 1, {}, to);
+	gfx::image(*l.tex, {x, y, l.tex->w * zoom, l.tex->h * zoom}, opacity, 0, c, 1, {}, to);
 }
 
 void draw_shadow (const std::string &s, const TextStyle &st, float x, float y, float dy, float blur, Color c) {
 	const TextLine &l = shadow(s, st, blur);
 	if (!l.tex) return;
-	gfx::image(*l.tex, {x - l.pad, y - l.pad + dy, (float)l.tex->w * l.scale, (float)l.tex->h * l.scale}, 1, 0, c);
+	gfx::image(*l.tex, {x - l.pad * zoom, y - l.pad * zoom + dy, l.tex->w * l.scale * zoom, l.tex->h * l.scale * zoom}, 1, 0, c);
 }
 
 }  // namespace text
