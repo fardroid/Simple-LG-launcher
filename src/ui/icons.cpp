@@ -3,6 +3,7 @@
 #include "core/log.h"
 #include "core/tasks.h"
 #include "data/apps.h"
+#include "gfx/ground.h"
 #include "gfx/image.h"
 #include "sys/fs.h"
 #include "sys/luna.h"
@@ -14,7 +15,7 @@
 
 namespace {
 
-struct Entry { TexturePtr tex; bool asked = false, failed = false; };
+struct Entry { TexturePtr tex; bool asked = false, failed = false, grounded = false; std::array<float, 3> ground{}; };
 std::unordered_map<std::string, Entry> entries;
 std::mutex ready_lock;
 std::deque<std::pair<std::string, std::shared_ptr<Pixels>>> ready;
@@ -121,6 +122,13 @@ TexturePtr get (const std::string &path, int size) {
 	return nullptr;
 }
 
+bool ground (const std::string &path, Color &out) {
+	auto it = entries.find(path);
+	if (it == entries.end() || !it->second.grounded) return false;
+	out = {it->second.ground[0], it->second.ground[1], it->second.ground[2]};
+	return true;
+}
+
 bool upload_ready () {
 	bool any = false;
 	for (int i = 0; i < UPLOADS_PER_FRAME; i++) {
@@ -132,7 +140,7 @@ bool upload_ready () {
 			ready.pop_front();
 		}
 		Entry &e = entries[item.first];
-		if (item.second) e.tex = make_texture(*item.second);
+		if (item.second) { e.tex = make_texture(*item.second); e.grounded = ground_of(*item.second, e.ground); }
 		else e.failed = true;
 		any = true;
 	}

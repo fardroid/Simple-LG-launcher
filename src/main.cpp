@@ -43,6 +43,8 @@
 #include "ui/pickers.h"
 #include "ui/settings.h"
 #include "ui/notices.h"
+#include "ui/passage.h"
+#include "ui/pictures.h"
 #include "ui/saver.h"
 #include "ui/wallpaper.h"
 
@@ -129,6 +131,13 @@ struct App {
 	bool closing_app = false;
 	bool manual_refresh = false;     // the "Refresh list" button: say what was found
 	bool dirty = true, running = true, front = true;
+	Passage passage;             // the motion of opening an app and of coming back
+	std::string behind;          // the app that is, or was last, over the launcher: it closes into its tile
+	std::string over;            // what the TV says is in front now (empty: nothing)
+	double raise_at = -1;        // Home was pressed and the app's last screen is being taken: the window comes to the front by then
+	bool raise_next = false;     // ... after the next frame, which has it
+	double pictures_at = 8000;   // when the apps' start-up pictures are looked up: after the start's own work
+	std::string wanted;          // the tile whose picture was asked for last
 	bool wipe_on_exit = false;   // Settings → Reset the launcher without root: its data goes as it closes
 	int last_minute = -1;
 	// the weather: what is shown, when to fetch next, and how many tries have failed in a row
@@ -446,6 +455,7 @@ void refresh_apps () {
 		if (!manual) logf("apps: %d (the list changed)", (int)apps.size());
 		app.apps = apps;
 		cache_apps(join_path(DATA_DIR, "apps.json"), apps);
+		if (app.pictures_at < 0) app.pictures_at = now_ms() + 1000;      // an app installed since
 		rebuild_items();
 	});
 	refresh_inputs();
@@ -1873,6 +1883,33 @@ bool updated_on_disk () {
 	return started_as.known && now.known && (now.dev != started_as.dev || now.ino != started_as.ino || now.mtime != started_as.mtime);
 }
 
+const double RAISE_LATEST_MS = 400;
+void raise_window () {
+	app.raise_at = -1;
+	app.raise_next = false;
+	SDL_ShowWindow(app.win);
+	SDL_RaiseWindow(app.win);
+}
+
+/** The tile the app over the launcher closes into, given to the home screen with the app's picture (its screen as `shot`, else its
+ *  start-up picture); false when it has none in sight. */
+bool aim_card (TexturePtr shot = nullptr) {
+	std::string key = app.behind == "com.webos.app.home" ? LG_HOME_TILE : app.behind;
+	bool card = app.screen == App::Screen::home && !active_menu() && !app.quick.is_open() && app.home.in_sight(key, now_ms());
+	app.home.set_open(card ? key : "", !card ? nullptr : shot ? shot : pictures::splash(app.behind));
+	return card;
+}
+
+/** Opens the tile's app: the launch goes out at once, the tile's growth and the dimming run beside it. */
+void open_tile (const TileModel &t, const std::string &id) {
+	launch_app(id, [] (bool ok) { if (!ok && app.passage.failed(now_ms())) app.dirty = true; });
+	if (opens_over(id)) return;
+	app.passage.leave(now_ms());
+	app.home.set_open(t.key);
+	app.behind = id;
+	app.dirty = true;
+}
+
 void on_activate (const TileModel &t) {
 	if (t.key == "settings") { open_settings(); return; }
 	if (t.key == TV_SETTINGS_TILE) { launch_system_settings(); return; }
@@ -1881,17 +1918,18 @@ void on_activate (const TileModel &t) {
 		app.lg_home_by_us = now_ms();
 		// the helper would open the launcher over it at once: it stands back first, until LG Home is left
 		if (app.helper_on) run_background([] { hbc_exec(stock_command(APP_ID), 6000); post_main([] { launch_app("com.webos.app.home"); }); });
-		else launch_app("com.webos.app.home");
+		else open_tile(t, "com.webos.app.home");
 		return;
 	}
-	launch_app(t.key);
+	open_tile(t, t.key);
 }
 
 /** For screenshots and tests with no remote, from the launch's (or a relaunch's) parameters: {"open":"settings:3"} opens
  *  Settings in its fourth section, in the list; "settings:3:nav" leaves the focus on the sections; "city" (country, calendars,
  *  feeds) a sheet; "gallery" the wallpaper gallery; "update" what the Update tile does (Settings on the update row, and on to
  *  the download), "update:install" that and Install answered by itself; "keys:R,R,OK,BACK" presses keys of the remote on the screen
- *  that is open (L R U D OK BACK; OKH holds OK down for 0.8 s), one after another as the remote would; "restart-notice" shows the home screen as when the TV needs a restart
+ *  that is open (L R U D OK BACK; OKH holds OK down for 0.8 s), one after another as the remote would; "zoom" the selected
+ *  tile grows as when it opens, with nothing opened; "restart-notice" shows the home screen as when the TV needs a restart
  *  (in the launcher only, until the way of opening is read again: the TV is not changed). */
 void start_saver (double now);
 
@@ -1900,6 +1938,7 @@ std::deque<std::pair<double, SDL_Event>> test_keys;
 
 void test_open (const std::string &what) {
 	if (what == "saver") { start_saver(now_ms()); return; }
+	if (what == "zoom") { app.passage.leave(now_ms()); app.home.set_open(app.home.selected_key()); return; }
 	if (what == "restart-notice") {
 		if (!app.home_mode) app.home_mode = HomeModeInfo();
 		app.home_mode->restart = true;
@@ -1959,13 +1998,26 @@ void lifecycle (const std::string &msg) {
 	if (event == "relaunch") {
 		// Opened again (its tile, or Home): the window comes to the front, as SDL itself does when it registers the app (we do
 		// that ourselves, to get the parameters), and a reading that got old is fetched again
-		SDL_ShowWindow(app.win);
-		SDL_RaiseWindow(app.win);
 		// keys for a test go to the screen that is open
 		bool keys = j["parameters"].is_object() && j["parameters"].value("open", std::string()).rfind("keys:", 0) == 0;
 		// Home (as the TV's Home app it comes as this relaunch, not as a key): the widget in hand glides back, the edit mode ends
 		if (!keys) { app.home.end_arrange(now_ms(), true); close_screens(); }
 		app.home.wake();
+		bool card = false;
+		if (app.passage.away()) { card = aim_card(); app.passage.aim(card); }      // what was open over the home screen is closed now
+		// Home over an app: its last screen is taken first, the card is drawn with it, and only then the window comes to the front
+		// (about 0.15 s): the app itself seems to go back into its tile. Until the window is raised here the app stays in sight.
+		if (card && app.over == app.behind && pictures::can_shoot()) {
+			if (app.raise_at < 0) {
+				app.raise_at = now_ms() + RAISE_LATEST_MS;
+				pictures::shoot([] (TexturePtr shot) {
+					if (app.raise_at < 0 || !app.passage.away()) return;      // too late: the launcher may be on it
+					app.passage.aim(aim_card(shot));
+					app.raise_next = app.dirty = true;
+				});
+			}
+		} else raise_window();
+		app.passage.asked(now_ms());
 		app.weather_next = std::min(app.weather_next, now_ms());
 		app.cal_next = std::min(app.cal_next, now_ms());
 		app.news_next = std::min(app.news_next, now_ms());
@@ -2028,6 +2080,7 @@ bool arrow_key (int sc) { return sc == SDL_SCANCODE_LEFT || sc == SDL_SCANCODE_R
 
 bool screen_moving (double now) {
 	if (app.saver.animating(now)) return true;
+	if (app.passage.moving(now)) return true;
 	if (app.notices.animating(now)) return true;         // a banner comes, goes or moves, over any screen
 	if (auto menu = active_menu(); menu && menu->animating(now)) return true;      // over any screen (Restart the TV is asked over Settings)
 	if (app.screen == App::Screen::settings) return app.settings.animating(now);
@@ -2122,6 +2175,11 @@ void register_as_home () {
 	}).detach();
 }
 
+// The window's events that go to the log: which of them come when an app opens and when the launcher is back depends on the TV
+const std::pair<int, const char *> WINDOW_EVENTS[] = {{SDL_WINDOWEVENT_SHOWN, "shown"}, {SDL_WINDOWEVENT_HIDDEN, "hidden"},
+	{SDL_WINDOWEVENT_MINIMIZED, "minimized"}, {SDL_WINDOWEVENT_RESTORED, "restored"},
+	{SDL_WINDOWEVENT_FOCUS_GAINED, "focus gained"}, {SDL_WINDOWEVENT_FOCUS_LOST, "focus lost"}};
+
 int main (int argc, char **argv) {
 	// as LG Home it runs as root without the right to write the file of the ordinary start (another owner): a file of its own
 	// (the native version in development beside the web one: logs of its own name)
@@ -2169,6 +2227,7 @@ int main (int argc, char **argv) {
 	}
 	make_dirs(DATA_DIR);
 	icons::set_cache_dir(join_path(DATA_DIR, "icons"));
+	pictures::set_dirs(join_path(DATA_DIR, "splashes"), "/tmp/" + std::string(APP_ID) + "-" + std::to_string(geteuid()));
 
 	// Back is ours (it goes to the first tile); we register with the app manager ourselves, to get Home's relaunch with its params
 	SDL_SetHint(SDL_HINT_WEBOS_ACCESS_POLICY_KEYS_BACK, "true");
@@ -2287,7 +2346,13 @@ int main (int argc, char **argv) {
 		if (!j.is_object() || !j.contains("appId") || !j["appId"].is_string()) return;
 		std::string id = j["appId"].get<std::string>();
 		std::string before = app.front_app;
+		app.over = id;
 		if (!id.empty()) app.front_app = id;
+		// (LG Home coming up by itself is not where the user was, and the TV's settings lie over the app)
+		if (!id.empty() && id != RUN_ID && !opens_over(id) && (id != "com.webos.app.home" || (app.lg_home_by_us >= 0 && now_ms() - app.lg_home_by_us < 10000))) {
+			app.behind = id;
+			if (app.passage.away()) { app.passage.aim(aim_card()); app.dirty = true; }
+		}
 		if (id != "com.webos.app.home" || !app.default_home) return;
 		bool ours = app.lg_home_by_us >= 0 && now_ms() - app.lg_home_by_us < 10000;
 		bool after_app = !before.empty() && before != RUN_ID && before != "com.webos.app.home";
@@ -2330,6 +2395,20 @@ int main (int argc, char **argv) {
 		news_tick(now);
 		quote_tick(now);
 		if (app.home.tick(now)) app.dirty = true;
+		if (app.raise_at >= 0 && now >= app.raise_at) { logf("the app's last screen is late: not waited for"); raise_window(); }
+		if (app.pictures_at >= 0 && now >= app.pictures_at) {
+			app.pictures_at = -1;
+			std::vector<std::string> ids;
+			for (auto &a : shown_apps()) ids.push_back(a.id);
+			for (auto &in : shown_inputs()) ids.push_back(in.appId);
+			pictures::prepare(ids);
+			app.wanted.clear();
+		}
+		if (std::string key = app.home.selected_key(); app.pictures_at < 0 && key != app.wanted) {
+			app.wanted = key;
+			if (key != "settings" && key != "update" && key != TV_SETTINGS_TILE && key != LG_HOME_TILE) pictures::want(key);
+		}
+		if (app.passage.tick(now)) { logf("the screen comes back by itself"); app.dirty = true; }
 		if (app.screen == App::Screen::settings && app.settings.tick(now)) app.dirty = true;
 		if (app.update_next >= 0 && now >= app.update_next && !app.update_busy) check_update();
 		if (app.name_at >= 0 && now >= app.name_at) {
@@ -2364,6 +2443,9 @@ int main (int argc, char **argv) {
 			if (page >= 0) until = std::min(until, page + 1);
 			double banner = app.notices.next_event(now);
 			if (banner >= 0) until = std::min(until, banner + 1);
+			double passage = app.passage.next_event(now);
+			if (passage >= 0) until = std::min(until, passage + 1);
+			for (double at : {app.raise_at, app.pictures_at}) if (at >= 0) until = std::min(until, std::max(1.0, at - now + 1));
 			for (double t : {app.screen == App::Screen::settings ? app.settings.next_event(now) : -1.0, app.name_at >= 0 ? std::max(0.0, app.name_at - now) : -1.0})
 				if (t >= 0) until = std::min(until, t + 1);
 			if (demo && demo_step < demo_keys.size()) until = std::min(until, std::max(1.0, demo_next - now));
@@ -2380,6 +2462,8 @@ int main (int argc, char **argv) {
 			switch (ev.type) {
 				case SDL_QUIT: app.running = false; break;
 				case SDL_KEYDOWN: {
+					// a key here: the launcher is in front, whatever was asked for
+					app.passage.back(now);
 					if (app.swallowed.count(ev.key.keysym.scancode) && ev.key.repeat) break;     // held from waking the saver
 					if (saver_input(now, ev.key.keysym.scancode)) break;
 					if (AS_HOME && ev.key.keysym.scancode == SDL_SCANCODE_WEBOS_HOME) {
@@ -2429,6 +2513,7 @@ int main (int argc, char **argv) {
 				case SDL_MOUSEBUTTONDOWN: {
 					if (saver_input(now)) break;
 					if (ev.button.button != SDL_BUTTON_LEFT) break;
+					app.passage.back(now);
 					float x = ev.button.x * sx, y = ev.button.y * sy;
 					if (auto menu = active_menu()) menu->click(x, y, now);
 					else if (app.screen == App::Screen::settings) app.settings.click(x, y, now);
@@ -2453,6 +2538,10 @@ int main (int argc, char **argv) {
 					app.dirty = true;
 					break;
 				case SDL_WINDOWEVENT:
+					for (auto &e : WINDOW_EVENTS) if (e.first == ev.window.event) logf("window: %s", e.second);
+					if (ev.window.event == SDL_WINDOWEVENT_MINIMIZED || ev.window.event == SDL_WINDOWEVENT_HIDDEN) app.passage.hide(aim_card());
+					else if (ev.window.event == SDL_WINDOWEVENT_FOCUS_LOST) app.passage.cover();
+					else if (ev.window.event == SDL_WINDOWEVENT_RESTORED || ev.window.event == SDL_WINDOWEVENT_SHOWN || ev.window.event == SDL_WINDOWEVENT_FOCUS_GAINED) { app.raise_at = -1; app.raise_next = false; app.passage.back(now); }
 					if (ev.window.event == SDL_WINDOWEVENT_FOCUS_GAINED || ev.window.event == SDL_WINDOWEVENT_SHOWN) {
 						if (!app.front) { mark_alive(); if (AS_HOME || app.helper_on) app.name_at = now + 3000; }
 						if (!app.front && updated_on_disk()) {
@@ -2572,6 +2661,9 @@ int main (int argc, char **argv) {
 			have_board = true;
 		}
 		gfx::begin_frame(theme_named(app.cfg.theme).bg);
+		bool card_out = app.passage.card_out(now);
+		if (!card_out) app.home.set_open("");
+		gfx::set_view(app.passage.view(now));
 		double f = (now - changed_at) / FADE_MS;
 		if (saver) {
 			float cx, cy, k;
@@ -2614,11 +2706,28 @@ int main (int argc, char **argv) {
 			app.running_menu.draw(app.cfg.theme, now, &app.cfg);
 			app.menu.draw(app.cfg.theme, now, &app.cfg);
 		}
+		gfx::set_view(1);
 		bool popup = !saver && (active_menu() || (app.screen == App::Screen::home && app.quick.list_showing(now)));
 		app.notices.draw(now, &app.wallpaper, app.cfg, app.home.plates_for(app.wallpaper.glass().map), app.home.plates_for(app.wallpaper.old_glass().map), popup);
+		// opening an app: the screen darker, the pressed tile over it; coming back: the app's screen on its way into its tile
+		if (float veil = app.passage.veil(now); veil > 0) gfx::rect({0, 0, 1920, 1080}, 0, {0, 0, 0, veil});
+		if (card_out && !saver && app.screen == App::Screen::home) app.home.draw_open(now, app.passage.open(now), app.passage.press(now));
 		double t2 = now_ms();
 		SDL_GL_SwapWindow(app.win);
 		double t3 = now_ms();
+		app.passage.presented(t3);
+		if (app.raise_next) raise_window();
+		// how smooth it was, for the log
+		static int passage_frames = 0;
+		static double passage_from = 0, passage_worst = 0, passage_last = 0;
+		if (app.passage.moving(now)) {
+			if (!passage_frames++) { passage_from = t3; passage_worst = 0; }
+			else passage_worst = std::max(passage_worst, t3 - passage_last);
+			passage_last = t3;
+		} else if (passage_frames) {
+			logf("motion: %d frames in %.0f ms, the longest %.0f ms", passage_frames, passage_last - passage_from, passage_worst);
+			passage_frames = 0;
+		}
 		static double last_end = 0;
 		if (demo && last_end > 0 && t3 - last_end > 40)
 			logf("slow frame: %.0f ms since the last (before drawing %.0f, board+wallpaper %.1f, row %.1f, swap %.1f)", t3 - last_end, t0 - last_end, t1 - t0, t2 - t1, t3 - t2);

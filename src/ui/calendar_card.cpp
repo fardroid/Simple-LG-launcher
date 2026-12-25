@@ -156,7 +156,10 @@ void draw_calendar (const BoardCard &card, CalendarState &st, const CalendarData
 		float slide = since < 300 ? (float)ease(Ease::scroll, since / 300) : 1;
 		float sx = st.dir * 36.f * (1 - slide);
 		TextStyle time_st{face, t1, 600, 0}, note_st{face, t3, 400, 0}, name_st{face, t1, 500, 0}, place_st{face, t2, 400, 0};
+		// as wide as the day's longest time or note ("All day" is long in many languages), up to a third of the card
 		float time_w = 84 * k;
+		for (auto &e : events) time_w = std::max({time_w, (float)text::width(e.time, time_st) + 1, (float)text::width(e.note, note_st) + 1});
+		time_w = std::ceil(std::min(time_w, w * 0.34f));
 		// the rows' heights, and how far the list can scroll so that its last row is in view
 		std::vector<float> heights, tops;
 		float total = 0;
@@ -194,8 +197,8 @@ void draw_calendar (const BoardCard &card, CalendarState &st, const CalendarData
 			} else gfx::rect(row, 20, {1, 1, 1, 0.07f * op});
 			float cx = row.x + 14, cy = row.y + 12;
 			float left_h = t1 * 1.15f + (e.note.empty() ? 0 : 4 + t3 * 1.2f), left_y = cy + (rh - 24 - left_h) / 2;
-			put(e.time, time_st, cx, left_y, t1 * 1.15f, t.textPrimary, op);
-			if (!e.note.empty()) put(e.note, note_st, cx, left_y + t1 * 1.15f + 4, t3 * 1.2f, e.state == "now" ? AMBER : t.textSecondary, op);
+			put(text::ellipsize(e.time, time_st, (int)time_w), time_st, cx, left_y, t1 * 1.15f, t.textPrimary, op);
+			if (!e.note.empty()) put(text::ellipsize(e.note, note_st, (int)time_w), note_st, cx, left_y + t1 * 1.15f + 4, t3 * 1.2f, e.state == "now" ? AMBER : t.textSecondary, op);
 			cx += time_w + 16;
 			gfx::rect({cx, row.y + 12, 5, rh - 24}, 3, Color::hex(CAL_COLORS[e.src % 6]).with_alpha(op));
 			cx += 5 + 16;

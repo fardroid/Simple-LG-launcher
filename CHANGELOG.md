@@ -9,6 +9,8 @@ Lithuanian was asked for in [issue 41](https://github.com/fardroid/Simple-LG-lau
 - **News** from Google's Estonian, Finnish and Catalan editions too.
 - **Quote of the day** in the new languages: the Wikiquote's own quote of the day or of the week where there is one, the English quote elsewhere.
 - **21 more cities** in the weather's list without a search: the new languages' capitals, Kaunas, Thessaloniki and Ho Chi Minh City.
+- **Opening an app and coming back are animated.** The pressed tile grows a little and the rest of the screen dims, while the app is already being opened: nothing waits for it. Home, or closing the app, brings the app's screen back into its tile, as on a phone. For that the launcher takes one screenshot with the TV's own service as Home is pressed; it is used that one time and not kept. An app or input with no tile in sight fades into the home screen instead.
+- **Calendar**: a long "All day" no longer runs into the event's name, and in Lithuanian and Hungarian the month after the day's name has a small letter.
 - Headings in capitals are right in Turkish (İ), Greek (no accents, Σ at the end) and Vietnamese. In Chinese, the countries of the news are named in Chinese; they were in English.
 
 ## 2.7.0

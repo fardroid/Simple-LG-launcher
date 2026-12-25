@@ -35,6 +35,8 @@ void run_posted ();
 #include "ui/plates.h"
 #include "ui/arrange.h"
 #include "ui/saver.h"
+#include "ui/passage.h"
+#include "gfx/ground.h"
 
 #include <cmath>
 
@@ -593,6 +595,13 @@ static void calendar () {
 	eq(relative_day(0) + "|" + relative_day(1) + "|" + relative_day(-1) + "|" + relative_day(5) + "|" + relative_day(-3) + "|" + relative_day(21),
 		std::string("Сегодня|Завтра|Вчера|Через 5 дней|3 дня назад|Через 21 день"), "relative day words");
 	eq(day_heading(now, 0), std::string("Суббота, 24 октября"), "the day heading");
+	{
+		std::string was = lang();
+		S heads;
+		for (const char *l : {"lt", "hu", "en"}) { set_lang(l); heads.push_back(day_heading(now, 0)); }
+		set_lang(was);
+		eq(heads, S{"Šeštadienis, spalio 24 d.", "Szombat, október 24.", "Saturday, 24 October"}, "a month that follows the day's name keeps its small letter");
+	}
 	eq(normalize_calendar_url("webcal://calendar.google.com/a b.ics"), std::string("https://calendar.google.com/ab.ics"), "webcal becomes https");
 	eq(std::string(valid_calendar_path("/media/developer/cals/a.ics") ? "1" : "0") + (valid_calendar_path("/a/../b") ? "1" : "0") + (valid_calendar_path("/a b; rm") ? "1" : "0"), std::string("100"), "plain paths only");
 	auto back = calendar_from_json(calendar_json(data));
@@ -837,6 +846,70 @@ static void settings () {
 		sv.start(t + 5000);
 		sv.stop();
 		eq(show(sv.showing(t + 5001)), std::string("false"), "the launcher going to the back ends it at once");
+	}
+	{
+		// opening an app and coming back (ui/passage.h): the card, the dimming, the home screen's size, the pressed tile's
+		auto pct = [] (float v) { return std::to_string((int)std::lround(v * 100)); };
+		auto look = [&] (const Passage &p, double t) { return pct(p.open(t)) + " " + pct(p.veil(t)) + " " + pct(p.view(t)) + " " + pct(p.press(t)); };
+		const std::string HERE = "0 0 100 100", PRESSED = "0 70 100 114", CARD = "100 50 105 100", BLACK = "0 100 103 100";
+		Passage p;
+		eq(S{look(p, 0), show(p.moving(0)), show(p.back(0)), std::to_string((int)p.next_event(0))}, S{HERE, "false", "false", "-1"},
+			"in front from the start: Home, or the focus given back, plays nothing");
+		p.asked(10);
+		p.cover();
+		p.aim(true);
+		p.back(20);
+		eq(S{look(p, 30), show(p.moving(30)), std::to_string((int)p.next_event(30))}, S{HERE, "false", "-1"}, "Home in front, or the TV's settings over the launcher: nothing moves");
+		p.leave(1000);
+		eq(S{look(p, 1000), show(p.press(1050) > 1.03f && p.veil(1050) > 0.15f), look(p, 1000 + Passage::LAUNCH_MS), show(p.card_out(1500))}, S{HERE, "true", PRESSED, "true"},
+			"an app opens: the tile grows a little at once, the rest dims, and stays so");
+		eq(S{show(p.tick(2999)), show(p.tick(3000)), look(p, 3000), look(p, 3000 + Passage::FADE_MS), show(p.card_out(3000 + Passage::FADE_MS))},
+			S{"false", "true", PRESSED, HERE, "false"}, "no app came: the screen is back by itself after 2 s");
+		p.leave(5000);
+		eq(S{show(p.failed(5300)), look(p, 5300 + Passage::FADE_MS), show(p.failed(5400))}, S{"true", HERE, "false"}, "the launch failed: back at once");
+		p.leave(6000);
+		p.asked(6300);
+		eq(look(p, 6300 + Passage::FADE_MS), HERE, "Home while the app is still to come: back at once");
+		p.leave(7000);
+		p.cover();
+		eq(S{show(p.tick(20000)), show(p.failed(20000)), look(p, 20000)}, S{"false", "false", PRESSED}, "the app has the focus: dimmed under it, however long");
+		p.back(20000);
+		eq(look(p, 20000 + Passage::FADE_MS), HERE, "the focus back with no other event: the screen comes back");
+		p.leave(30000);
+		p.cover();
+		p.hide(true);
+		eq(S{look(p, 30050), show(p.moving(30050)), show(p.tick(90000)), show(p.failed(90000))}, S{CARD, "false", "false", "false"}, "out of sight: the first frame of the way back is ready");
+		p.aim(false);
+		std::string other = look(p, 40000);
+		p.aim(true);
+		eq(S{other, look(p, 40000)}, S{BLACK, CARD}, "another app over the launcher: with no tile in sight the screen will fade in from black");
+		eq(S{show(p.back(90000)), show(p.back(90010))}, S{"true", "false"}, "the window and the focus both say it is back: once");
+		p.presented(90400);
+		eq(S{look(p, 90400), show(p.open(90500) > 0 && p.open(90500) < 0.4f), look(p, 90400 + Passage::RETURN_MS)}, S{CARD, "true", HERE}, "the way back is timed from its first frame on the screen");
+		float on_time = p.open(90421);
+		p.presented(90460);
+		eq(S{show(std::fabs(p.open(90460) - on_time) < 0.001f), look(p, 90439 + Passage::RETURN_MS)}, S{"true", HERE}, "a frame 60 ms late moves it on by one frame, not by three");
+		p.hide(false);
+		p.asked(100000);
+		eq(S{look(p, 100100), show(p.tick(100100)), show(p.tick(100000 + Passage::EXPECT_MS)), look(p, 100000 + Passage::EXPECT_MS + Passage::FADE_MS)}, S{BLACK, "false", "true", HERE},
+			"asked to the front and no word from the window: shown anyway");
+	}
+	{
+		// the colour the card takes from the icon (gfx/ground.h): a white icon with a red logo in it and a dark line at its edge
+		Pixels px;
+		px.w = px.h = 100;
+		px.rgba.assign(100 * 100 * 4, 255);
+		auto fill = [&] (int x0, int y0, int x1, int y1, int r, int g, int b, int a) {
+			for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) { unsigned char *c = &px.rgba[(y * 100 + x) * 4]; c[0] = r; c[1] = g; c[2] = b; c[3] = a; }
+		};
+		fill(15, 15, 85, 85, 255, 0, 0, 255);
+		fill(0, 0, 100, 3, 20, 20, 20, 255);
+		std::array<float, 3> c{};
+		bool found = ground_of(px, c);
+		fill(0, 0, 100, 100, 0, 0, 0, 0);
+		fill(30, 30, 70, 70, 255, 0, 0, 255);
+		std::array<float, 3> none{};
+		eq(S{show(found && c[0] == 1 && c[1] == 1 && c[2] == 1), show(ground_of(px, none))}, S{"true", "false"}, "the icon's ground: the commonest colour round it; none when it is see-through there");
 	}
 	auto picture_text = [&] (const SystemInfo &si) { for (auto &o : options_for("wallpaper", pic, si)) if (o.id == "wallpaper") return o.valueText; return std::string(); };
 	SystemInfo titled = info;
