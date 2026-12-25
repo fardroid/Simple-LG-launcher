@@ -218,6 +218,7 @@ TileModel dressed (TileModel m) {
 		m.glyphPath.clear();
 		m.smallArt = false;
 	}
+	if (std::find(app.cfg.plainIcons.begin(), app.cfg.plainIcons.end(), m.key) != app.cfg.plainIcons.end()) m.plain = true;
 	return m;
 }
 
@@ -1981,6 +1982,7 @@ void start_phone () {
 	h.dim = [] { return app.wallpaper.dim(); };
 	h.show_picture = [] (const std::string &path) { app.wallpaper.show(path, now_ms()); app.dirty = true; };
 	h.icon = icons::bytes;
+	h.logo = icons::logo_png;
 	h.link_added = fetch_link_icon;
 	h.system = system_info;
 	h.press = [] (const std::string &id) { change_option(id, Press::ok); };

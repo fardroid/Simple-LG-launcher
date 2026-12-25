@@ -675,5 +675,12 @@
 	"The page works while this screen is open. Back closes both.": "Pagina funcționează cât timp acest ecran este deschis. Înapoi le închide pe amândouă.",
 	"The phone is connected": "Telefonul este conectat",
 	"Waiting for a phone…": "Se așteaptă un telefon…",
-	"The command did not work": "Comanda nu a reușit"
+	"The command did not work": "Comanda nu a reușit",
+	"Icon style": "Stilul pictogramelor",
+	"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.": "Așa cum sunt sau doar siglele într-o singură culoare, pe dale identice. Sticlă: dalele sunt din aceeași sticlă ca widgeturile, cu aceleași setări.",
+	"As they are": "Așa cum sunt",
+	"Dark tiles": "Dale închise",
+	"Light tiles": "Dale deschise",
+	"Theme colour": "Culoarea temei",
+	"Keep its own colours": "Păstrează culorile proprii"
 }

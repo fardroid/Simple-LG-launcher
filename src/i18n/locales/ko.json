@@ -776,5 +776,12 @@
 	"The phone has to be in the same network as the TV.": "휴대폰은 TV와 같은 네트워크에 있어야 합니다.",
 	"The page works while this screen is open. Back closes both.": "이 화면이 열려 있는 동안 페이지가 작동합니다. 뒤로를 누르면 둘 다 닫힙니다.",
 	"The phone is connected": "휴대폰이 연결되었습니다",
-	"Waiting for a phone…": "휴대폰을 기다리는 중…"
+	"Waiting for a phone…": "휴대폰을 기다리는 중…",
+	"Icon style": "아이콘 스타일",
+	"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.": "원래대로 표시하거나 로고만 한 가지 색으로 똑같은 타일에 표시합니다. 유리: 위젯과 같은 유리로 된 타일이며 같은 설정을 따릅니다.",
+	"As they are": "원래대로",
+	"Dark tiles": "어두운 타일",
+	"Light tiles": "밝은 타일",
+	"Theme colour": "테마 색",
+	"Keep its own colours": "원래 색 유지"
 }

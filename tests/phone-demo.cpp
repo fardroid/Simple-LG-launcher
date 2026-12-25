@@ -5,10 +5,14 @@
 #include "data/order.h"
 #include "data/phone.h"
 #include "data/prefs.h"
+#include "gfx/mono.h"
 #include "i18n/i18n.h"
 #include "sys/fs.h"
 #include "sys/http.h"
 #include "sys/luna.h"
+
+#include <CoreGraphics/CoreGraphics.h>
+#include <ImageIO/ImageIO.h>
 
 #include <algorithm>
 #include <condition_variable>
@@ -32,6 +36,30 @@ void post_main (std::function<void()> fn) { std::lock_guard<std::mutex> l(lock);
 
 static const std::string DATA = std::string(getcwd(nullptr, 0)) + "/build/phone-demo";
 static UserConfig cfg;
+
+/** An icon's logo, decoded by the Mac. */
+static bool logo (const std::string &path, std::string &png) {
+	CFURLRef url = CFURLCreateFromFileSystemRepresentation(nullptr, (const UInt8 *)path.data(), (CFIndex)path.size(), false);
+	CGImageSourceRef src = CGImageSourceCreateWithURL(url, nullptr);
+	CGImageRef im = src ? CGImageSourceCreateImageAtIndex(src, 0, nullptr) : nullptr;
+	CFRelease(url);
+	if (src) CFRelease(src);
+	if (!im) return false;
+	Pixels p;
+	p.w = (int)CGImageGetWidth(im);
+	p.h = (int)CGImageGetHeight(im);
+	p.rgba.assign((size_t)p.w * p.h * 4, 0);
+	CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+	CGContextRef ctx = CGBitmapContextCreate(p.rgba.data(), p.w, p.h, 8, p.w * 4, space, kCGImageAlphaPremultipliedLast);
+	CGContextDrawImage(ctx, CGRectMake(0, 0, p.w, p.h), im);
+	CGContextRelease(ctx);
+	CGColorSpaceRelease(space);
+	CGImageRelease(im);
+	for (size_t i = 0; i < p.rgba.size(); i += 4) if (int a = p.rgba[i + 3]) for (int k = 0; k < 3; k++) p.rgba[i + k] = (unsigned char)std::min(255, p.rgba[i + k] * 255 / a);
+	auto shape = logo_shape(p);
+	if (shape) png = shape_png(*shape);
+	return shape != nullptr;
+}
 
 static std::vector<PhoneTile> tiles () {
 	struct Made { const char *key, *label, *image, *glyph, *color, *kind; };
@@ -92,6 +120,7 @@ int main (int argc, char **argv) {
 	h.dim = [] { return 0.f; };
 	h.show_picture = [&] (const std::string &p) { pictured = p; };
 	h.icon = [] (const std::string &p, std::string &d) { return read_file(p, d); };
+	h.logo = logo;
 	static SystemInfo info;
 	info.version = "2.7.1";
 	info.tv_tag = "ru-RU";

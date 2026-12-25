@@ -675,5 +675,12 @@
 	"The page works while this screen is open. Back closes both.": "Η σελίδα λειτουργεί όσο αυτή η οθόνη είναι ανοιχτή. Το «Πίσω» κλείνει και τα δύο.",
 	"The phone is connected": "Το τηλέφωνο είναι συνδεδεμένο",
 	"Waiting for a phone…": "Αναμονή για τηλέφωνο…",
-	"The command did not work": "Η εντολή απέτυχε"
+	"The command did not work": "Η εντολή απέτυχε",
+	"Icon style": "Στιλ εικονιδίων",
+	"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.": "Όπως είναι, ή μόνο τα λογότυπα σε ένα χρώμα, σε όμοια πλακίδια. Γυαλί: τα πλακίδια είναι από το ίδιο γυαλί με τα widget, με τις ίδιες ρυθμίσεις.",
+	"As they are": "Όπως είναι",
+	"Dark tiles": "Σκούρα πλακίδια",
+	"Light tiles": "Ανοιχτά πλακίδια",
+	"Theme colour": "Χρώμα θέματος",
+	"Keep its own colours": "Διατήρηση των δικών του χρωμάτων"
 }

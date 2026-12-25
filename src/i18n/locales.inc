@@ -677,6 +677,13 @@ static const Entry LOCALE_AZ[] = {
 	{"The phone is connected", "Telefon qoşulub"},
 	{"Waiting for a phone…", "Telefon gözlənilir…"},
 	{"The command did not work", "Əmr yerinə yetirilmədi"},
+	{"Icon style", "İkon üslubu"},
+	{"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.", "Olduğu kimi və ya yalnız bir rəngli loqolar, hamısı eyni plitələrdə. Şüşə: plitələr vidcetlərlə eyni şüşədəndir, onun ayarları ilə."},
+	{"As they are", "Olduğu kimi"},
+	{"Dark tiles", "Tünd plitələr"},
+	{"Light tiles", "Açıq plitələr"},
+	{"Theme colour", "Mövzu rəngi"},
+	{"Keep its own colours", "Öz rənglərini saxla"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_BE[] = {
@@ -1357,6 +1364,13 @@ static const Entry LOCALE_BE[] = {
 	{"The phone is connected", "Тэлефон падключаны"},
 	{"Waiting for a phone…", "Чакаю тэлефон…"},
 	{"The command did not work", "Каманда не выканалася"},
+	{"Icon style", "Стыль значкоў"},
+	{"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.", "Як ёсць або толькі лагатыпы аднаго колеру на аднолькавых плітках. Шкло: пліткі з таго ж шкла, што і віджэты, з тымі ж наладамі."},
+	{"As they are", "Як ёсць"},
+	{"Dark tiles", "Цёмныя пліткі"},
+	{"Light tiles", "Светлыя пліткі"},
+	{"Theme colour", "Колер тэмы"},
+	{"Keep its own colours", "Пакінуць свае колеры"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_BG[] = {
@@ -2037,6 +2051,13 @@ static const Entry LOCALE_BG[] = {
 	{"The phone is connected", "Телефонът е свързан"},
 	{"Waiting for a phone…", "Изчаква се телефон…"},
 	{"The command did not work", "Командата не успя"},
+	{"Icon style", "Стил на иконите"},
+	{"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.", "Както са, или само логотата в един цвят върху еднакви плочки. Стъкло: плочките са от същото стъкло като уиджетите, със същите настройки."},
+	{"As they are", "Както са"},
+	{"Dark tiles", "Тъмни плочки"},
+	{"Light tiles", "Светли плочки"},
+	{"Theme colour", "Цвят на темата"},
+	{"Keep its own colours", "Запазване на собствените цветове"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_CA[] = {
@@ -2717,6 +2738,13 @@ static const Entry LOCALE_CA[] = {
 	{"The phone is connected", "El telèfon està connectat"},
 	{"Waiting for a phone…", "S’espera un telèfon…"},
 	{"The command did not work", "L’ordre no ha funcionat"},
+	{"Icon style", "Estil de les icones"},
+	{"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.", "Tal com són, o només els logotips en un sol color, sobre rajoles totes iguals. Vidre: les rajoles són del mateix vidre que els ginys, amb la mateixa configuració."},
+	{"As they are", "Tal com són"},
+	{"Dark tiles", "Rajoles fosques"},
+	{"Light tiles", "Rajoles clares"},
+	{"Theme colour", "Color del tema"},
+	{"Keep its own colours", "Conserva els seus colors"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_CS[] = {
@@ -3397,6 +3425,13 @@ static const Entry LOCALE_CS[] = {
 	{"The phone is connected", "Telefon je připojen"},
 	{"Waiting for a phone…", "Čekám na telefon…"},
 	{"The command did not work", "Příkaz se nezdařil"},
+	{"Icon style", "Styl ikon"},
+	{"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.", "Tak, jak jsou, nebo jen loga v jedné barvě na stejných dlaždicích. Sklo: dlaždice jsou ze stejného skla jako widgety, se stejným nastavením."},
+	{"As they are", "Tak, jak jsou"},
+	{"Dark tiles", "Tmavé dlaždice"},
+	{"Light tiles", "Světlé dlaždice"},
+	{"Theme colour", "Barva motivu"},
+	{"Keep its own colours", "Ponechat vlastní barvy"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_DA[] = {
@@ -4077,6 +4112,13 @@ static const Entry LOCALE_DA[] = {
 	{"The phone is connected", "Telefonen er forbundet"},
 	{"Waiting for a phone…", "Venter på en telefon…"},
 	{"The command did not work", "Kommandoen virkede ikke"},
+	{"Icon style", "Ikonstil"},
+	{"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.", "Som de er, eller kun logoerne i én farve på ens felter. Glas: felterne er af samme glas som widgets, med de samme indstillinger."},
+	{"As they are", "Som de er"},
+	{"Dark tiles", "Mørke felter"},
+	{"Light tiles", "Lyse felter"},
+	{"Theme colour", "Temaets farve"},
+	{"Keep its own colours", "Behold egne farver"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_DE[] = {
@@ -4858,6 +4900,13 @@ static const Entry LOCALE_DE[] = {
 	{"The page works while this screen is open. Back closes both.", "Die Seite funktioniert, solange dieser Bildschirm offen ist. „Zurück“ schließt beides."},
 	{"The phone is connected", "Das Handy ist verbunden"},
 	{"Waiting for a phone…", "Warte auf ein Handy…"},
+	{"Icon style", "Symbolstil"},
+	{"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.", "Wie sie sind oder nur die Logos in einer Farbe auf einheitlichen Kacheln. Glas: Die Kacheln sind aus demselben Glas wie die Widgets, mit denselben Einstellungen."},
+	{"As they are", "Wie sie sind"},
+	{"Dark tiles", "Dunkle Kacheln"},
+	{"Light tiles", "Helle Kacheln"},
+	{"Theme colour", "Farbe des Themas"},
+	{"Keep its own colours", "Eigene Farben behalten"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_EL[] = {
@@ -5538,6 +5587,13 @@ static const Entry LOCALE_EL[] = {
 	{"The phone is connected", "Το τηλέφωνο είναι συνδεδεμένο"},
 	{"Waiting for a phone…", "Αναμονή για τηλέφωνο…"},
 	{"The command did not work", "Η εντολή απέτυχε"},
+	{"Icon style", "Στιλ εικονιδίων"},
+	{"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.", "Όπως είναι, ή μόνο τα λογότυπα σε ένα χρώμα, σε όμοια πλακίδια. Γυαλί: τα πλακίδια είναι από το ίδιο γυαλί με τα widget, με τις ίδιες ρυθμίσεις."},
+	{"As they are", "Όπως είναι"},
+	{"Dark tiles", "Σκούρα πλακίδια"},
+	{"Light tiles", "Ανοιχτά πλακίδια"},
+	{"Theme colour", "Χρώμα θέματος"},
+	{"Keep its own colours", "Διατήρηση των δικών του χρωμάτων"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_ES[] = {
@@ -6319,6 +6375,13 @@ static const Entry LOCALE_ES[] = {
 	{"The page works while this screen is open. Back closes both.", "La página funciona mientras esta pantalla está abierta. Atrás cierra las dos."},
 	{"The phone is connected", "El teléfono está conectado"},
 	{"Waiting for a phone…", "Esperando un teléfono…"},
+	{"Icon style", "Estilo de los iconos"},
+	{"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.", "Tal como son, o solo los logotipos en un color, sobre mosaicos todos iguales. Cristal: los mosaicos son del mismo cristal que los widgets, con los mismos ajustes."},
+	{"As they are", "Tal como son"},
+	{"Dark tiles", "Mosaicos oscuros"},
+	{"Light tiles", "Mosaicos claros"},
+	{"Theme colour", "Color del tema"},
+	{"Keep its own colours", "Conservar sus colores"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_ET[] = {
@@ -6999,6 +7062,13 @@ static const Entry LOCALE_ET[] = {
 	{"The phone is connected", "Telefon on ühendatud"},
 	{"Waiting for a phone…", "Ootan telefoni…"},
 	{"The command did not work", "Käsk ei õnnestunud"},
+	{"Icon style", "Ikoonide stiil"},
+	{"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.", "Nii nagu on või ainult logod ühes värvis ühesugustel paanidel. Klaas: paanid on samast klaasist kui vidinad, samade seadetega."},
+	{"As they are", "Nii nagu on"},
+	{"Dark tiles", "Tumedad paanid"},
+	{"Light tiles", "Heledad paanid"},
+	{"Theme colour", "Teema värv"},
+	{"Keep its own colours", "Säilita oma värvid"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_FI[] = {
@@ -7679,6 +7749,13 @@ static const Entry LOCALE_FI[] = {
 	{"The phone is connected", "Puhelin on yhdistetty"},
 	{"Waiting for a phone…", "Odotetaan puhelinta…"},
 	{"The command did not work", "Komento ei toiminut"},
+	{"Icon style", "Kuvakkeiden tyyli"},
+	{"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.", "Sellaisinaan tai vain logot yhdellä värillä samanlaisilla ruuduilla. Lasi: ruudut ovat samaa lasia kuin widgetit, samoilla asetuksilla."},
+	{"As they are", "Sellaisinaan"},
+	{"Dark tiles", "Tummat ruudut"},
+	{"Light tiles", "Vaaleat ruudut"},
+	{"Theme colour", "Teeman väri"},
+	{"Keep its own colours", "Säilytä omat värit"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_FR[] = {
@@ -8460,6 +8537,13 @@ static const Entry LOCALE_FR[] = {
 	{"The page works while this screen is open. Back closes both.", "La page fonctionne tant que cet écran est ouvert. Retour ferme les deux."},
 	{"The phone is connected", "Le téléphone est connecté"},
 	{"Waiting for a phone…", "En attente d’un téléphone…"},
+	{"Icon style", "Style des icônes"},
+	{"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.", "Telles quelles, ou seulement les logos en une couleur, sur des vignettes toutes identiques. Verre : les vignettes sont du même verre que les widgets, avec les mêmes réglages."},
+	{"As they are", "Telles quelles"},
+	{"Dark tiles", "Vignettes sombres"},
+	{"Light tiles", "Vignettes claires"},
+	{"Theme colour", "Couleur du thème"},
+	{"Keep its own colours", "Garder ses propres couleurs"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_HR[] = {
@@ -9140,6 +9224,13 @@ static const Entry LOCALE_HR[] = {
 	{"The phone is connected", "Telefon je povezan"},
 	{"Waiting for a phone…", "Čekam telefon…"},
 	{"The command did not work", "Naredba nije uspjela"},
+	{"Icon style", "Stil ikona"},
+	{"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.", "Kakve jesu ili samo logotipi u jednoj boji na jednakim pločicama. Staklo: pločice su od istog stakla kao widgeti, s istim postavkama."},
+	{"As they are", "Kakve jesu"},
+	{"Dark tiles", "Tamne pločice"},
+	{"Light tiles", "Svijetle pločice"},
+	{"Theme colour", "Boja teme"},
+	{"Keep its own colours", "Zadrži vlastite boje"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_HU[] = {
@@ -9820,6 +9911,13 @@ static const Entry LOCALE_HU[] = {
 	{"The phone is connected", "A telefon csatlakozott"},
 	{"Waiting for a phone…", "Várakozás a telefonra…"},
 	{"The command did not work", "A parancs nem sikerült"},
+	{"Icon style", "Ikonok stílusa"},
+	{"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.", "Ahogy vannak, vagy csak a logók egy színben, egyforma csempéken. Üveg: a csempék ugyanabból az üvegből vannak, mint a widgetek, ugyanazokkal a beállításokkal."},
+	{"As they are", "Ahogy vannak"},
+	{"Dark tiles", "Sötét csempék"},
+	{"Light tiles", "Világos csempék"},
+	{"Theme colour", "A téma színe"},
+	{"Keep its own colours", "Saját színek megtartása"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_ID[] = {
@@ -10500,6 +10598,13 @@ static const Entry LOCALE_ID[] = {
 	{"The phone is connected", "Ponsel terhubung"},
 	{"Waiting for a phone…", "Menunggu ponsel…"},
 	{"The command did not work", "Perintah tidak berhasil"},
+	{"Icon style", "Gaya ikon"},
+	{"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.", "Apa adanya, atau hanya logonya dalam satu warna, di atas petak yang seragam. Kaca: petak dari kaca yang sama dengan widget, dengan pengaturannya."},
+	{"As they are", "Apa adanya"},
+	{"Dark tiles", "Petak gelap"},
+	{"Light tiles", "Petak terang"},
+	{"Theme colour", "Warna tema"},
+	{"Keep its own colours", "Pertahankan warna aslinya"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_IT[] = {
@@ -11281,6 +11386,13 @@ static const Entry LOCALE_IT[] = {
 	{"The page works while this screen is open. Back closes both.", "La pagina funziona finché questa schermata è aperta. Indietro chiude entrambe."},
 	{"The phone is connected", "Il telefono è connesso"},
 	{"Waiting for a phone…", "In attesa di un telefono…"},
+	{"Icon style", "Stile delle icone"},
+	{"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.", "Così come sono, o solo i loghi in un colore, su riquadri tutti uguali. Vetro: i riquadri sono dello stesso vetro dei widget, con le stesse impostazioni."},
+	{"As they are", "Così come sono"},
+	{"Dark tiles", "Riquadri scuri"},
+	{"Light tiles", "Riquadri chiari"},
+	{"Theme colour", "Colore del tema"},
+	{"Keep its own colours", "Mantieni i suoi colori"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_JA[] = {
@@ -12062,6 +12174,13 @@ static const Entry LOCALE_JA[] = {
 	{"The page works while this screen is open. Back closes both.", "この画面を開いている間だけページを使えます。「戻る」で両方閉じます。"},
 	{"The phone is connected", "スマートフォンが接続されています"},
 	{"Waiting for a phone…", "スマートフォンを待っています…"},
+	{"Icon style", "アイコンのスタイル"},
+	{"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.", "そのまま、またはロゴだけを1色で同じ形のタイルに表示します。ガラス：ウィジェットと同じガラスのタイルで、同じ設定が使われます。"},
+	{"As they are", "そのまま"},
+	{"Dark tiles", "暗いタイル"},
+	{"Light tiles", "明るいタイル"},
+	{"Theme colour", "テーマの色"},
+	{"Keep its own colours", "元の色のままにする"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_KO[] = {
@@ -12843,6 +12962,13 @@ static const Entry LOCALE_KO[] = {
 	{"The page works while this screen is open. Back closes both.", "이 화면이 열려 있는 동안 페이지가 작동합니다. 뒤로를 누르면 둘 다 닫힙니다."},
 	{"The phone is connected", "휴대폰이 연결되었습니다"},
 	{"Waiting for a phone…", "휴대폰을 기다리는 중…"},
+	{"Icon style", "아이콘 스타일"},
+	{"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.", "원래대로 표시하거나 로고만 한 가지 색으로 똑같은 타일에 표시합니다. 유리: 위젯과 같은 유리로 된 타일이며 같은 설정을 따릅니다."},
+	{"As they are", "원래대로"},
+	{"Dark tiles", "어두운 타일"},
+	{"Light tiles", "밝은 타일"},
+	{"Theme colour", "테마 색"},
+	{"Keep its own colours", "원래 색 유지"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_LT[] = {
@@ -13523,6 +13649,13 @@ static const Entry LOCALE_LT[] = {
 	{"The phone is connected", "Telefonas prijungtas"},
 	{"Waiting for a phone…", "Laukiama telefono…"},
 	{"The command did not work", "Komanda nepavyko"},
+	{"Icon style", "Piktogramų stilius"},
+	{"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.", "Tokios, kokios yra, arba tik vienos spalvos logotipai ant vienodų plytelių. Stiklas: plytelės iš to paties stiklo kaip valdikliai, su tais pačiais nustatymais."},
+	{"As they are", "Tokios, kokios yra"},
+	{"Dark tiles", "Tamsios plytelės"},
+	{"Light tiles", "Šviesios plytelės"},
+	{"Theme colour", "Temos spalva"},
+	{"Keep its own colours", "Palikti savas spalvas"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_LV[] = {
@@ -14203,6 +14336,13 @@ static const Entry LOCALE_LV[] = {
 	{"The phone is connected", "Tālrunis ir savienots"},
 	{"Waiting for a phone…", "Gaida tālruni…"},
 	{"The command did not work", "Komanda neizdevās"},
+	{"Icon style", "Ikonu stils"},
+	{"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.", "Tādas, kādas ir, vai tikai logotipi vienā krāsā uz vienādām flīzēm. Stikls: flīzes ir no tā paša stikla kā logrīki, ar tiem pašiem iestatījumiem."},
+	{"As they are", "Tādas, kādas ir"},
+	{"Dark tiles", "Tumšas flīzes"},
+	{"Light tiles", "Gaišas flīzes"},
+	{"Theme colour", "Motīva krāsa"},
+	{"Keep its own colours", "Paturēt savas krāsas"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_NL[] = {
@@ -14883,6 +15023,13 @@ static const Entry LOCALE_NL[] = {
 	{"The phone is connected", "De telefoon is verbonden"},
 	{"Waiting for a phone…", "Wachten op een telefoon…"},
 	{"The command did not work", "De opdracht is niet gelukt"},
+	{"Icon style", "Pictogramstijl"},
+	{"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.", "Zoals ze zijn, of alleen de logo's in één kleur op tegels die allemaal gelijk zijn. Glas: de tegels zijn van hetzelfde glas als de widgets, met dezelfde instellingen."},
+	{"As they are", "Zoals ze zijn"},
+	{"Dark tiles", "Donkere tegels"},
+	{"Light tiles", "Lichte tegels"},
+	{"Theme colour", "Themakleur"},
+	{"Keep its own colours", "Eigen kleuren behouden"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_NO[] = {
@@ -15563,6 +15710,13 @@ static const Entry LOCALE_NO[] = {
 	{"The phone is connected", "Telefonen er tilkoblet"},
 	{"Waiting for a phone…", "Venter på en telefon…"},
 	{"The command did not work", "Kommandoen virket ikke"},
+	{"Icon style", "Ikonstil"},
+	{"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.", "Som de er, eller bare logoene i én farge på like fliser. Glass: flisene er av samme glass som widgetene, med de samme innstillingene."},
+	{"As they are", "Som de er"},
+	{"Dark tiles", "Mørke fliser"},
+	{"Light tiles", "Lyse fliser"},
+	{"Theme colour", "Temaets farge"},
+	{"Keep its own colours", "Behold egne farger"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_PL[] = {
@@ -16344,6 +16498,13 @@ static const Entry LOCALE_PL[] = {
 	{"The page works while this screen is open. Back closes both.", "Strona działa, dopóki ten ekran jest otwarty. Wstecz zamyka jedno i drugie."},
 	{"The phone is connected", "Telefon jest połączony"},
 	{"Waiting for a phone…", "Czekam na telefon…"},
+	{"Icon style", "Styl ikon"},
+	{"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.", "Takie, jakie są, albo same logo w jednym kolorze na jednakowych kafelkach. Szkło: kafelki są z tego samego szkła co widżety, z tymi samymi ustawieniami."},
+	{"As they are", "Takie, jakie są"},
+	{"Dark tiles", "Ciemne kafelki"},
+	{"Light tiles", "Jasne kafelki"},
+	{"Theme colour", "Kolor motywu"},
+	{"Keep its own colours", "Zachowaj własne kolory"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_PT[] = {
@@ -17125,6 +17286,13 @@ static const Entry LOCALE_PT[] = {
 	{"The page works while this screen is open. Back closes both.", "A página funciona enquanto esta tela está aberta. Voltar fecha as duas."},
 	{"The phone is connected", "O telefone está conectado"},
 	{"Waiting for a phone…", "Aguardando um telefone…"},
+	{"Icon style", "Estilo dos ícones"},
+	{"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.", "Como são, ou só os logotipos em uma cor, em mosaicos todos iguais. Vidro: os mosaicos são do mesmo vidro dos widgets, com as mesmas configurações."},
+	{"As they are", "Como são"},
+	{"Dark tiles", "Mosaicos escuros"},
+	{"Light tiles", "Mosaicos claros"},
+	{"Theme colour", "Cor do tema"},
+	{"Keep its own colours", "Manter as cores próprias"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_RO[] = {
@@ -17805,6 +17973,13 @@ static const Entry LOCALE_RO[] = {
 	{"The phone is connected", "Telefonul este conectat"},
 	{"Waiting for a phone…", "Se așteaptă un telefon…"},
 	{"The command did not work", "Comanda nu a reușit"},
+	{"Icon style", "Stilul pictogramelor"},
+	{"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.", "Așa cum sunt sau doar siglele într-o singură culoare, pe dale identice. Sticlă: dalele sunt din aceeași sticlă ca widgeturile, cu aceleași setări."},
+	{"As they are", "Așa cum sunt"},
+	{"Dark tiles", "Dale închise"},
+	{"Light tiles", "Dale deschise"},
+	{"Theme colour", "Culoarea temei"},
+	{"Keep its own colours", "Păstrează culorile proprii"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_SK[] = {
@@ -18485,6 +18660,13 @@ static const Entry LOCALE_SK[] = {
 	{"The phone is connected", "Telefón je pripojený"},
 	{"Waiting for a phone…", "Čakám na telefón…"},
 	{"The command did not work", "Príkaz sa nepodaril"},
+	{"Icon style", "Štýl ikon"},
+	{"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.", "Tak, ako sú, alebo len logá v jednej farbe na rovnakých dlaždiciach. Sklo: dlaždice sú z rovnakého skla ako widgety, s rovnakými nastaveniami."},
+	{"As they are", "Tak, ako sú"},
+	{"Dark tiles", "Tmavé dlaždice"},
+	{"Light tiles", "Svetlé dlaždice"},
+	{"Theme colour", "Farba motívu"},
+	{"Keep its own colours", "Ponechať vlastné farby"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_SL[] = {
@@ -19165,6 +19347,13 @@ static const Entry LOCALE_SL[] = {
 	{"The phone is connected", "Telefon je povezan"},
 	{"Waiting for a phone…", "Čakam na telefon…"},
 	{"The command did not work", "Ukaz ni uspel"},
+	{"Icon style", "Slog ikon"},
+	{"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.", "Takšne, kot so, ali samo logotipi v eni barvi na enakih ploščicah. Steklo: ploščice so iz istega stekla kot pripomočki, z istimi nastavitvami."},
+	{"As they are", "Takšne, kot so"},
+	{"Dark tiles", "Temne ploščice"},
+	{"Light tiles", "Svetle ploščice"},
+	{"Theme colour", "Barva teme"},
+	{"Keep its own colours", "Ohrani lastne barve"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_SR[] = {
@@ -19845,6 +20034,13 @@ static const Entry LOCALE_SR[] = {
 	{"The phone is connected", "Telefon je povezan"},
 	{"Waiting for a phone…", "Čekam telefon…"},
 	{"The command did not work", "Komanda nije uspela"},
+	{"Icon style", "Stil ikona"},
+	{"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.", "Kakve jesu ili samo logotipi u jednoj boji na jednakim pločicama. Staklo: pločice su od istog stakla kao vidžeti, sa istim podešavanjima."},
+	{"As they are", "Kakve jesu"},
+	{"Dark tiles", "Tamne pločice"},
+	{"Light tiles", "Svetle pločice"},
+	{"Theme colour", "Boja teme"},
+	{"Keep its own colours", "Zadrži sopstvene boje"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_SV[] = {
@@ -20525,6 +20721,13 @@ static const Entry LOCALE_SV[] = {
 	{"The phone is connected", "Telefonen är ansluten"},
 	{"Waiting for a phone…", "Väntar på en telefon…"},
 	{"The command did not work", "Kommandot fungerade inte"},
+	{"Icon style", "Ikonstil"},
+	{"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.", "Som de är, eller bara logotyperna i en färg på likadana brickor. Glas: brickorna är av samma glas som widgetarna, med samma inställningar."},
+	{"As they are", "Som de är"},
+	{"Dark tiles", "Mörka brickor"},
+	{"Light tiles", "Ljusa brickor"},
+	{"Theme colour", "Temats färg"},
+	{"Keep its own colours", "Behåll egna färger"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_TR[] = {
@@ -21306,6 +21509,13 @@ static const Entry LOCALE_TR[] = {
 	{"The page works while this screen is open. Back closes both.", "Sayfa, bu ekran açıkken çalışır. Geri tuşu ikisini de kapatır."},
 	{"The phone is connected", "Telefon bağlı"},
 	{"Waiting for a phone…", "Telefon bekleniyor…"},
+	{"Icon style", "Simge stili"},
+	{"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.", "Olduğu gibi ya da yalnızca tek renkli logolar, hepsi aynı kutucuklarda. Cam: kutucuklar widget'larla aynı camdandır ve aynı ayarları kullanır."},
+	{"As they are", "Olduğu gibi"},
+	{"Dark tiles", "Koyu kutucuklar"},
+	{"Light tiles", "Açık kutucuklar"},
+	{"Theme colour", "Tema rengi"},
+	{"Keep its own colours", "Kendi renklerini koru"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_UK[] = {
@@ -22087,6 +22297,13 @@ static const Entry LOCALE_UK[] = {
 	{"The page works while this screen is open. Back closes both.", "Сторінка працює, доки відкрито цей екран. «Назад» закриває і те, і інше."},
 	{"The phone is connected", "Телефон підключено"},
 	{"Waiting for a phone…", "Чекаю на телефон…"},
+	{"Icon style", "Стиль значків"},
+	{"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.", "Як є або лише логотипи одного кольору на однакових плитках. Скло: плитки з того самого скла, що й віджети, з тими самими налаштуваннями."},
+	{"As they are", "Як є"},
+	{"Dark tiles", "Темні плитки"},
+	{"Light tiles", "Світлі плитки"},
+	{"Theme colour", "Колір теми"},
+	{"Keep its own colours", "Залишити власні кольори"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_VI[] = {
@@ -22767,6 +22984,13 @@ static const Entry LOCALE_VI[] = {
 	{"The phone is connected", "Điện thoại đã kết nối"},
 	{"Waiting for a phone…", "Đang chờ điện thoại…"},
 	{"The command did not work", "Lệnh không thực hiện được"},
+	{"Icon style", "Kiểu biểu tượng"},
+	{"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.", "Giữ nguyên, hoặc chỉ logo một màu trên các ô giống nhau. Kính: các ô làm từ cùng loại kính với tiện ích, theo cùng cài đặt."},
+	{"As they are", "Giữ nguyên"},
+	{"Dark tiles", "Ô tối"},
+	{"Light tiles", "Ô sáng"},
+	{"Theme colour", "Màu chủ đề"},
+	{"Keep its own colours", "Giữ màu riêng"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_ZH[] = {
@@ -23548,6 +23772,13 @@ static const Entry LOCALE_ZH[] = {
 	{"The page works while this screen is open. Back closes both.", "此界面打开时页面才可用。按返回键会同时关闭两者。"},
 	{"The phone is connected", "手机已连接"},
 	{"Waiting for a phone…", "正在等待手机…"},
+	{"Icon style", "图标样式"},
+	{"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.", "保持原样，或只显示单色标志，放在统一的磁贴上。玻璃：磁贴与小组件使用同样的玻璃，并沿用其设置。"},
+	{"As they are", "保持原样"},
+	{"Dark tiles", "深色磁贴"},
+	{"Light tiles", "浅色磁贴"},
+	{"Theme colour", "主题颜色"},
+	{"Keep its own colours", "保留原有颜色"},
 	{nullptr, nullptr}
 };
 static const Locale LOCALES[] = {

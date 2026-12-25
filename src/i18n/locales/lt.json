@@ -675,5 +675,12 @@
 	"The page works while this screen is open. Back closes both.": "Puslapis veikia, kol šis ekranas atidarytas. „Atgal“ uždaro abu.",
 	"The phone is connected": "Telefonas prijungtas",
 	"Waiting for a phone…": "Laukiama telefono…",
-	"The command did not work": "Komanda nepavyko"
+	"The command did not work": "Komanda nepavyko",
+	"Icon style": "Piktogramų stilius",
+	"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.": "Tokios, kokios yra, arba tik vienos spalvos logotipai ant vienodų plytelių. Stiklas: plytelės iš to paties stiklo kaip valdikliai, su tais pačiais nustatymais.",
+	"As they are": "Tokios, kokios yra",
+	"Dark tiles": "Tamsios plytelės",
+	"Light tiles": "Šviesios plytelės",
+	"Theme colour": "Temos spalva",
+	"Keep its own colours": "Palikti savas spalvas"
 }

@@ -675,5 +675,12 @@
 	"The page works while this screen is open. Back closes both.": "Lapa darbojas, kamēr šis ekrāns ir atvērts. “Atpakaļ” aizver abus.",
 	"The phone is connected": "Tālrunis ir savienots",
 	"Waiting for a phone…": "Gaida tālruni…",
-	"The command did not work": "Komanda neizdevās"
+	"The command did not work": "Komanda neizdevās",
+	"Icon style": "Ikonu stils",
+	"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.": "Tādas, kādas ir, vai tikai logotipi vienā krāsā uz vienādām flīzēm. Stikls: flīzes ir no tā paša stikla kā logrīki, ar tiem pašiem iestatījumiem.",
+	"As they are": "Tādas, kādas ir",
+	"Dark tiles": "Tumšas flīzes",
+	"Light tiles": "Gaišas flīzes",
+	"Theme colour": "Motīva krāsa",
+	"Keep its own colours": "Paturēt savas krāsas"
 }

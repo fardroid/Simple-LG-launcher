@@ -675,5 +675,12 @@
 	"The page works while this screen is open. Back closes both.": "Səhifə bu ekran açıq olduqca işləyir. “Geri” hər ikisini bağlayır.",
 	"The phone is connected": "Telefon qoşulub",
 	"Waiting for a phone…": "Telefon gözlənilir…",
-	"The command did not work": "Əmr yerinə yetirilmədi"
+	"The command did not work": "Əmr yerinə yetirilmədi",
+	"Icon style": "İkon üslubu",
+	"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.": "Olduğu kimi və ya yalnız bir rəngli loqolar, hamısı eyni plitələrdə. Şüşə: plitələr vidcetlərlə eyni şüşədəndir, onun ayarları ilə.",
+	"As they are": "Olduğu kimi",
+	"Dark tiles": "Tünd plitələr",
+	"Light tiles": "Açıq plitələr",
+	"Theme colour": "Mövzu rəngi",
+	"Keep its own colours": "Öz rənglərini saxla"
 }

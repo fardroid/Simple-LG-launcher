@@ -675,5 +675,12 @@
 	"The page works while this screen is open. Back closes both.": "Halaman ini berfungsi selama layar ini terbuka. Kembali menutup keduanya.",
 	"The phone is connected": "Ponsel terhubung",
 	"Waiting for a phone…": "Menunggu ponsel…",
-	"The command did not work": "Perintah tidak berhasil"
+	"The command did not work": "Perintah tidak berhasil",
+	"Icon style": "Gaya ikon",
+	"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.": "Apa adanya, atau hanya logonya dalam satu warna, di atas petak yang seragam. Kaca: petak dari kaca yang sama dengan widget, dengan pengaturannya.",
+	"As they are": "Apa adanya",
+	"Dark tiles": "Petak gelap",
+	"Light tiles": "Petak terang",
+	"Theme colour": "Warna tema",
+	"Keep its own colours": "Pertahankan warna aslinya"
 }

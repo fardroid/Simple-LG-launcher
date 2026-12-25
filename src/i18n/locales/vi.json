@@ -675,5 +675,12 @@
 	"The page works while this screen is open. Back closes both.": "Trang hoạt động khi màn hình này đang mở. Nút Quay lại đóng cả hai.",
 	"The phone is connected": "Điện thoại đã kết nối",
 	"Waiting for a phone…": "Đang chờ điện thoại…",
-	"The command did not work": "Lệnh không thực hiện được"
+	"The command did not work": "Lệnh không thực hiện được",
+	"Icon style": "Kiểu biểu tượng",
+	"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.": "Giữ nguyên, hoặc chỉ logo một màu trên các ô giống nhau. Kính: các ô làm từ cùng loại kính với tiện ích, theo cùng cài đặt.",
+	"As they are": "Giữ nguyên",
+	"Dark tiles": "Ô tối",
+	"Light tiles": "Ô sáng",
+	"Theme colour": "Màu chủ đề",
+	"Keep its own colours": "Giữ màu riêng"
 }

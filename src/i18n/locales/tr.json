@@ -776,5 +776,12 @@
 	"The phone has to be in the same network as the TV.": "Telefon, TV ile aynı ağda olmalıdır.",
 	"The page works while this screen is open. Back closes both.": "Sayfa, bu ekran açıkken çalışır. Geri tuşu ikisini de kapatır.",
 	"The phone is connected": "Telefon bağlı",
-	"Waiting for a phone…": "Telefon bekleniyor…"
+	"Waiting for a phone…": "Telefon bekleniyor…",
+	"Icon style": "Simge stili",
+	"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.": "Olduğu gibi ya da yalnızca tek renkli logolar, hepsi aynı kutucuklarda. Cam: kutucuklar widget'larla aynı camdandır ve aynı ayarları kullanır.",
+	"As they are": "Olduğu gibi",
+	"Dark tiles": "Koyu kutucuklar",
+	"Light tiles": "Açık kutucuklar",
+	"Theme colour": "Tema rengi",
+	"Keep its own colours": "Kendi renklerini koru"
 }

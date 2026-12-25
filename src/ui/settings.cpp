@@ -685,7 +685,7 @@ void Settings::draw_grid (double now, float top) {
 		if (lifted) gfx::shadow(frame, r, 18, 40, t.liftShadow);
 		gfx::set_alpha(dimmed ? 0.45f : 1);
 		gfx::ring(frame, r, 2 * s, t.tileBorder);
-		draw_tile_art(m, frame, r, s, (int)TILE, 100, t, f > 0.5f || lifted ? t.tileBgFocus : t.tileBg);
+		draw_tile_art(m, frame, r, s, (int)TILE, 100, t, tile_box(m, t, f > 0.5f || lifted));
 		if (is_checked) {
 			// the tick badge in the top right corner
 			Rect badge{frame.x + frame.w - (12 + 34) * s, frame.y + 12 * s, 34 * s, 34 * s};

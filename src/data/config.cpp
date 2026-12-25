@@ -18,6 +18,7 @@ const std::vector<std::string> LANG_SETTINGS = {"auto", "az", "id", "ca", "cs", 
 const std::vector<std::string> NEWS_COUNTRIES = {"AE", "AR", "AU", "BG", "BR", "CA", "CL", "CN", "CO", "CZ", "DE", "EG", "ES", "FR", "GB", "GR",
 	"HK", "HU", "ID", "IE", "IL", "IN", "IT", "JP", "KR", "LT", "LV", "MX", "MY", "NG", "NL", "NO", "NZ", "PE", "PH", "PL", "PT", "RO", "RS",
 	"RU", "SA", "SE", "SG", "SI", "SK", "TH", "TR", "TW", "UA", "US", "VN", "ZA"};
+const std::vector<std::string> ICON_STYLES = {"original", "dark", "light", "accent", "glass"};
 static const char *CLOCK_FONTS[] = {"inter", "tv", "poppins", "oswald", "mono", "serif"};
 static const size_t WALLPAPER_MAX_FILES = MAX_WALLPAPERS;
 
@@ -215,6 +216,9 @@ UserConfig parse_config (const std::string &raw) {
 	std::string theme = str(field(p, "theme"));
 	c.theme = theme_colors(theme).id;          // an unknown theme: the first, Evening sky
 	c.iconScale = ranged(field(p, "iconScale"), ranges::iconScale);
+	std::string style = str(field(p, "iconStyle"));
+	c.iconStyle = std::find(ICON_STYLES.begin(), ICON_STYLES.end(), style) != ICON_STYLES.end() ? style : "original";
+	c.plainIcons = string_list(field(p, "plainIcons")).value_or(std::vector<std::string>());
 	c.showLabels = not_false(field(p, "showLabels"));
 	c.labelsSelectedOnly = is_true(field(p, "labelsSelectedOnly"));
 	c.rows = field(p, "rows").is_number() && field(p, "rows").get<double>() == 2 ? 2 : 1;
@@ -309,7 +313,7 @@ std::string config_json (const UserConfig &c) {
 		{"names", c.names}, {"icons", c.icons}, {"links", links},
 		{"language", c.language}, {"appIds", list(c.appIds)}, {"hiddenIds", list(c.hiddenIds)}, {"sourceIds", c.sourceIds},
 		{"tileOrder", list(c.tileOrder)}, {"useHomebrew", c.useHomebrew}, {"closeHome", c.closeHome}, {"replaceHome", c.replaceHome}, {"checkUpdates", c.checkUpdates}, {"wipeOnUninstall", c.wipeOnUninstall}, {"pointer", c.pointer}, {"navSound", c.navSound},
-		{"hookBoot", c.hookBoot}, {"theme", c.theme}, {"iconScale", c.iconScale}, {"showLabels", c.showLabels},
+		{"hookBoot", c.hookBoot}, {"theme", c.theme}, {"iconScale", c.iconScale}, {"iconStyle", c.iconStyle}, {"plainIcons", c.plainIcons}, {"showLabels", c.showLabels},
 		{"labelsSelectedOnly", c.labelsSelectedOnly}, {"rows", c.rows}, {"sideMargin", c.sideMargin},
 		{"bottomMargin", c.bottomMargin}, {"cardSize", c.cardSize}, {"plates", c.plates}, {"glass", c.glass}, {"glassKind", c.glassKind}, {"frost", c.frost},
 		{"shadows", c.shadows}, {"rowPlate", c.rowPlate}, {"pixelShift", c.pixelShift}, {"clockFormat", c.clockFormat}, {"saverMinutes", c.saverMinutes},

@@ -14,9 +14,9 @@ const gfx::LiquidGlass LIQUID{60, 80, 1, 3};
 bool liquid_on (const UserConfig &cfg) { return cfg.glass && cfg.glassKind == "liquid" && gfx::liquid_available(); }
 
 // One layer of the plate: the glass (when there is one), then the colour over it, at `opacity`.
-void layer (Rect card, float radius, const TexturePtr &frost, const PlateLook &look, float opacity, float dim, bool liquid, bool shadow) {
+void layer (Rect card, float radius, const TexturePtr &frost, const PlateLook &look, float opacity, float dim, bool liquid, bool shadow, const gfx::LiquidGlass &shape = LIQUID) {
 	if (opacity <= 0) return;
-	if (frost && liquid) gfx::liquid(*frost, card, radius, opacity, 1 - dim, LIQUID);
+	if (frost && liquid) gfx::liquid(*frost, card, radius, opacity, 1 - dim, shape);
 	else if (frost) {
 		// the 960 x 540 glass is stretched over the whole screen; the card shows the part behind where it is on the screen now (a
 		// card growing in focus does not grow the picture behind it)
@@ -59,6 +59,18 @@ void draw_plate (Rect card, const Wallpaper &wp, const UserConfig &cfg, const Pl
 	layer(card, radius, frost, look, f < 1 ? f : 1, wp.dim(), liquid, cfg.shadows);
 	if (focus > 0) gfx::rect(card, radius, color(look.focus).with_alpha(look.focus.a * focus));
 	rim(card, liquid, radius);
+}
+
+void draw_glass_tile (Rect tile, float radius, const Wallpaper &wp, const UserConfig &cfg, const PlateLook &look, const PlateLook &old_look, float focus, float f) {
+	const TexturePtr &frost = cfg.glass ? wp.glass().frost : nullptr;
+	const TexturePtr &old_frost = cfg.glass ? wp.old_glass().frost : nullptr;
+	bool liquid = liquid_on(cfg);
+	// the cards' lens, as much smaller as the corners are
+	const gfx::LiquidGlass lens{radius, LIQUID.thickness * radius / LIQUID.bevel, LIQUID.dispersion, LIQUID.ior};
+	if (f < 1) layer(tile, radius, old_frost, old_look, frost || old_frost ? 1 : 1 - f, wp.dim(), liquid, false, lens);
+	layer(tile, radius, frost, look, f < 1 ? f : 1, wp.dim(), liquid, false, lens);
+	gfx::rect(tile, radius, {1, 1, 1, 0.1f + 0.12f * focus});
+	rim(tile, liquid, radius);
 }
 
 void draw_plate_over (Rect card, const TexturePtr &glass, const UserConfig &cfg, int band, float radius) {

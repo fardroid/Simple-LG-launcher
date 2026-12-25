@@ -776,5 +776,12 @@
 	"The phone has to be in the same network as the TV.": "スマートフォンはテレビと同じネットワークにある必要があります。",
 	"The page works while this screen is open. Back closes both.": "この画面を開いている間だけページを使えます。「戻る」で両方閉じます。",
 	"The phone is connected": "スマートフォンが接続されています",
-	"Waiting for a phone…": "スマートフォンを待っています…"
+	"Waiting for a phone…": "スマートフォンを待っています…",
+	"Icon style": "アイコンのスタイル",
+	"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.": "そのまま、またはロゴだけを1色で同じ形のタイルに表示します。ガラス：ウィジェットと同じガラスのタイルで、同じ設定が使われます。",
+	"As they are": "そのまま",
+	"Dark tiles": "暗いタイル",
+	"Light tiles": "明るいタイル",
+	"Theme colour": "テーマの色",
+	"Keep its own colours": "元の色のままにする"
 }

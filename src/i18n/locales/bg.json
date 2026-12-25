@@ -675,5 +675,12 @@
 	"The page works while this screen is open. Back closes both.": "Страницата работи, докато този екран е отворен. „Назад“ затваря и двете.",
 	"The phone is connected": "Телефонът е свързан",
 	"Waiting for a phone…": "Изчаква се телефон…",
-	"The command did not work": "Командата не успя"
+	"The command did not work": "Командата не успя",
+	"Icon style": "Стил на иконите",
+	"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.": "Както са, или само логотата в един цвят върху еднакви плочки. Стъкло: плочките са от същото стъкло като уиджетите, със същите настройки.",
+	"As they are": "Както са",
+	"Dark tiles": "Тъмни плочки",
+	"Light tiles": "Светли плочки",
+	"Theme colour": "Цвят на темата",
+	"Keep its own colours": "Запазване на собствените цветове"
 }

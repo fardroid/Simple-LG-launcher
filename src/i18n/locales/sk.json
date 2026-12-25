@@ -675,5 +675,12 @@
 	"The page works while this screen is open. Back closes both.": "Stránka funguje, kým je táto obrazovka otvorená. Späť zatvorí oboje.",
 	"The phone is connected": "Telefón je pripojený",
 	"Waiting for a phone…": "Čakám na telefón…",
-	"The command did not work": "Príkaz sa nepodaril"
+	"The command did not work": "Príkaz sa nepodaril",
+	"Icon style": "Štýl ikon",
+	"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.": "Tak, ako sú, alebo len logá v jednej farbe na rovnakých dlaždiciach. Sklo: dlaždice sú z rovnakého skla ako widgety, s rovnakými nastaveniami.",
+	"As they are": "Tak, ako sú",
+	"Dark tiles": "Tmavé dlaždice",
+	"Light tiles": "Svetlé dlaždice",
+	"Theme colour": "Farba motívu",
+	"Keep its own colours": "Ponechať vlastné farby"
 }

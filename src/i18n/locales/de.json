@@ -776,5 +776,12 @@
 	"The phone has to be in the same network as the TV.": "Das Handy muss im selben Netzwerk sein wie der Fernseher.",
 	"The page works while this screen is open. Back closes both.": "Die Seite funktioniert, solange dieser Bildschirm offen ist. „Zurück“ schließt beides.",
 	"The phone is connected": "Das Handy ist verbunden",
-	"Waiting for a phone…": "Warte auf ein Handy…"
+	"Waiting for a phone…": "Warte auf ein Handy…",
+	"Icon style": "Symbolstil",
+	"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.": "Wie sie sind oder nur die Logos in einer Farbe auf einheitlichen Kacheln. Glas: Die Kacheln sind aus demselben Glas wie die Widgets, mit denselben Einstellungen.",
+	"As they are": "Wie sie sind",
+	"Dark tiles": "Dunkle Kacheln",
+	"Light tiles": "Helle Kacheln",
+	"Theme colour": "Farbe des Themas",
+	"Keep its own colours": "Eigene Farben behalten"
 }

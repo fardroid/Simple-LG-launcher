@@ -776,5 +776,12 @@
 	"The phone has to be in the same network as the TV.": "手机必须与电视处于同一网络。",
 	"The page works while this screen is open. Back closes both.": "此界面打开时页面才可用。按返回键会同时关闭两者。",
 	"The phone is connected": "手机已连接",
-	"Waiting for a phone…": "正在等待手机…"
+	"Waiting for a phone…": "正在等待手机…",
+	"Icon style": "图标样式",
+	"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.": "保持原样，或只显示单色标志，放在统一的磁贴上。玻璃：磁贴与小组件使用同样的玻璃，并沿用其设置。",
+	"As they are": "保持原样",
+	"Dark tiles": "深色磁贴",
+	"Light tiles": "浅色磁贴",
+	"Theme colour": "主题颜色",
+	"Keep its own colours": "保留原有颜色"
 }

@@ -95,6 +95,7 @@ json texts () {
 	say("arrangeHint", tr("Drag the tile to its place. The eye over it hides it.", "Перетащите плитку на место. Глаз над ней скрывает её с главного экрана."));
 	say("showHint", tr("The eye over the tile brings it back to the home screen.", "Глаз над плиткой возвращает её на главный экран."));
 	say("name", tr("Name", "Название")); say("changeIcon", tr("Change the icon", "Сменить иконку")); say("resetIcon", tr("Put the TV's own icon back", "Вернуть иконку ТВ"));
+	say("iconStyle", tr("Icon style", "Стиль иконок")); say("plainIcon", tr("Keep its own colours", "Оставить свои цвета"));
 	say("addSite", tr("Add a website", "Добавить сайт")); say("siteUrl", tr("Website address", "Адрес сайта"));
 	say("siteHelp", tr("It becomes a tile on the home screen and opens in the TV's browser.", "Появится плиткой на главном экране и откроется в браузере ТВ."));
 	// widgets
@@ -138,19 +139,27 @@ json look (const PhoneHost &h, const UserConfig &c) {
 	const ThemeColors &t = theme_colors(c.theme);
 	std::string picture = h.picture();
 	return {{"text1", t.text1}, {"text2", t.text2}, {"text3", t.text3}, {"accent", t.accent}, {"screen", t.screen}, {"bg", t.bg}, {"tile", t.tile}, {"border", t.tile_border}, {"ring", t.ring}, {"start", t.start}, {"mid", t.mid}, {"end", t.end},
-		{"picture", picture.empty() ? "" : tag(picture + std::to_string(file_size(picture)))}, {"dim", h.dim()}};
+		{"picture", picture.empty() ? "" : tag(picture + std::to_string(file_size(picture)))}, {"dim", h.dim()},
+		// the glass of its tiles (Icon style: Glass)
+		{"blur", c.glass && !picture.empty() ? 2 + c.frost / 5 : 0}};
 }
 
 json tiles_json (const std::vector<PhoneTile> &tiles, const UserConfig &c) {
 	json out = json::array();
 	for (auto &t : tiles) {
-		json o = {{"key", t.key}, {"label", t.label}, {"original", t.original}, {"kind", t.kind}, {"shown", t.shown}, {"color", t.color}, {"ownIcon", c.icons.count(t.key) > 0}};
+		json o = {{"key", t.key}, {"label", t.label}, {"original", t.original}, {"kind", t.kind}, {"shown", t.shown}, {"color", t.color}, {"ownIcon", c.icons.count(t.key) > 0}, {"plain", has(c.plainIcons, t.key)}};
 		if (!t.image.empty()) { o["image"] = "/icon?key=" + tag(t.key) + "&v=" + tag(t.image); o["small"] = t.small; }
 		if (!t.glyph.empty()) o["glyph"] = t.glyph;
 		for (auto &l : c.links) if (l.id == t.key) o["url"] = l.url;
 		out.push_back(o);
 	}
 	return out;
+}
+
+json icons_json (const UserConfig &c) {
+	json styles = json::array();
+	for (auto &s : ICON_STYLES) styles.push_back({{"id", s}, {"label", icon_style_text(s)}});
+	return {{"style", c.iconStyle}, {"styles", styles}};
 }
 
 json wallpaper_json (const PhoneHost &h, const UserConfig &c) {
@@ -223,7 +232,7 @@ json state_json (const PhoneHost &h) {
 	for (auto &s : c.news.feeds) feeds.push_back({{"id", tag(s)}, {"label", short_url(s)}});
 	PhoneNotice n = h.notice();
 	return {{"lang", lang_tag()}, {"home", home_json(h, c)}, {"question", dialog_json(h)}, {"notice", {{"n", n.n}, {"kind", n.kind}, {"title", n.title}, {"text", n.text}}},
-		{"look", look(h, c)}, {"tiles", tiles_json(h.tiles(), c)}, {"wallpaper", wallpaper_json(h, c)},
+		{"look", look(h, c)}, {"tiles", tiles_json(h.tiles(), c)}, {"icons", icons_json(c)}, {"wallpaper", wallpaper_json(h, c)},
 		{"weather", {{"on", c.weather.on}, {"city", c.weather.city ? c.weather.city->name : ""}, {"detail", c.weather.city ? c.weather.city->detail : ""}}},
 		{"calendar", {{"on", c.calendar.on}, {"list", calendars}}}, {"news", {{"on", c.news.on}, {"google", c.news.google}, {"list", feeds}}}};
 }
@@ -320,7 +329,14 @@ std::string phone_change (const std::string &body, UserConfig &c, const Collecti
 		std::string name = tidy_name(text(j, "name"));
 		for (auto &w : c.links) if (w.id == key && !name.empty()) { w.title = name; return ""; }
 		if (name.empty() || name == text(j, "original")) c.names.erase(key); else c.names[key] = name;
-	} else if (op == "app.iconReset") c.icons.erase(key);
+	} else if (op == "app.iconReset") { c.icons.erase(key); drop(c.plainIcons, key); }
+	else if (op == "app.plain" && !key.empty() && key.size() <= 200) {
+		drop(c.plainIcons, key);
+		if (on) c.plainIcons.push_back(key);
+	} else if (op == "icons.style") {
+		if (!has(ICON_STYLES, id)) return tr("The command did not work", "Команда не выполнилась");
+		c.iconStyle = id;
+	}
 	else if (op == "link.add") {
 		std::string url = text(j, "url"), name = tidy_name(text(j, "name"));
 		if (url.find("://") == std::string::npos) url = "https://" + url;
@@ -337,6 +353,7 @@ std::string phone_change (const std::string &body, UserConfig &c, const Collecti
 		c.links.erase(std::remove_if(c.links.begin(), c.links.end(), [&] (const WebLink &l) { return l.id == key; }), c.links.end());
 		c.icons.erase(key);
 		c.names.erase(key);
+		drop(c.plainIcons, key);
 	} else return tr("The command did not work", "Команда не выполнилась");
 	return "";
 }
@@ -573,6 +590,7 @@ WebResponse PhoneApi::add_icon (const WebRequest &r) {
 		if (!make_dirs(dir) || !write_file(join_path(dir, file), r.body)) { why = no_room(); return; }
 		UserConfig c = host_.config();
 		c.icons[key] = file;
+		if (!has(c.plainIcons, key)) c.plainIcons.push_back(key);          // chosen by hand: shown as it was sent
 		host_.save(c);
 	});
 	return known && why.empty() ? WebResponse{200, "application/json", "{}", false} : failure(400, why);
@@ -627,7 +645,7 @@ WebResponse PhoneApi::file (const WebRequest &r) {
 		if (!file_exists(path)) path = join_path(own_photos_dir(host_.data_dir), q("name"));
 	} else if (r.path == "/icon") {
 		host_.on_main([&] { for (auto &t : host_.tiles()) if (tag(t.key) == q("key")) path = t.image; });
-		if (path.empty() || !host_.icon(path, data)) return failure(404, "");
+		if (path.empty() || !(q("logo") == "1" ? host_.logo(path, data) : host_.icon(path, data))) return failure(404, "");
 	}
 	if (path.empty() || (data.empty() && !read_file(path, data, 16 << 20))) return failure(404, "");
 	std::string type = is_png(data) ? "image/png" : is_jpeg(data) ? "image/jpeg" : r.path.rfind("/font/", 0) == 0 ? "font/ttf" : "application/octet-stream";

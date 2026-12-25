@@ -675,5 +675,12 @@
 	"The page works while this screen is open. Back closes both.": "Az oldal addig működik, amíg ez a képernyő nyitva van. A Vissza mindkettőt bezárja.",
 	"The phone is connected": "A telefon csatlakozott",
 	"Waiting for a phone…": "Várakozás a telefonra…",
-	"The command did not work": "A parancs nem sikerült"
+	"The command did not work": "A parancs nem sikerült",
+	"Icon style": "Ikonok stílusa",
+	"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.": "Ahogy vannak, vagy csak a logók egy színben, egyforma csempéken. Üveg: a csempék ugyanabból az üvegből vannak, mint a widgetek, ugyanazokkal a beállításokkal.",
+	"As they are": "Ahogy vannak",
+	"Dark tiles": "Sötét csempék",
+	"Light tiles": "Világos csempék",
+	"Theme colour": "A téma színe",
+	"Keep its own colours": "Saját színek megtartása"
 }

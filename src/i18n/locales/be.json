@@ -675,5 +675,12 @@
 	"The page works while this screen is open. Back closes both.": "Старонка працуе, пакуль адкрыты гэты экран. «Назад» закрывае і тое, і другое.",
 	"The phone is connected": "Тэлефон падключаны",
 	"Waiting for a phone…": "Чакаю тэлефон…",
-	"The command did not work": "Каманда не выканалася"
+	"The command did not work": "Каманда не выканалася",
+	"Icon style": "Стыль значкоў",
+	"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.": "Як ёсць або толькі лагатыпы аднаго колеру на аднолькавых плітках. Шкло: пліткі з таго ж шкла, што і віджэты, з тымі ж наладамі.",
+	"As they are": "Як ёсць",
+	"Dark tiles": "Цёмныя пліткі",
+	"Light tiles": "Светлыя пліткі",
+	"Theme colour": "Колер тэмы",
+	"Keep its own colours": "Пакінуць свае колеры"
 }

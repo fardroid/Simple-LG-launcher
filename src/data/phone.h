@@ -51,6 +51,8 @@ struct PhoneHost {
 	std::function<void(const std::string &)> show_picture;
 	/** An icon file's bytes, from a folder only root may read too. On a thread of the server. */
 	std::function<bool(const std::string &path, std::string &data)> icon;
+	/** The logo of an icon alone, a PNG file (gfx/mono.h); false when it has none. On a thread of the server. */
+	std::function<bool(const std::string &path, std::string &png)> logo;
 	/** A web page was added: its icon may be fetched. */
 	std::function<void(const WebLink &)> link_added;
 	// Settings → Home screen, as on the TV: its rows, and what they do

@@ -675,5 +675,12 @@
 	"The page works while this screen is open. Back closes both.": "Leht töötab, kuni see ekraan on avatud. „Tagasi“ sulgeb mõlemad.",
 	"The phone is connected": "Telefon on ühendatud",
 	"Waiting for a phone…": "Ootan telefoni…",
-	"The command did not work": "Käsk ei õnnestunud"
+	"The command did not work": "Käsk ei õnnestunud",
+	"Icon style": "Ikoonide stiil",
+	"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.": "Nii nagu on või ainult logod ühes värvis ühesugustel paanidel. Klaas: paanid on samast klaasist kui vidinad, samade seadetega.",
+	"As they are": "Nii nagu on",
+	"Dark tiles": "Tumedad paanid",
+	"Light tiles": "Heledad paanid",
+	"Theme colour": "Teema värv",
+	"Keep its own colours": "Säilita oma värvid"
 }

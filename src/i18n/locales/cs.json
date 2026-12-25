@@ -675,5 +675,12 @@
 	"The page works while this screen is open. Back closes both.": "Stránka funguje, dokud je tato obrazovka otevřená. Zpět zavře obojí.",
 	"The phone is connected": "Telefon je připojen",
 	"Waiting for a phone…": "Čekám na telefon…",
-	"The command did not work": "Příkaz se nezdařil"
+	"The command did not work": "Příkaz se nezdařil",
+	"Icon style": "Styl ikon",
+	"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.": "Tak, jak jsou, nebo jen loga v jedné barvě na stejných dlaždicích. Sklo: dlaždice jsou ze stejného skla jako widgety, se stejným nastavením.",
+	"As they are": "Tak, jak jsou",
+	"Dark tiles": "Tmavé dlaždice",
+	"Light tiles": "Světlé dlaždice",
+	"Theme colour": "Barva motivu",
+	"Keep its own colours": "Ponechat vlastní barvy"
 }

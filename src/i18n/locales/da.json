@@ -675,5 +675,12 @@
 	"The page works while this screen is open. Back closes both.": "Siden virker, så længe denne skærm er åben. Tilbage lukker begge.",
 	"The phone is connected": "Telefonen er forbundet",
 	"Waiting for a phone…": "Venter på en telefon…",
-	"The command did not work": "Kommandoen virkede ikke"
+	"The command did not work": "Kommandoen virkede ikke",
+	"Icon style": "Ikonstil",
+	"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.": "Som de er, eller kun logoerne i én farve på ens felter. Glas: felterne er af samme glas som widgets, med de samme indstillinger.",
+	"As they are": "Som de er",
+	"Dark tiles": "Mørke felter",
+	"Light tiles": "Lyse felter",
+	"Theme colour": "Temaets farve",
+	"Keep its own colours": "Behold egne farver"
 }

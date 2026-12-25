@@ -675,5 +675,12 @@
 	"The page works while this screen is open. Back closes both.": "De pagina werkt zolang dit scherm open is. Terug sluit allebei.",
 	"The phone is connected": "De telefoon is verbonden",
 	"Waiting for a phone…": "Wachten op een telefoon…",
-	"The command did not work": "De opdracht is niet gelukt"
+	"The command did not work": "De opdracht is niet gelukt",
+	"Icon style": "Pictogramstijl",
+	"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.": "Zoals ze zijn, of alleen de logo's in één kleur op tegels die allemaal gelijk zijn. Glas: de tegels zijn van hetzelfde glas als de widgets, met dezelfde instellingen.",
+	"As they are": "Zoals ze zijn",
+	"Dark tiles": "Donkere tegels",
+	"Light tiles": "Lichte tegels",
+	"Theme colour": "Themakleur",
+	"Keep its own colours": "Eigen kleuren behouden"
 }

@@ -5,6 +5,7 @@
 #include "data/apps.h"
 #include "gfx/ground.h"
 #include "gfx/image.h"
+#include "gfx/mono.h"
 #include "sys/fs.h"
 #include "sys/luna.h"
 
@@ -122,6 +123,41 @@ TexturePtr get (const std::string &path, int size) {
 		});
 	}
 	return nullptr;
+}
+
+static std::shared_ptr<Pixels> logo_of (const std::string &path) {
+	std::string why, data;
+	std::shared_ptr<Pixels> px;
+	if (icon_bytes(path, data)) px = decode_memory(data, 0, 0, &why);
+	if (px && std::max(px->w, px->h) > 400) { double k = 400.0 / std::max(px->w, px->h); px = resize(*px, std::max(1, (int)(px->w * k)), std::max(1, (int)(px->h * k))); }
+	return px ? logo_shape(*px) : nullptr;
+}
+
+bool logo_png (const std::string &path, std::string &data) {
+	auto px = logo_of(path);
+	if (px) data = shape_png(*px);
+	return px != nullptr;
+}
+
+bool shape (const std::string &path, TexturePtr &out) {
+	// kept beside the icons themselves, under a name no path has
+	const std::string key = "shape:" + path;
+	Entry &e = entries[key];
+	out = e.tex;
+	if (e.tex) return true;
+	if (e.failed) return false;
+	if (!e.asked) {
+		e.asked = true;
+		run_background([path, key] {
+			auto px = logo_of(path);
+			{
+				std::lock_guard<std::mutex> l(ready_lock);
+				ready.emplace_back(key, px);
+			}
+			post_main([] {});
+		});
+	}
+	return true;
 }
 
 bool ground (const std::string &path, Color &out) {

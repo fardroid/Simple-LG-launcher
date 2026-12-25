@@ -675,5 +675,12 @@
 	"The page works while this screen is open. Back closes both.": "Sivu toimii niin kauan kuin tämä näyttö on auki. Takaisin sulkee molemmat.",
 	"The phone is connected": "Puhelin on yhdistetty",
 	"Waiting for a phone…": "Odotetaan puhelinta…",
-	"The command did not work": "Komento ei toiminut"
+	"The command did not work": "Komento ei toiminut",
+	"Icon style": "Kuvakkeiden tyyli",
+	"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.": "Sellaisinaan tai vain logot yhdellä värillä samanlaisilla ruuduilla. Lasi: ruudut ovat samaa lasia kuin widgetit, samoilla asetuksilla.",
+	"As they are": "Sellaisinaan",
+	"Dark tiles": "Tummat ruudut",
+	"Light tiles": "Vaaleat ruudut",
+	"Theme colour": "Teeman väri",
+	"Keep its own colours": "Säilytä omat värit"
 }

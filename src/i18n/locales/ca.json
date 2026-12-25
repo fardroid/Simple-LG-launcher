@@ -675,5 +675,12 @@
 	"The page works while this screen is open. Back closes both.": "La pàgina funciona mentre aquesta pantalla és oberta. Enrere les tanca totes dues.",
 	"The phone is connected": "El telèfon està connectat",
 	"Waiting for a phone…": "S’espera un telèfon…",
-	"The command did not work": "L’ordre no ha funcionat"
+	"The command did not work": "L’ordre no ha funcionat",
+	"Icon style": "Estil de les icones",
+	"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.": "Tal com són, o només els logotips en un sol color, sobre rajoles totes iguals. Vidre: les rajoles són del mateix vidre que els ginys, amb la mateixa configuració.",
+	"As they are": "Tal com són",
+	"Dark tiles": "Rajoles fosques",
+	"Light tiles": "Rajoles clares",
+	"Theme colour": "Color del tema",
+	"Keep its own colours": "Conserva els seus colors"
 }

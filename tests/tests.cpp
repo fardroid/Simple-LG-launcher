@@ -38,6 +38,7 @@ void run_posted ();
 #include "ui/saver.h"
 #include "ui/passage.h"
 #include "gfx/ground.h"
+#include "gfx/mono.h"
 
 #include <cmath>
 
@@ -799,8 +800,8 @@ static void settings () {
 	auto look = options_for("look", c0, info);
 	S texts, groups;
 	for (auto &o : look) { texts.push_back(o.value >= 0 ? "-" : o.valueText); groups.push_back(o.group); }
-	eq(texts, S{"Вечернее небо", "100%", "У всех", "80 px", "50 px", "-", "Inter (по умолчанию)", "Тонкий", "100%", "Авто", "-", "Авто"}, "Appearance shows current values, the colour theme first (switches have no text: the row's plate, shadows; no frosted glass without a picture)");
-	eq(groups, S{"", "Ряд приложений", "Ряд приложений", "Ряд приложений", "Ряд приложений", "Ряд приложений", "Виджеты", "Виджеты", "Виджеты", "Виджеты", "Виджеты", "Виджеты"}, "Appearance: the colour theme, then two groups (the clock's weight with the widgets' look)");
+	eq(texts, S{"Вечернее небо", "100%", "Как есть", "У всех", "80 px", "50 px", "-", "Inter (по умолчанию)", "Тонкий", "100%", "Авто", "-", "Авто"}, "Appearance shows current values, the colour theme first (switches have no text: the row's plate, shadows; no frosted glass without a picture)");
+	eq(groups, S{"", "Ряд приложений", "Ряд приложений", "Ряд приложений", "Ряд приложений", "Ряд приложений", "Ряд приложений", "Виджеты", "Виджеты", "Виджеты", "Виджеты", "Виджеты", "Виджеты"}, "Appearance: the colour theme, then two groups (the clock's weight with the widgets' look)");
 	S clock_rows, clock_groups;
 	for (auto &o : options_for("widgets", c0, info)) if (o.group == "Часы") clock_rows.push_back(o.id);
 	eq(clock_rows, S{"clockFormat", "clockSize", "showDate", "dateSize"}, "Widgets: the clock and its date in one group");
@@ -809,6 +810,17 @@ static void settings () {
 	bool glass = false;
 	for (auto &o : options_for("look", pic, info)) glass = glass || o.id == "glass";
 	eq(glass, true, "frosted glass appears with a picture");
+	{
+		UserConfig bare = pic; bare.plates = "none"; bare.rowPlate = false;
+		auto rows = [&] (const UserConfig &c) { std::string s; for (auto &o : options_for("look", c, info)) if (o.id == "glass" || o.id == "frost") s += o.id + " "; return s; };
+		UserConfig icons = bare; icons.iconStyle = "glass";
+		eq(S{rows(bare), rows(icons)}, S{"", "glass frost "}, "the glass can be set when only the tiles are of it");
+		eq(S{c0.iconStyle, apply_pref(c0, "iconStyle", Press::right).iconStyle, apply_pref(c0, "iconStyle", Press::left).iconStyle, parse_config(R"({"iconStyle":"neon"})").iconStyle},
+			S{"original", "dark", "original", "original"}, "Icon style: as they are at first, and for a style there is none of");
+		icons.plainIcons = {"now.tv"};
+		UserConfig back = parse_config(config_json(icons));
+		eq(S{back.iconStyle, back.plainIcons.size() == 1 ? back.plainIcons[0] : "", reset_look(back).iconStyle}, S{"glass", "now.tv", "original"}, "the icon style is kept in the settings, and Reset look puts it back");
+	}
 	auto glass_of = [] (const UserConfig &c) { return c.glass ? c.glassKind : std::string("off"); };
 	eq(S{glass_of(pic), glass_of(apply_pref(pic, "glass", Press::right)), glass_of(apply_pref(pic, "glass", Press::left))}, S{"frost", "liquid", "off"}, "Glass: off, frosted or liquid");
 	{
@@ -1406,6 +1418,14 @@ void phone () {
 	eq(ask(R"({"op":"link.add","url":"www.site.example/x","name":""})") + c.links[0].title + " " + c.links[0].url, std::string("site.example https://www.site.example/x"), "phone: a web page, named after its site");
 	eq(ask(R"j({"op":"link.add","url":"javascript:alert(1)","name":"x"})j").empty(), false, "phone: not any address");
 
+	// the icon style, and a tile that keeps its own colours
+	eq(ask(R"({"op":"icons.style","id":"glass"})") + c.iconStyle, std::string("glass"), "phone: the icon style");
+	eq(ask(R"({"op":"icons.style","id":"neon"})").empty() || c.iconStyle != "glass", false, "phone: not one there is none of");
+	ask(R"({"op":"app.plain","key":"now.tv","on":true})"); ask(R"({"op":"app.plain","key":"now.tv","on":true})");
+	eq(show(c.plainIcons), std::string("[now.tv]"), "phone: a tile keeps its own colours");
+	ask(R"({"op":"app.plain","key":"now.tv","on":false})");
+	eq(show(c.plainIcons), std::string("[]"), "phone: and no longer");
+
 	// one's own photo joins what is chosen, whatever that is
 	std::string own = own_photos_dir(data) + "/photo-1.jpg";
 	write_file(own, "x");
@@ -1444,7 +1464,39 @@ void phone () {
 	system(("rm -rf " + data).c_str());
 }
 
+/** The logo alone out of an icon (Icon style). */
+void logos () {
+	auto icon = [] (std::array<int, 4> ground) { Pixels p; p.w = p.h = 100; for (int i = 0; i < 10000; i++) for (int v : ground) p.rgba.push_back((unsigned char)v); return p; };
+	auto box = [] (Pixels &p, int x, int y, int w, int h, std::array<int, 3> c) { for (int j = y; j < y + h; j++) for (int i = x; i < x + w; i++) { for (int k = 0; k < 3; k++) p.rgba[(j * 100 + i) * 4 + k] = (unsigned char)c[k]; p.rgba[(j * 100 + i) * 4 + 3] = 255; } };
+	auto alpha = [] (const std::shared_ptr<Pixels> &p, int x, int y) { return p ? (int)p->rgba[((size_t)y * p->w + x) * 4 + 3] : -1; };
+	auto size = [] (const std::shared_ptr<Pixels> &p) { return p ? std::to_string(p->w) + "x" + std::to_string(p->h) : std::string("none"); };
+
+	Pixels red = icon({255, 255, 255, 255});          // a white triangle's place in a red button on white, a dark word beside it
+	box(red, 10, 30, 40, 40, {255, 0, 0}); box(red, 25, 45, 10, 10, {255, 255, 255}); box(red, 60, 30, 30, 40, {30, 30, 30});
+	auto a = logo_shape(red);
+	eq(size(a), std::string("82x42"), "logo: cut to its edges");
+	eq(alpha(a, 6, 6) > 250 && alpha(a, 60, 20) > 250 && alpha(a, 20, 20) < 5 && alpha(a, 45, 20) < 5, true, "logo: both its colours are of it, the hole in it and the gap are not");
+
+	Pixels clear = icon({0, 0, 0, 0});
+	box(clear, 30, 30, 40, 40, {0, 0, 0});
+	eq(size(logo_shape(clear)), std::string("42x42"), "logo: on a see-through icon, a black one too");
+
+	Pixels glow = icon({0, 20, 20, 255});             // a bright bar in a soft glow
+	for (int y = 0; y < 100; y++) for (int x = 0; x < 100; x++) { int v = std::max(0, 90 - 3 * std::max(std::abs(x - 50), std::abs(y - 50))); box(glow, x, y, 1, 1, {v, 20 + v, 20 + v}); }
+	box(glow, 25, 42, 50, 16, {255, 255, 255});
+	eq(size(logo_shape(glow)), std::string("52x18"), "logo: a glow round it is left out");
+
+	Pixels photo = icon({40, 80, 120, 255});
+	box(photo, 4, 4, 92, 92, {200, 180, 60});
+	eq(size(logo_shape(photo)) + size(logo_shape(icon({9, 9, 9, 255}))), std::string("nonenone"), "logo: a picture has none, nor has one plain colour");
+	float w, h, w2, h2;
+	logo_size(100, 100, 200, w, h); logo_size(400, 100, 200, w2, h2);
+	eq(w2 > w && h2 < h && w2 <= 152 && h <= 120, true, "logo: a wide one is wider and lower than a square one, all within the tile");
+	eq(shape_png(*a).substr(1, 3), std::string("PNG"), "logo: as a PNG file");
+}
+
 int main () {
+	logos();
 	phone();
 	v210();
 	collection();

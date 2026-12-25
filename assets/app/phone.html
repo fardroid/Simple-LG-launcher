@@ -107,6 +107,13 @@ details p { margin: 0; padding: 0 17px 15px; color: var(--text2); font-size: 15p
 .face > img { width: 100%; height: 100%; object-fit: cover; pointer-events: none }
 .face > img.small { width: 44%; height: 44%; object-fit: contain }
 .face > .g { width: 50%; height: 50%; color: #fff }
+/* Icon style (ui/tile.cpp): the logo alone in one colour, the tiles all the same */
+.face > .logo { background: currentColor; -webkit-mask: center / 100% 100% no-repeat; mask: center / 100% 100% no-repeat }
+.face.one > .g { color: inherit }
+.face.one { color: var(--text1) }
+.face.accent { color: var(--accent) }
+.face.light { background: var(--text1); background: color-mix(in srgb, var(--text1) 84%, var(--bg)); color: var(--bg) }
+.face.glass { background: rgb(255 255 255 / .16); -webkit-backdrop-filter: blur(var(--blur)); backdrop-filter: blur(var(--blur)); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16) }
 .tile > span:not(.face) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 7px; text-align: center; font-size: 13px; line-height: 1.2; color: var(--text2); overflow-wrap: anywhere }
 .tile.off .face { opacity: .45 }
 .tile.off > span:not(.face) { color: var(--text3); opacity: .45 }
@@ -310,7 +317,7 @@ function answer (on) {
 	if (q) change('answer', {title: q.title, on});
 }
 /** What the screen that is open shows, as text: it is drawn anew only when that changed (not the apps for a photo's download). */
-const PARTS = {apps: ['tiles'], widgets: ['weather', 'calendar', 'news'], wallpaper: ['wallpaper'], home: ['home'], backup: []};
+const PARTS = {apps: ['tiles', 'icons'], widgets: ['weather', 'calendar', 'news'], wallpaper: ['wallpaper'], home: ['home'], backup: []};
 const about = () => JSON.stringify((PARTS[location.hash.slice(1).split('/')[0]] || (wide.matches ? PARTS.apps : [])).map((k) => S[k]));
 // What is under a finger is not drawn anew before the finger is up (and its click has come): the page is read again every few seconds
 // while photos download, and the tap or the hold would be lost with the element it began on.
@@ -351,6 +358,7 @@ function look () {
 	const l = S.look, root = document.documentElement.style;
 	for (const k of ['text1', 'text2', 'text3', 'accent', 'bg', 'tile', 'border', 'ring']) root.setProperty('--' + k, l[k]);
 	root.setProperty('--screen', rgb(l.screen));
+	root.setProperty('--blur', l.blur + 'px');
 	document.documentElement.style.background = l.screen;
 	$('meta[name=theme-color]').content = l.screen;
 	$('#back').style.background = `linear-gradient(rgb(0 0 0 / ${l.dim}), rgb(0 0 0 / ${l.dim})), linear-gradient(155deg, ${l.start}, ${l.mid} 55%, ${l.end})`;
@@ -379,10 +387,29 @@ const button = (label, fn, cls = 'main') => h('button.btn.' + cls, {type: 'butto
 const tick = (name = 'check-bold', cls = '') => h('span.badge' + cls, {}, glyph(name));
 
 /** What is in a tile (src/ui/tile.cpp): the app's picture, a symbol on its colour, or the first letter. */
-function face (t) {
-	const box = h('span.face', {style: t.color && (!t.image || t.small) ? 'background:' + t.color : null, 'aria-hidden': 'true'});
+// the logos' sizes, once known: a tile drawn anew has its logo at once
+const logos = new Map();
+function face (t, style = S.icons.style) {
+	const one = style !== 'original' && !t.plain;
+	const box = h('span.face' + (one ? '.one.' + style : ''), {style: !one && t.color && (!t.image || t.small) ? 'background:' + t.color : null, 'aria-hidden': 'true'});
 	const letter = () => ([...t.label][0] || '').toUpperCase();
-	if (t.image) box.append(image(t.image, t.small ? 'small' : '', (img) => img.replaceWith(letter())));
+	if (one && t.image) {
+		const url = t.image + '&logo=1', known = logos.get(url);
+		// as large as on the TV (logo_size in gfx/mono.cpp); one with no logo in it is shown as it is
+		const put = ([w, y]) => {
+			const k = 100 * Math.min(.53 / Math.sqrt(w * y), .76 / w, .6 / y);
+			box.append(h('span.logo', {style: `width:${w * k}%;height:${y * k}%;-webkit-mask-image:url("${url}");mask-image:url("${url}")`}));
+		};
+		const asIs = () => face({...t, plain: true, bare: {...t, image: ''}}, style);
+		if (known === null) return asIs();
+		if (known) put(known);
+		else {
+			const probe = new Image();
+			probe.onload = () => { logos.set(url, [probe.naturalWidth, probe.naturalHeight]); put(logos.get(url)); };
+			probe.onerror = () => { logos.set(url, null); box.replaceWith(asIs()); };
+			probe.src = url;
+		}
+	} else if (t.image) box.append(image(t.image, t.small ? 'small' : '', (img) => t.bare ? img.parentElement?.replaceWith(face(t.bare, style)) : img.replaceWith(letter())));          // no picture at all: the letter, in the style
 	else box.append(t.glyph ? glyph(t.glyph) : letter());
 	return box;
 }
@@ -458,14 +485,18 @@ const address = (placeholder, label) => field(placeholder, {'data-type': true, '
 // Each gives what is on the screen, and `dock` its buttons (the one that goes back is always there).
 const views = {
 	/** The home screen's row, apps and inputs as they stand in it, and the hidden ones after it. */
-	apps () {
+	apps (sub) {
+		if (sub === 'style') {
+			const sample = S.tiles.find((t) => logos.get(t.image + '&logo=1')) || S.tiles.find((t) => t.image && !t.plain) || {label: 'A'};
+			return {body: [group(...S.icons.styles.map((s) => h('button.row.tap.tileRow', {onclick: async () => { if (s.id !== S.icons.style) await change('icons.style', {id: s.id}); }}, face(sample, s.id), h('span.label', {}, s.label), s.id === S.icons.style ? glyph('check') : null)))]};
+		}
 		const one = (t) => h('button.tile' + (t.shown ? '' : '.off') + (t.key === picked ? '.held' : ''), {'data-key': t.key, onclick: () => {
 			if (held || performance.now() - dropped < 400) return;        // the end of a hold, not a tap
 			putDown();
 			tileSheet(t.key);
 		}}, face(t), h('span', {}, t.label));
 		const row = S.tiles.filter((t) => t.shown), hidden = S.tiles.filter((t) => !t.shown);
-		return {body: [h('p.note.hint', {}, tilesHint()), h('div.board', {}, h('div.tiles.row-tiles', {}, ...row.map(one)), ...(hidden.length ? [title(T.hidden), h('div.tiles', {}, ...hidden.map(one))] : []))],
+		return {body: [group(tapRow(T.iconStyle, S.icons.styles.find((s) => s.id === S.icons.style).label, () => go('apps/style'))), h('p.note.hint', {style: 'margin-top:16px'}, tilesHint()), h('div.board', {}, h('div.tiles.row-tiles', {}, ...row.map(one)), ...(hidden.length ? [title(T.hidden), h('div.tiles', {}, ...hidden.map(one))] : []))],
 			dock: [picked ? doneButton() : button(T.addSite, siteSheet)]};
 	},
 	widgets (sub) {
@@ -531,7 +562,7 @@ const views = {
 		return {body: [h('p.note', {style: 'margin-top:0'}, T.copyNote), file], dock: [button(T.restore, () => file.click(), 'other.full'), button(T.copy, saveCopy)]};
 	}
 };
-const SUBS = {'widgets/calendars': 'calendars', 'widgets/feeds': 'feeds', 'home/language': 'language', 'home/opens': 'howOpens'};
+const SUBS = {'apps/style': 'iconStyle', 'widgets/calendars': 'calendars', 'widgets/feeds': 'feeds', 'home/language': 'language', 'home/opens': 'howOpens'};
 
 const links = (list, none, op) => group(...(list.length ? list.map((l) => h('div.row', {}, h('span.label', {}, l.label), h('button.danger', {style: 'min-height:44px', onclick: () => change(op, {id: l.id})}, T.remove)))
 	: [h('div.row.empty', {}, none)]));
@@ -566,6 +597,7 @@ function tileSheet (key) {
 	form(t.label, [name], T.save, () => post('app.name', {key, name: name.value, original: t.original}), [
 		group(switchRow(T.onHome, t.shown, (on) => change('app.show', {key, on})),
 			h('button.row.tap.tileRow', {type: 'button', onclick: () => file.click()}, face(t), h('span.label', {}, T.changeIcon), h('span.chev', {'aria-hidden': 'true'}, '›')), file,
+			S.icons.style !== 'original' && t.image ? switchRow(T.plainIcon, t.plain, (on) => change('app.plain', {key, on})) : null,
 			t.ownIcon ? h('button.row.tap', {type: 'button', onclick: async () => { if (await change('app.iconReset', {key})) closeSheet(); }}, h('span.label', {}, T.resetIcon)) : null,
 			t.kind === 'link' ? h('button.row.danger', {type: 'button', onclick: async () => { if (await change('link.remove', {key})) closeSheet(); }}, h('span.label', {}, T.remove)) : null),
 		t.url ? h('p.note', {}, t.url) : null].filter(Boolean));

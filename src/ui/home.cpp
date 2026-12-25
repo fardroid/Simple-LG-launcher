@@ -858,10 +858,11 @@ void Home::draw_tile (const TileModel &m, float x, float y, float f, double now,
 		// the ring layer's dark glow, then the box's own soft shadow
 		if (f > 0) gfx::shadow(frame, r, 16 * s, 36 * s, {0, 0, 0, 0.45f * f});
 		gfx::shadow(frame, r, 12 * s, 28 * s, {0, 0, 0, 0.4f});
-		Color box = f > 0.5f ? t.tileBgFocus : t.tileBg;
+		Color box = tile_box(m, t, f > 0.5f);
 		// an input with nothing plugged in: faded (a little less while it has the highlight)
 		float group = gfx::alpha_now();
 		if (m.dimmed) gfx::set_alpha(group * (0.45f + 0.3f * f));
+		if (glass_tile(m) && wp_) { draw_glass_tile(frame, r, *wp_, cfg_, row_look_, row_old_look_, f, wp_->change(now)); box.a = 0; }
 		draw_tile_art(m, frame, r, s, ts, cfg_.iconScale, t, box);
 		gfx::set_alpha(group);
 	}
@@ -946,6 +947,7 @@ void Home::prepare_board (double now) {
 		float x0 = std::max(0.f, p->x), x1 = std::min(1920.f, p->x + p->w);
 		if (x1 > x0) row_rects.push_back({(int)x0, (int)p->y, (int)(x1 - x0), (int)p->h});
 	}
+	else if (cfg_.iconStyle == "glass") row_rects.push_back({0, (int)row_top(0), 1920, tile_size()});       // the tiles are the plates
 	if (cfg_.plates != "none") rects.insert(rects.end(), row_rects.begin(), row_rects.end());
 	// (a dimmed wallpaper is that much darker behind them)
 	auto seen = [this] (BrightnessMap map) { if (wp_) for (auto &v : map) v *= 1 - wp_->dim(); return map; };
@@ -1209,17 +1211,23 @@ void Home::draw_open (double now, float p, float grow) {
 		seen = q * q * (3 - 2 * q);
 	}
 	if (seen < 1) {
-		Color ground = f > 0.5f ? t.tileBgFocus : t.tileBg;
-		bool art = !m.imagePath.empty() && icons::get(m.imagePath, (int)(ts * motion::FOCUS_SCALE));
+		Color ground = tile_box(m, t, f > 0.5f);
+		bool one = one_colour(m), glass = glass_tile(m);
+		if (glass) {
+			// the glass as long as it is a tile; a dark card as it grows
+			if (p < 0.4f && wp_) draw_glass_tile(card, radius, *wp_, cfg_, row_look_, row_old_look_, f, wp_->change(now));
+			ground = t.tileBg.with_alpha(0);
+		}
+		bool art = !one && !m.imagePath.empty() && icons::get(m.imagePath, (int)(ts * motion::FOCUS_SCALE));
 		if (art) icons::ground(m.imagePath, ground);
-		else if (!m.color.empty()) ground = Color::hex(m.color.c_str());
-		ground.a = mix(ground.a, 1);
+		else if (!one && !m.color.empty()) ground = Color::hex(m.color.c_str());
+		ground.a = glass ? std::min(1.f, p / 0.35f) : mix(ground.a, 1);
 		gfx::rect(card, radius, ground);
 		// the icon in the middle, twice the tile's size at most: its picture is 130 px, larger it would be a blur
 		const float FULL_ICON = 320;
 		float side = std::min(mix(from.w, std::max(from.w, FULL_ICON)), std::min(card.w, card.h)), k = side / from.w;
 		Rect in{card.x + (card.w - side) / 2, card.y + (card.h - side) / 2, side, side};
-		draw_tile_art(m, in, p > 0 ? std::max(radius, r * k * std::min(1.f, p * 4)) : r, s * k, ts, cfg_.iconScale, t, ground);
+		draw_tile_art(m, in, p > 0 ? std::max(radius, r * k * std::min(1.f, p * 4)) : r, s * k, ts, cfg_.iconScale, t, glass ? ground.with_alpha(0) : ground);
 		// a white icon would light up the room: a bright card with no picture over it is darker the larger it is
 		float light = 0.3f * ground.r + 0.59f * ground.g + 0.11f * ground.b, dark = p * (1 - seen) * (1 - std::min(1.f, 0.72f / std::max(light, 0.01f)));
 		if (dark > 0) gfx::rect(card, radius, {0, 0, 0, dark});

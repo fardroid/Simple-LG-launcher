@@ -88,6 +88,8 @@ struct UserConfig {
 	bool hookBoot = true;
 	std::string theme = "dusk";      // black grey dusk
 	int iconScale = ranges::iconScale.def;
+	std::string iconStyle = "original";       // original, or the logos alone in one colour (gfx/mono.h) on a tile: dark light accent glass
+	std::vector<std::string> plainIcons;       // the tiles that keep their own icon in any style, by their keys
 	bool showLabels = true;
 	bool labelsSelectedOnly = false;
 	int rows = 1;
@@ -124,6 +126,7 @@ std::vector<int> range_values (const Range &r);
 extern const std::vector<std::string> LANG_SETTINGS;
 extern const std::vector<int> SAVER_MINUTES;
 extern const std::vector<std::string> NEWS_COUNTRIES;
+extern const std::vector<std::string> ICON_STYLES;
 bool valid_calendar_source (const std::string &s);
 std::string normalize_feed_url (const std::string &raw);
 bool valid_feed_url (const std::string &url);

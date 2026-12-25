@@ -675,5 +675,12 @@
 	"The page works while this screen is open. Back closes both.": "Stran deluje, dokler je ta zaslon odprt. Nazaj zapre oboje.",
 	"The phone is connected": "Telefon je povezan",
 	"Waiting for a phone…": "Čakam na telefon…",
-	"The command did not work": "Ukaz ni uspel"
+	"The command did not work": "Ukaz ni uspel",
+	"Icon style": "Slog ikon",
+	"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.": "Takšne, kot so, ali samo logotipi v eni barvi na enakih ploščicah. Steklo: ploščice so iz istega stekla kot pripomočki, z istimi nastavitvami.",
+	"As they are": "Takšne, kot so",
+	"Dark tiles": "Temne ploščice",
+	"Light tiles": "Svetle ploščice",
+	"Theme colour": "Barva teme",
+	"Keep its own colours": "Ohrani lastne barve"
 }

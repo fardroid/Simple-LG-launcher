@@ -776,5 +776,12 @@
 	"The phone has to be in the same network as the TV.": "Телефон має бути в одній мережі з ТВ.",
 	"The page works while this screen is open. Back closes both.": "Сторінка працює, доки відкрито цей екран. «Назад» закриває і те, і інше.",
 	"The phone is connected": "Телефон підключено",
-	"Waiting for a phone…": "Чекаю на телефон…"
+	"Waiting for a phone…": "Чекаю на телефон…",
+	"Icon style": "Стиль значків",
+	"As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.": "Як є або лише логотипи одного кольору на однакових плитках. Скло: плитки з того самого скла, що й віджети, з тими самими налаштуваннями.",
+	"As they are": "Як є",
+	"Dark tiles": "Темні плитки",
+	"Light tiles": "Світлі плитки",
+	"Theme colour": "Колір теми",
+	"Keep its own colours": "Залишити власні кольори"
 }

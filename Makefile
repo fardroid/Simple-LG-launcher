@@ -93,7 +93,7 @@ install: package
 	sh scripts/install.sh
 
 # ---- tests on this computer: the pure logic only ----
-TEST_SRCS := src/data/rows.cpp src/data/order.cpp src/data/config.cpp src/data/prefs.cpp src/data/gallery.cpp src/data/homemode.cpp src/data/quick.cpp src/data/uninstall.cpp src/ui/boardlayout.cpp src/ui/arrange.cpp src/ui/plates.cpp src/ui/saver.cpp src/i18n/dates.cpp src/i18n/i18n.cpp src/data/weather.cpp src/data/ics.cpp src/data/tz.cpp src/data/calendar.cpp src/data/htmltext.cpp src/data/feeds.cpp src/data/quote.cpp src/core/unicode.cpp src/core/sha256.cpp src/data/update.cpp src/data/storage.cpp src/data/cities.cpp src/data/inputs.cpp src/data/sun.cpp src/data/collection.cpp src/data/collection_store.cpp src/data/phone.cpp src/sys/web_server.cpp src/sys/http.cpp src/sys/fs.cpp src/sys/sound_tick.cpp src/core/log.cpp tests/stubs.cpp tests/tests.cpp
+TEST_SRCS := src/data/rows.cpp src/data/order.cpp src/data/config.cpp src/data/prefs.cpp src/data/gallery.cpp src/data/homemode.cpp src/data/quick.cpp src/data/uninstall.cpp src/ui/boardlayout.cpp src/ui/arrange.cpp src/ui/plates.cpp src/gfx/mono.cpp src/ui/saver.cpp src/i18n/dates.cpp src/i18n/i18n.cpp src/data/weather.cpp src/data/ics.cpp src/data/tz.cpp src/data/calendar.cpp src/data/htmltext.cpp src/data/feeds.cpp src/data/quote.cpp src/core/unicode.cpp src/core/sha256.cpp src/data/update.cpp src/data/storage.cpp src/data/cities.cpp src/data/inputs.cpp src/data/sun.cpp src/data/collection.cpp src/data/collection_store.cpp src/data/phone.cpp src/sys/web_server.cpp src/sys/http.cpp src/sys/fs.cpp src/sys/sound_tick.cpp src/core/log.cpp tests/stubs.cpp tests/tests.cpp
 build/tests: $(patsubst %.cpp,build/host/%.o,$(TEST_SRCS))
 	c++ -o $@ $^ -lcurl -liconv
 build/test-running-apps: tests/test-running-apps.cpp src/data/running_apps.cpp src/data/running_apps.h src/sys/luna.h
@@ -119,7 +119,7 @@ build/host/%.o: %.cpp src/i18n/locales.inc src/i18n/dates.inc src/data/editions.
 	c++ -std=c++17 -O1 -Wall -MMD -MP -Isrc -Ithird_party -DCA_BUNDLE_PATH='"/etc/ssl/cert.pem"' -c -o $@ $<
 -include $(PHONE_OBJS:.o=.d) build/host/tests/tests.d build/host/tests/stubs.d
 build/phone-demo-server: $(PHONE_OBJS)
-	c++ -o $@ $^ -lcurl -liconv
+	c++ -o $@ $^ -lcurl -liconv -framework ImageIO -framework CoreGraphics -framework CoreFoundation
 phone-demo: build/phone-demo-server
 	./build/phone-demo-server
 
