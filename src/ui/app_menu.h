@@ -42,6 +42,16 @@ public:
 	/** Points under the question's text, under a heading of their own (what a new version brings); at most 6 show, then "and N
 	 *  more". Set after open_question; any other dialog opens without them. */
 	void set_points (std::vector<std::string> points, const std::string &heading);
+	/** What a question or a "please wait" says, for the phone that shows it too; and its answer from there, as pressed here. */
+	bool asking () const { return open_ && step_ == Step::confirm && q_fn_; }
+	bool working () const { return open_ && step_ == Step::working; }
+	const std::string &title () const { return step_ == Step::working ? title_ : q_title_; }
+	const std::string &text () const { return step_ == Step::working ? w_text_ : q_text_; }
+	const std::string &yes () const { return q_yes_; }
+	bool danger () const { return q_danger_; }
+	const std::vector<std::string> &points () const { return points_; }
+	const std::string &points_heading () const { return points_heading_; }
+	void answer (bool yes) { if (asking()) run(Row(yes ? "yes" : "cancel", "")); }
 	void open_list (const std::string &title, const std::string &hint, std::vector<Row> rows, double now);
 	void set_list (const std::string &hint, std::vector<Row> rows, double now);
 	void wheel (int dy, double now);

@@ -19,6 +19,35 @@ struct Zone {
 	std::string footer;                 // TZif v2+: the POSIX TZ string for times after the last transition
 };
 
+// Outlook and Exchange name the zones as Windows does (Unicode CLDR, windowsZones.xml)
+const std::map<std::string, const char *> WINDOWS = {
+	{"AUS Central Standard Time", "Australia/Darwin"}, {"AUS Eastern Standard Time", "Australia/Sydney"}, {"Alaskan Standard Time", "America/Anchorage"},
+	{"Arab Standard Time", "Asia/Riyadh"}, {"Arabian Standard Time", "Asia/Dubai"}, {"Arabic Standard Time", "Asia/Baghdad"},
+	{"Argentina Standard Time", "America/Buenos_Aires"}, {"Atlantic Standard Time", "America/Halifax"}, {"Azerbaijan Standard Time", "Asia/Baku"},
+	{"Azores Standard Time", "Atlantic/Azores"}, {"Bangladesh Standard Time", "Asia/Dhaka"}, {"Belarus Standard Time", "Europe/Minsk"},
+	{"Canada Central Standard Time", "America/Regina"}, {"Caucasus Standard Time", "Asia/Yerevan"}, {"Cen. Australia Standard Time", "Australia/Adelaide"},
+	{"Central America Standard Time", "America/Guatemala"}, {"Central Asia Standard Time", "Asia/Bishkek"}, {"Central Europe Standard Time", "Europe/Budapest"},
+	{"Central European Standard Time", "Europe/Warsaw"}, {"Central Standard Time", "America/Chicago"}, {"Central Standard Time (Mexico)", "America/Mexico_City"},
+	{"China Standard Time", "Asia/Shanghai"}, {"E. Africa Standard Time", "Africa/Nairobi"}, {"E. Australia Standard Time", "Australia/Brisbane"},
+	{"E. Europe Standard Time", "Europe/Chisinau"}, {"E. South America Standard Time", "America/Sao_Paulo"}, {"Eastern Standard Time", "America/New_York"},
+	{"Egypt Standard Time", "Africa/Cairo"}, {"Ekaterinburg Standard Time", "Asia/Yekaterinburg"}, {"FLE Standard Time", "Europe/Kiev"},
+	{"GMT Standard Time", "Europe/London"}, {"GTB Standard Time", "Europe/Bucharest"}, {"Georgian Standard Time", "Asia/Tbilisi"},
+	{"Greenwich Standard Time", "Atlantic/Reykjavik"}, {"Hawaiian Standard Time", "Pacific/Honolulu"}, {"India Standard Time", "Asia/Calcutta"},
+	{"Iran Standard Time", "Asia/Tehran"}, {"Israel Standard Time", "Asia/Jerusalem"}, {"Jordan Standard Time", "Asia/Amman"},
+	{"Kaliningrad Standard Time", "Europe/Kaliningrad"}, {"Korea Standard Time", "Asia/Seoul"}, {"Middle East Standard Time", "Asia/Beirut"},
+	{"Morocco Standard Time", "Africa/Casablanca"}, {"Mountain Standard Time", "America/Denver"}, {"N. Central Asia Standard Time", "Asia/Novosibirsk"},
+	{"Nepal Standard Time", "Asia/Katmandu"}, {"New Zealand Standard Time", "Pacific/Auckland"}, {"Newfoundland Standard Time", "America/St_Johns"},
+	{"North Asia East Standard Time", "Asia/Irkutsk"}, {"North Asia Standard Time", "Asia/Krasnoyarsk"}, {"Pacific SA Standard Time", "America/Santiago"},
+	{"Pacific Standard Time", "America/Los_Angeles"}, {"Pakistan Standard Time", "Asia/Karachi"}, {"Romance Standard Time", "Europe/Paris"},
+	{"Russia Time Zone 3", "Europe/Samara"}, {"Russian Standard Time", "Europe/Moscow"}, {"SA Eastern Standard Time", "America/Cayenne"},
+	{"SA Pacific Standard Time", "America/Bogota"}, {"SA Western Standard Time", "America/La_Paz"}, {"SE Asia Standard Time", "Asia/Bangkok"},
+	{"Singapore Standard Time", "Asia/Singapore"}, {"South Africa Standard Time", "Africa/Johannesburg"}, {"Sri Lanka Standard Time", "Asia/Colombo"},
+	{"Taipei Standard Time", "Asia/Taipei"}, {"Tokyo Standard Time", "Asia/Tokyo"}, {"Turkey Standard Time", "Europe/Istanbul"},
+	{"US Eastern Standard Time", "America/Indianapolis"}, {"US Mountain Standard Time", "America/Phoenix"}, {"UTC", "UTC"},
+	{"Vladivostok Standard Time", "Asia/Vladivostok"}, {"W. Australia Standard Time", "Australia/Perth"}, {"W. Central Africa Standard Time", "Africa/Lagos"},
+	{"W. Europe Standard Time", "Europe/Berlin"}, {"West Asia Standard Time", "Asia/Tashkent"}, {"Yakutsk Standard Time", "Asia/Yakutsk"},
+};
+
 std::mutex lock;
 std::map<std::string, std::shared_ptr<Zone>> zones;
 std::string dir = "/usr/share/zoneinfo";
@@ -155,7 +184,9 @@ std::shared_ptr<Zone> load (const std::string &tz) {
 
 void set_zoneinfo_dir (const std::string &d) { dir = d; }
 
-std::optional<long long> zone_offset (const std::string &tz, long long utc_ms) {
+std::optional<long long> zone_offset (const std::string &name, long long utc_ms) {
+	auto windows = WINDOWS.find(name);
+	const std::string tz = windows == WINDOWS.end() ? name : windows->second;
 	std::shared_ptr<Zone> z;
 	{
 		std::lock_guard<std::mutex> l(lock);

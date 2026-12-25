@@ -48,8 +48,9 @@ public:
 	bool busy () const { return !active_.empty(); }
 	/** Deletes the collection's files that are not wanted (and not being downloaded). */
 	void prune ();
-	/** Now and then (the minute tick): a list or downloads that could not be had are tried again 10 minutes later. */
-	void tick ();
+	/** Now and then (the minute tick): a list or downloads that could not be had are tried again, after 1, 2, 4, 8 and then every 10
+	 *  minutes (at a first start the network may come a little later than the launcher). `ahead`: ms added to the clock, for tests. */
+	void tick (double ahead = 0);
 
 	/** A picture has come (its path), or a download failed for want of room (`no_room`). */
 	std::function<void(const std::string &path)> on_arrived;
@@ -72,6 +73,8 @@ private:
 	std::string active_;                            // the id downloading now
 	double active_fraction_ = 0;
 	std::shared_ptr<std::atomic<bool>> stop_;       // set when the one downloading is no longer wanted
-	std::map<std::string, double> failed_at_;       // id: when its download failed (tried again 10 minutes later)
+	std::map<std::string, double> failed_at_;       // id: when its download failed (tried again by tick())
+	int list_tries_ = 0;                            // failures in a row, for how long to wait
+	std::map<std::string, int> tries_;
 	bool told_no_room_ = false;
 };

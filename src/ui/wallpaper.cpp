@@ -131,6 +131,8 @@ void Wallpaper::configure (const WallpaperConfig &c, const std::string &theme, i
 		remake_glass();
 	}
 	std::string key = source_key();
+	bool keep = keep_ && cur_.tex && (c.mode == "image" ? c.path == shown_ : c.mode == "pictures" && std::find(c.paths.begin(), c.paths.end(), shown_) != c.paths.end());
+	keep_ = false;
 	if (key == key_) return;
 	key_ = key;
 	generation_++;
@@ -144,11 +146,11 @@ void Wallpaper::configure (const WallpaperConfig &c, const std::string &theme, i
 		cur_.shown_at = now_ms();
 		return;
 	}
-	if (cfg_.mode == "image") { load(cfg_.path); return; }
+	if (cfg_.mode == "image") { if (!keep) load(cfg_.path); return; }
 	int gen = generation_;
 	WallpaperConfig cfg = cfg_;
 	// the folder's pictures (or the ticked ones), listed off the main thread
-	run_soon([this, gen, cfg] {
+	run_soon([this, gen, cfg, keep] {
 		std::vector<std::string> files;
 		if (cfg.mode == "folder") {
 			for (auto &e : list_dir(cfg.path)) {
@@ -161,11 +163,12 @@ void Wallpaper::configure (const WallpaperConfig &c, const std::string &theme, i
 		} else
 			// the ticked ones that are on the TV (the collection's come later, in the background: files_changed())
 			for (auto &f : cfg.paths) if (file_exists(f)) files.push_back(f);
-		post_main([this, gen, files] {
+		post_main([this, gen, files, keep] {
 			if (gen != generation_) return;
 			files_ = files;
 			logf("wallpaper: %zu pictures", files_.size());
-			advance(now_ms());
+			if (keep) { last_ = shown_; next_at_ = files_.size() > 1 ? now_ms() + step_ms() : -1; }
+			else advance(now_ms());
 		});
 	});
 }
@@ -192,6 +195,13 @@ void Wallpaper::files_changed (const std::string &arrived) {
 			else if (files_.size() > 1 && next_at_ < 0) next_at_ = now_ms() + step_ms();
 		});
 	});
+}
+
+void Wallpaper::show (const std::string &path, double now) {
+	if (cfg_.mode == "gradient" || path == shown_) return;
+	last_ = path;
+	load(path);
+	if (cfg_.mode != "image") next_at_ = now + step_ms();
 }
 
 void Wallpaper::advance (double now) {

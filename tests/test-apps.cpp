@@ -4,6 +4,7 @@
 #include "data/apps.h"
 #include "sys/luna.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
@@ -14,12 +15,13 @@ std::string sdk;                    // what the TV says its release is
 bool direct_ok, root_ok;            // does each way get an answer
 std::vector<std::string> calls;     // "direct <method>" and "root <method>", in order
 int failed;
+std::string launched;               // what the app manager was last asked to open
 
 const std::string DENIED = R"({"returnValue":false,"errorText":"Denied method call"})";
 
 std::string answer (const std::string &call) {
 	if (call.find("listLaunchPoints") != std::string::npos)
-		return R"({"returnValue":true,"launchPoints":[{"id":"netflix","title":"Netflix"},{"id":"com.webos.app.discovery","title":"Apps"},{"id":"tld.my.simplelauncher","title":"Me"}]})";
+		return R"({"returnValue":true,"launchPoints":[{"id":"netflix","title":"Netflix"},{"id":"com.webos.app.discovery","title":"Apps"},{"id":"com.webos.app.browser","launchPointId":"com.webos.app.browser_default","lptype":"default","title":"Web Browser","params":{}},{"id":"com.webos.app.browser","launchPointId":"com.webos.app.browser_1","lptype":"bookmark","title":"News","icon":"/f/1.png","params":{"target":"https://news.example/"},"removable":true},{"id":"com.webos.app.browser","launchPointId":"com.webos.app.browser_2","lptype":"bookmark","title":"Mail","params":{"target":"https://mail.example/"}},{"id":"tld.my.simplelauncher","title":"Me"}]})";
 	if (call.find("getAllInputStatus") != std::string::npos)
 		return R"({"returnValue":true,"devices":[{"id":"HDMI_2","appId":"com.webos.app.hdmi2","label":"HDMI 2","port":2},{"id":"HDMI_1","appId":"com.webos.app.hdmi1","label":"HDMI 1","port":1}]})";
 	if (call.find("getAppLoadStatus") != std::string::npos) return R"({"returnValue":true,"exist":true})";
@@ -40,12 +42,14 @@ std::string joined () { std::string s; for (auto &c : calls) s += (s.empty() ? "
 void logf (const char *, ...) {}
 void run_background (std::function<void()> job) { job(); }
 void post_main (std::function<void()> fn) { fn(); }
-bool read_file (const std::string &, std::string &, size_t) { return false; }
-bool write_file (const std::string &, const std::string &) { return true; }
+std::string kept;
+bool read_file (const std::string &, std::string &out, size_t) { out = kept; return !kept.empty(); }
+bool write_file (const std::string &, const std::string &data) { kept = data; return true; }
 std::string join_path (const std::string &a, const std::string &b) { return a + "/" + b; }
 std::string shell_quote (const std::string &v) { return "'" + v + "'"; }
-void luna_call (const std::string &uri, const std::string &, std::function<void(const std::string &)> done, int) {
+void luna_call (const std::string &uri, const std::string &payload, std::function<void(const std::string &)> done, int) {
 	if (uri.find("getSystemInfo") != std::string::npos) { done(sdk.empty() ? DENIED : R"({"returnValue":true,"sdkVersion":")" + sdk + "\"}"); return; }
+	if (uri.find("applicationManager/launch") != std::string::npos) { launched = payload; done(R"({"returnValue":true})"); return; }
 	calls.push_back("direct " + method(uri));
 	done(direct_ok ? answer(uri) : DENIED);
 }
@@ -74,11 +78,11 @@ int main (int argc, char **argv) {
 	auto apps = [&] { ids.clear(); calls.clear(); list_apps([&] (std::vector<AppEntry> a) { for (auto &e : a) ids += e.id + " "; }); };
 	first_ok = true; second_ok = true;
 	apps();
-	eq(ids, "netflix com.webos.app.discovery ", "the apps, LG's store among them and not the launcher");
+	eq(ids, "netflix com.webos.app.discovery com.webos.app.browser com.webos.app.browser_1 com.webos.app.browser_2 ", "the apps, LG's store among them and not the launcher");
 	eq(joined(), one + "listLaunchPoints", "the first way is enough when it answers");
 	first_ok = false;
 	apps();
-	eq(ids, "netflix com.webos.app.discovery ", "the apps when the first way is refused");
+	eq(ids, "netflix com.webos.app.discovery com.webos.app.browser com.webos.app.browser_1 com.webos.app.browser_2 ", "the apps when the first way is refused");
 	eq(joined(), one + "listLaunchPoints, " + two + "listLaunchPoints", "the other way is tried then");
 	second_ok = false;
 	apps();
@@ -92,6 +96,27 @@ int main (int argc, char **argv) {
 			for (auto &i : *l) inputs += i.appId + " ";
 		});
 	};
+	// web pages pinned from the browser: each a tile of its own, opened with its address
+	first_ok = true;
+	std::vector<AppEntry> list;
+	list_apps([&] (std::vector<AppEntry> a) { list = a; });
+	cache_apps("apps.json", list);
+	for (auto &from : {list, cached_apps("apps.json")}) {
+		auto find = [&] (const std::string &id) { for (auto &e : from) if (e.id == id) return e; return AppEntry(); };
+		AppEntry news = find("com.webos.app.browser_1"), browser = find("com.webos.app.browser");
+		eq(news.title + " " + news.iconPath + " " + std::to_string(news.removable), "News /f/1.png 0", "a pinned page has its own name and icon and is not uninstalled");
+		launch_entry(news);
+		eq(launched, R"({"id":"com.webos.app.browser","launchPointId":"com.webos.app.browser_1","params":{"target":"https://news.example/"}})", "a pinned page opens at its address");
+		eq(browser.bookmark() ? "page" : browser.title, "Browser", "the browser itself stays an app");
+		launch_entry(browser);
+		eq(launched, R"({"id":"com.webos.app.browser","params":{}})", "the browser opens as before");
+	}
+
+	list = with_links(with_links(list, {{"link:abcdef", "https://old.example/", "Old"}}), {{"link:123456", "https://site.example/", "Site"}});
+	eq(std::to_string(std::count_if(list.begin(), list.end(), [] (const AppEntry &a) { return a.link(); })) + list.back().title, "1Site", "the pages added from the phone are after the TV's apps, and replace the ones before");
+	launch_entry(list.back());
+	eq(launched, R"({"id":"com.webos.app.browser","params":{"target":"https://site.example/"}})", "such a page opens in the browser, with no launch point of the TV's");
+
 	first_ok = false; second_ok = true;
 	read();
 	eq(inputs, "com.webos.app.livetv com.webos.app.hdmi1 com.webos.app.hdmi2 ", "Live TV and the inputs, by port, when the first way is refused");

@@ -26,6 +26,7 @@
 #include "data/storage.h"
 #include "data/collection.h"
 #include "data/collection_store.h"
+#include "data/phone.h"
 #include "core/sha256.h"
 void run_posted ();
 #include "data/sun.h"
@@ -46,6 +47,7 @@ void run_posted ();
 #include <cstring>
 #include <cstdlib>
 #include <sstream>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -919,8 +921,8 @@ static void settings () {
 	eq(S{show(l1.showLabels), show(l1.labelsSelectedOnly), show(l2.showLabels)}, S{"true", "true", "false"}, "App names: all, then only the selected one, then none");
 	S ids, hg;
 	for (auto &o : options_for("home", c0, info)) { ids.push_back(o.id); hg.push_back(o.group); }
-	eq(ids, S{"language", "pointer", "navSound", "resetLook", "homeMethod", "wipeOnUninstall", "resetLauncher", "uninstallLauncher", "about", "checkUpdates", "update", "restartTv"}, "Home screen: language, the pointer, the sound, reset, how the launcher opens, reset and removal, about, the update check and its row, and Restart the TV last");
-	eq(hg, S{"", "", "", "", "Запуск лаунчера", "Сброс и удаление", "Сброс и удаление", "Сброс и удаление", "О лаунчере", "О лаунчере", "О лаунчере", ""}, "Home screen: the launch row, reset and removal, and About with the update check, in their groups");
+	eq(ids, S{"phone", "language", "pointer", "navSound", "resetLook", "homeMethod", "wipeOnUninstall", "resetLauncher", "uninstallLauncher", "about", "checkUpdates", "update", "restartTv"}, "Home screen: the phone, language, the pointer, the sound, reset, how the launcher opens, reset and removal, about, the update check and its row, and Restart the TV last");
+	eq(hg, S{"", "", "", "", "", "Запуск лаунчера", "Сброс и удаление", "Сброс и удаление", "Сброс и удаление", "О лаунчере", "О лаунчере", "О лаунчере", ""}, "Home screen: the launch row, reset and removal, and About with the update check, in their groups");
 	std::string reds;
 	for (auto &o : options_for("home", c0, info)) if (o.danger) reds += o.id + ":" + o.icon + " ";
 	eq(reds, std::string("resetLauncher:reset uninstallLauncher:trash "), "Reset and Uninstall drawn in red, with their glyphs; nothing else");
@@ -1328,10 +1330,122 @@ void collection () {
 	std::string got;
 	read_file(collection_file(data, "a"), got);
 	eq(show(arrived) + " " + got, std::string("[a.jpg] picture a, sharper"), "store: the list is read even so, and a photo that changed in it comes again");
+	// just installed: all the mountains of the list, the one in the package on the screen at once, the others downloaded after it,
+	// also when the network comes later than the launcher
+	std::string real;
+	read_file("repo/wallpapers.json", real);
+	std::set<std::string> listed, first;
+	auto photos = parse_collection(real);
+	for (auto &p : photos) if (p.group == "mountains") listed.insert(collection_file(data, p.id));
+	auto paths = first_wallpaper(data);
+	first.insert(paths.begin(), paths.end());
+	eq(!listed.empty() && first == listed && paths.size() == listed.size(), true, "first start: the wallpaper is every mountain of the collection's list, once");
+	std::string packed_id = base_name(paths[0]).substr(0, base_name(paths[0]).size() - 4);
+	auto packed = std::find_if(photos.begin(), photos.end(), [&] (const CollectionPhoto &p) { return p.id == packed_id; });
+	eq(packed != photos.end() && sha256_file("assets/app/first-wallpaper.jpg") == packed->sha256, true, "first start: the package's photo is the list's own");
+	UserConfig fresh = fresh_config();
+	fresh.wallpaper.mode = "pictures"; fresh.wallpaper.paths = paths; fresh.wallpaper.path = paths[0];
+	UserConfig back = parse_config(config_json(fresh));
+	eq(back.wallpaper.mode == "pictures" && back.wallpaper.paths == paths && back.glassKind == "liquid" && back.frost == 20 && back.plates == "neutral", true, "first start: the settings are the same at the next start");
+
+	system(("rm -rf " + data + "/collection").c_str());
+	eq(place_first_photo("assets/app/first-wallpaper.jpg", data) && file_exists(paths[0]), true, "first start: the package's photo is put in place");
+	std::string mountains = "{\"photos\":[";
+	for (auto &path : paths) {
+		std::string id = base_name(path).substr(0, base_name(path).size() - 4);
+		if (path == paths[0]) system(("cp assets/app/first-wallpaper.jpg " + src + "/" + id + ".jpg").c_str());
+		else write_file(src + "/" + id + ".jpg", "picture " + id);
+		std::string e = entry(id);
+		e.replace(e.find("\"size\":9"), 8, "\"size\":" + std::to_string(file_size(src + "/" + id + ".jpg")));
+		mountains += (path == paths[0] ? "" : ",") + e;
+	}
+	system(("rm -f " + data + "/list.json").c_str());         // no network yet
+	CollectionStore fresh_store;
+	fresh_store.set_data_dir(data);
+	arrived.clear();
+	fresh_store.on_arrived = [&] (const std::string &path) { arrived.push_back(base_name(path)); };
+	fresh_store.set_wanted(paths);
+	fresh_store.prune();
+	for (int i = 0; i < 3; i++) run_posted();
+	eq(fresh_store.missing(), (int)paths.size() - 1, "first start, no network: only the package's photo is there, and it stays");
+	write_file(data + "/list.json", mountains + "]}");
+	fresh_store.tick();
+	for (int i = 0; i < 3; i++) run_posted();
+	eq((int)arrived.size(), 0, "first start: not asked again at once");
+	fresh_store.tick(60000);
+	for (int i = 0; i < 80; i++) run_posted();
+	eq(fresh_store.missing() == 0 && arrived.size() == paths.size() - 1, true, "first start: a minute later all the others come, and the package's is not downloaded again");
 	system(("rm -rf " + data + " " + src).c_str());
 }
 
+/** The page for a phone: what may ask, and what its changes do to the settings. */
+void phone () {
+	WebRequest r;
+	eq(parse_request("GET /photo?name=a%20b.jpg&s HTTP/1.1\r\nHost: 192.168.1.5:8788\r\nX-Launcher:  1 ", r), true, "phone: a request is read");
+	eq(r.path + "|" + r.query["name"] + "|" + r.headers["x-launcher"], std::string("/photo|a b.jpg|1"), "phone: its path, query and headers");
+	eq(parse_request("PUT / HTTP/1.1", r) || parse_request("GET http://x/ HTTP/1.1", r) || parse_request("nonsense", r), false, "phone: anything else is refused");
+	auto from = [] (const std::string &host, const std::string &origin) { WebRequest q; q.headers["host"] = host; if (!origin.empty()) q.headers["origin"] = origin; return same_site(q); };
+	eq(from("192.168.1.5:8788", "") && from("192.168.1.5:8788", "http://192.168.1.5:8788"), true, "phone: its own page is answered");
+	eq(from("tv.evil.example:8788", "") || from("192.168.1.5:8788", "https://evil.example") || from("192.168.1.5:8788", "null"), false, "phone: another site's is not");
+	eq(private_address(0xC0A80105) && private_address(0x0A000001) && private_address(0xAC1F0001) && !private_address(0xAC200001) && !private_address(0x08080808), true, "phone: only the home network");
+
+	const std::string data = "/tmp/launcher-phone-test";
+	system(("rm -rf " + data + " && mkdir -p " + data + "/photos " + data + "/own-icons").c_str());
+	CollectionStore store;
+	UserConfig c = fresh_config();
+	auto ask = [&] (const std::string &body) { return phone_change(body, c, store, data); };
+	std::string link = "https://calendar.google.com/calendar/ical/x/private-1/basic.ics";
+	eq(ask("{\"op\":\"calendar.add\",\"url\":\" webcal" + link.substr(5) + "\"}") + c.calendar.sources[0], link, "phone: a calendar's link is added, webcal:// as https://");
+	eq(c.calendar.on, true, "phone: and the calendar shows");
+	eq(ask("{\"op\":\"calendar.add\",\"url\":\"/media/developer/x.ics\"}").empty(), false, "phone: a file on the TV is not added from the phone");
+	eq(ask("{\"op\":\"nope\"}").empty() || ask("[]").empty() || ask("{").empty(), false, "phone: an unknown change is refused");
+	ask(R"({"op":"app.name","key":"netflix","name":" Кино\n ","original":"Netflix"})");
+	eq(c.names["netflix"], std::string("Кино"), "phone: a tile's own name");
+	ask(R"({"op":"app.name","key":"netflix","name":"Netflix","original":"Netflix"})");
+	eq((int)c.names.count("netflix"), 0, "phone: the TV's name typed again is not one's own");
+	eq(ask(R"({"op":"link.add","url":"www.site.example/x","name":""})") + c.links[0].title + " " + c.links[0].url, std::string("site.example https://www.site.example/x"), "phone: a web page, named after its site");
+	eq(ask(R"j({"op":"link.add","url":"javascript:alert(1)","name":"x"})j").empty(), false, "phone: not any address");
+
+	// one's own photo joins what is chosen, whatever that is
+	std::string own = own_photos_dir(data) + "/photo-1.jpg";
+	write_file(own, "x");
+	set_wallpaper_pictures(c.wallpaper, {"/media/a.jpg"});
+	eq(c.wallpaper.mode, std::string("image"), "phone: one picture");
+	ask(R"({"op":"wall.own","name":"photo-1.jpg","on":true})");
+	eq(show(c.wallpaper.paths) + c.wallpaper.mode, "[/media/a.jpg," + own + "]pictures", "phone: a photo joins the picture that was there");
+	ask(R"({"op":"wall.other"})");
+	eq(c.wallpaper.mode + c.wallpaper.path, "image" + own, "phone: the pictures from elsewhere go, one's own stays");
+	eq(ask(R"({"op":"wall.delete","name":"../config.json"})").empty(), false, "phone: a photo's name is no path");
+	ask(R"({"op":"wall.own","name":"photo-1.jpg","on":false})");
+	eq(c.wallpaper.mode, std::string("gradient"), "phone: none left: the default background");
+
+	// Outlook names the zones as Windows does: 10:00 in Berlin in winter is 09:00 UTC, whatever the TV's own zone
+	for (const char *zone : {"W. Europe Standard Time", "\"W. Europe Standard Time\"", "Europe/Berlin"}) {
+		std::string ics = std::string("BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:1\r\nDTSTART;TZID=") + zone + ":20270112T100000\r\nDTEND;TZID=" + zone + ":20270112T110000\r\nSUMMARY:x\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+		auto found = expand_ics(ics, 1799700000000LL, 1799800000000LL);
+		eq(found.size() == 1 ? found[0].start : 0, 1799744400000LL, "calendar: an event in Outlook's name of a zone is at its hour");
+	}
+	auto feed = [] (const std::string &href, const std::string &page) { return feed_of_page("<html><LINK rel=\"alternate\" type=\"application/rss+xml\" " + href + "></html>", page); };
+	eq(feed("href=\"/rss?a=1&amp;b=2\"", "https://site.example/news/"), std::string("https://site.example/rss?a=1&b=2"), "news: the feed a page names, from the site's root");
+	eq(feed("href='feed.xml'", "https://site.example/blog/"), std::string("https://site.example/blog/feed.xml"), "news: beside the page");
+	eq(feed("href=//cdn.example/f", "https://site.example"), std::string("https://cdn.example/f"), "news: on another host");
+	eq(feed_of_page("<link rel=\"stylesheet\" href=\"/a.css\">", "https://site.example") + feed("href=\"javascript:x\"", ""), std::string(""), "news: a page with no feed");
+
+	// the copy and back
+	std::string png = std::string("\x89PNG\r\n\x1A\n", 8) + std::string(100, '\0');
+	write_file(data + "/own-icons/0123456789abcdef.png", png);
+	c.icons["netflix"] = "0123456789abcdef.png";
+	UserConfig back;
+	std::map<std::string, std::string> icons;
+	eq(read_backup(backup_json(c, data, "1"), back, icons) && same_config(back, c) && icons["0123456789abcdef.png"] == png, true, "phone: the settings and the icons come back from a copy");
+	eq(read_backup("{\"config\":{}}", back, icons) || read_backup("x", back, icons), false, "phone: another file is not a copy");
+	UserConfig odd = parse_config(R"({"icons":{"a":"../../x.png"},"links":[{"id":"netflix","url":"https://a.b","title":"x"},{"id":"link:abcdef12","url":"file:///etc","title":"x"}],"names":{"a":5}})");
+	eq(odd.icons.empty() && odd.links.empty() && odd.names.empty(), true, "phone: nothing odd gets in through the settings file");
+	system(("rm -rf " + data).c_str());
+}
+
 int main () {
+	phone();
 	v210();
 	collection();
 	updates();

@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="__LANG__">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0e1228">
+<title>Simple LG launcher</title>
+<link rel="icon" href="data:,">
+<!-- The phone's page (src/data/phone.h). It is Settings of the TV on a phone, and takes its measures and colours from their code, at
+     about half the size: the list of sections, the rows, switches and buttons from src/ui/settings.cpp (draw_nav, draw_options, draw),
+     the tiles and their ticks from its draw_grid, the photos and the stacks from src/ui/gallery.cpp. When one of those changes, so
+     should this. No library; nothing from elsewhere but the collection's previews, which come from GitHub as on the TV. -->
+<style>
+@font-face { font-family: TV; font-weight: 400; src: url(/font/400); font-display: swap }
+@font-face { font-family: TV; font-weight: 600; src: url(/font/600); font-display: swap }
+:root { --text1: #f2f5f8; --text2: #b9c6d3; --text3: #7f90a1; --accent: #ffc36b; --bg: #0a0d1f; --tile: #1b2142; --border: #3a4478; --ring: #f2f5f8; --screen: 14 18 40;
+	--pill: #f2f2f7; --on-pill: #111216; --red: #ff6961; --focus: .16s ease-out }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent }
+html { background: #0e1228; -webkit-text-size-adjust: 100% }
+body { margin: 0; font: 400 17px/1.35 TV, system-ui, sans-serif; color: var(--text1); overscroll-behavior-y: none }
+button, input { font: inherit; color: inherit }
+button { background: none; border: 0; padding: 0; text-align: left; cursor: pointer }
+#sheet:focus { outline: none }
+:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px }
+[hidden] { display: none !important }
+/* a symbol of the TV (assets/glyphs, white on nothing), in the colour of the text round it */
+.g { display: block; flex: none; width: 24px; height: 24px; background: currentColor; -webkit-mask: var(--g) center / contain no-repeat; mask: var(--g) center / contain no-repeat }
+
+/* as tall as the screen is without the browser's bars, always: they come and go as the page scrolls, and a picture fitted to the room
+   they leave would jump each time */
+#back { position: fixed; left: 0; right: 0; top: 0; height: 100vh; height: 100lvh; z-index: -1; overflow: hidden; transform: translateZ(0) }
+#back img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.4s ease-in-out }
+#back img.on { opacity: 1 }
+#back i { position: absolute; inset: 0; background: rgb(var(--screen) / .78) }
+
+#app { min-height: 100vh; min-height: 100lvh; max-width: 1240px; margin: 0 auto; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) }
+nav, main { padding: 22px 16px 40px }
+main { min-height: 100vh; min-height: 100lvh; display: flex; flex-direction: column; padding-bottom: 0 }
+nav { background: rgb(255 255 255 / .035); min-height: 100vh; min-height: 100lvh }
+h1 { font-size: 30px; line-height: 38px; font-weight: 600; letter-spacing: -.01em; margin: 0 0 20px; text-wrap: balance }
+nav h1 { padding-left: 14px }
+main > h1 { overflow-wrap: anywhere }
+
+nav button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 54px; padding: 8px 14px; margin-bottom: 4px; border-radius: 15px; color: var(--text2); font-size: 19px }
+nav button:active, .row.tap:active, .pill:active { background: var(--pill); color: var(--on-pill) }
+nav .sym { width: 33px; height: 33px; border-radius: 9px; display: grid; place-items: center; flex: none; color: #fff }
+nav .sym .g { width: 21px; height: 21px }
+
+.title { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text3); margin: 24px 18px 9px }
+.group { background: rgb(255 255 255 / .075); border-radius: 20px; padding: 4px }
+.note { font-size: 15px; color: var(--text2); margin: 12px 4px 0; text-wrap: pretty; overflow-wrap: anywhere }
+.row { display: flex; align-items: center; gap: 13px; width: 100%; min-height: 54px; padding: 7px 17px; border-radius: 16px; position: relative }
+.row + .row::before, .row + details::before, details + details::before { content: ""; position: absolute; left: 17px; right: 17px; top: 0; height: 1px; background: rgb(255 255 255 / .09) }
+.row .label { flex: 1; min-width: 0; overflow-wrap: anywhere }
+.row .label small { display: block; color: var(--text2); font-size: 14px }
+.row .value { color: var(--text2); text-align: right; min-width: 0; overflow-wrap: anywhere }
+.row.empty { color: var(--text2) }
+.row .chev { color: var(--text2); opacity: .5; font-size: 24px; line-height: 1; flex: none }
+.row.tap:active * { color: inherit }
+.danger { color: var(--red) }
+.row:disabled { opacity: 1; cursor: default }
+.row.no > * { opacity: .4 }
+.row.no .label small { opacity: 1 }
+.row > .g { width: 22px; height: 22px }
+.row .label .bar { position: static; display: block; margin-top: 9px; background: rgb(255 255 255 / .16) }
+.row .label .bar i { background: var(--accent) }
+.points { margin: 0; padding: 0 17px 14px 34px; font-size: 16px }
+.points li { margin-bottom: 6px }
+.points li::marker { color: #30d158 }
+.points.minus li::marker { color: #ff9f0a }
+.group > .title { margin-top: 4px; color: #30d158 }
+.check { color: #30d158 }
+.step { flex: none; width: 40px; height: 44px; display: grid; place-items: center; font-size: 25px; color: var(--text2) }
+.step:last-child { margin-right: -12px }
+.step:active { color: var(--text1) }
+details { position: relative }
+summary { list-style: none; display: flex; align-items: center; justify-content: space-between; min-height: 54px; padding: 7px 17px; cursor: pointer }
+summary::-webkit-details-marker { display: none }
+summary::after { content: "›"; color: var(--text2); opacity: .5; font-size: 24px; line-height: 1; transition: transform var(--focus) }
+details[open] summary::after { transform: rotate(90deg) }
+details p { margin: 0; padding: 0 17px 15px; color: var(--text2); font-size: 15px; text-wrap: pretty }
+
+.switch { flex: none; width: 54px; height: 44px; position: relative; display: grid; place-items: center }
+.switch::before { content: ""; width: 54px; height: 31px; border-radius: 16px; background: rgb(255 255 255 / .22); transition: background var(--focus) }
+.switch::after { content: ""; position: absolute; left: 3px; top: 9.5px; width: 25px; height: 25px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgb(0 0 0 / .3); transition: transform var(--focus) }
+.switch[aria-checked=true]::before { background: var(--accent) }
+.switch[aria-checked=true]::after { transform: translateX(23px) }
+
+/* what a screen is for is done at its foot, under the thumb: back, and a large button */
+#dock { position: sticky; bottom: 0; z-index: 4; display: flex; flex-wrap: wrap; gap: 10px; margin: auto -16px 0; padding: 34px 16px calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(rgb(var(--screen) / 0), rgb(var(--screen) / .92) 34px); pointer-events: none }
+#dock > * { pointer-events: auto }
+.btn { flex: 1; min-width: 0; min-height: 56px; padding: 12px 20px; border-radius: 28px; text-align: center; font-weight: 600; background: #3a3c46; transition: opacity var(--focus) }
+.btn.main { background: var(--pill); color: var(--on-pill) }
+.btn.red { background: var(--pill); color: #d70015 }
+.btn:active { opacity: .75 }
+.btn:disabled { opacity: .45 }
+.btn.full { flex: 1 0 100% }
+.btn.back { flex: 0 0 56px; padding: 0; display: grid; place-items: center }
+
+/* the tiles: 150 px on the TV with 16 between them, corners of 24, the name under it in two lines */
+.board { position: relative }
+.hint { min-height: 2.7em; margin: 0 4px 16px }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 18px 12px; align-items: start }
+.tile { position: relative; display: block; width: 100%; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none }
+.face { position: relative; aspect-ratio: 1; border-radius: 16%; background: var(--tile); box-shadow: 0 0 0 1px var(--border); display: grid; place-items: center; overflow: hidden; font-size: 32px; font-weight: 600 }
+.face > img { width: 100%; height: 100%; object-fit: cover; pointer-events: none }
+.face > img.small { width: 44%; height: 44%; object-fit: contain }
+.face > .g { width: 50%; height: 50%; color: #fff }
+.tile > span:not(.face) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 7px; text-align: center; font-size: 13px; line-height: 1.2; color: var(--text2); overflow-wrap: anywhere }
+.tile.off .face { opacity: .45 }
+.tile.off > span:not(.face) { color: var(--text3); opacity: .45 }
+.tile:active .face { box-shadow: 0 0 0 3px var(--ring) }
+.badge { position: absolute; right: 8%; top: 8%; width: 22.7%; height: 22.7%; border-radius: 50%; background: var(--text1); color: var(--bg); display: grid; place-items: center }
+.badge .g { width: 59%; height: 59%; background: currentColor }
+.badge.dark { background: rgb(0 0 0 / .55); color: #fff }
+.held { z-index: 3 }
+.held .face { transform: scale(1.12); box-shadow: 0 0 0 3px var(--ring), 0 10px 22px rgb(0 0 0 / .6); transition: transform var(--focus) }
+.carried .face { transform: scale(1.2) }
+.held.off .face { opacity: 1 }
+.held > span:not(.face) { color: var(--text1); opacity: 1 }
+.carried > span:not(.face) { visibility: hidden }
+/* the round button over a lifted tile (Home::draw_lift) */
+.eye { position: absolute; z-index: 4; width: 54px; height: 54px; border-radius: 50%; background: #4a4c57; color: #fff; display: grid; place-items: center; box-shadow: 0 6px 18px rgb(0 0 0 / .5); }
+.eye.new { animation: rise .16s ease-out }
+.eye .g { width: 28px; height: 28px }
+.eye:active { background: var(--pill); color: var(--on-pill) }
+@keyframes rise { from { opacity: 0; transform: translateY(10px) } }
+
+/* the photos: 280 x 158 on the TV, corners of 18, the name and the state under them */
+.photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px 14px; align-items: start }
+.photo { position: relative; display: block; width: 100%; text-align: center }
+.pic { position: relative; aspect-ratio: 280 / 158; border-radius: 11px; background: rgb(255 255 255 / .08); box-shadow: 0 0 0 1px var(--border); overflow: hidden; display: grid; place-items: center; color: var(--text2) }
+.pic > img { width: 100%; height: 100%; object-fit: cover }
+.pic > .g { width: 34px; height: 34px }
+.photo:active .pic { box-shadow: 0 0 0 3px var(--ring) }
+.photo b { display: block; font-weight: 400; font-size: 14px; line-height: 18px; margin-top: 8px; color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.photo small { display: block; font-size: 12px; line-height: 16px; color: var(--text3) }
+.pic .badge { right: 4.3%; top: 7.6%; width: 23px; height: 23px }
+.bar { position: absolute; left: 5%; right: 5%; bottom: 9%; height: 5px; border-radius: 3px; background: rgb(0 0 0 / .55); overflow: hidden }
+.bar i { display: block; height: 100%; min-width: 5px; border-radius: 3px; background: var(--text1) }
+.own { position: relative }
+.own .bin { position: absolute; left: 0; top: 0; width: 44px; height: 44px; display: grid; place-items: center }
+.own .bin .badge { position: static; width: 26px; height: 26px }
+/* a folder: its first three pictures as a stack of cards */
+.stack { position: relative; aspect-ratio: 280 / 158 }
+.stack img { position: absolute; width: 78%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; box-shadow: 0 0 0 1px rgb(255 255 255 / .6), 0 2px 8px rgb(0 0 0 / .55); left: calc(4.5% + var(--k) * 6.4%); bottom: calc(3% + var(--k) * 7.6%); z-index: calc(3 - var(--k)); filter: brightness(.8) }
+.stack img:first-child { filter: none; box-shadow: 0 0 0 1px rgb(255 255 255 / .85), 0 2px 8px rgb(0 0 0 / .55) }
+
+input[type=text], input[type=search] { width: 100%; min-height: 52px; border: 0; border-radius: 16px; padding: 10px 17px; background: var(--pill); color: var(--on-pill); caret-color: var(--on-pill); margin-bottom: 10px; -webkit-appearance: none }
+input::placeholder { color: #6a6d76; opacity: 1 }
+
+/* a sheet is laid out in the part of the screen the keyboard leaves (fit()) */
+#veil { position: fixed; left: 0; right: 0; top: 0; height: 100dvh; background: rgb(0 0 0 / .5); z-index: 5; display: grid; align-items: end; justify-items: center }
+#sheet { width: 100%; max-width: 560px; max-height: calc(100% - 12px); display: flex; flex-direction: column; border-radius: 26px 26px 0 0; overflow: hidden; background: rgb(var(--screen)); background-image: linear-gradient(rgb(255 255 255 / .09), rgb(255 255 255 / .09)) }
+#sheet .body { flex: 0 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 22px 16px 14px }
+#sheet .foot { flex: none; display: flex; gap: 10px; padding: 10px 16px calc(14px + env(safe-area-inset-bottom)) }
+#veil.typing #sheet .foot { padding-bottom: 10px }
+#sheet h2 { font-size: 22px; line-height: 28px; font-weight: 600; margin: 0 4px 14px; overflow-wrap: anywhere; text-wrap: balance }
+#sheet .group { margin-top: 12px }
+#sheet .error { color: var(--red); margin: 0 4px 10px; font-size: 15px }
+.tileRow .face { flex: none; width: 46px; font-size: 20px }
+/* a banner, as the TV's (ui/notices.cpp): at the top, a round icon of colour and what happened; nothing to press */
+#toast { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); transform: translateX(-50%); width: max-content; max-width: min(560px, calc(100vw - 24px)); display: flex; align-items: center; gap: 14px; padding: 13px 22px 13px 14px; border-radius: 24px; background: rgb(var(--screen) / .9); background-image: linear-gradient(rgb(255 255 255 / .1), rgb(255 255 255 / .1)); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 14px 40px rgb(0 0 0 / .5); z-index: 8; pointer-events: none; animation: drop .35s ease-out }
+#toast i { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: #ff453ae6 }
+#toast.done i { background: #30d158d9 }
+#toast.info i { background: #0a84ffe6 }
+#toast i .g { width: 22px; height: 22px }
+@keyframes drop { from { opacity: 0; transform: translate(-50%, -30px) } }
+#closed { position: fixed; inset: 0; z-index: 9; background: rgb(var(--screen) / .93); display: grid; place-content: center; justify-items: center; text-align: center; padding: 32px }
+#closed .g { width: 60px; height: 60px }
+#closed h1 { margin: 18px 0 10px; font-size: 26px; line-height: 33px }
+#closed p { margin: 0; color: var(--text2); max-width: 32em; text-wrap: balance }
+
+@media (min-width: 860px) {
+	#app { display: grid; grid-template-columns: 330px 1fr; gap: 34px }
+	nav { padding: 48px 20px }
+	nav button[aria-current=true] { background: var(--pill); color: var(--on-pill) }
+	main { padding-top: 48px }
+	#dock .back.top { display: none }
+	/* no thumb here: the buttons come right after what they are about, and stay in sight when that is long */
+	#dock { justify-content: flex-start; margin: 12px 0 0; padding: 14px 0 22px; background: none }
+	#dock .btn { box-shadow: 0 8px 24px rgb(0 0 0 / .35) }
+	#dock .btn:not(.back) { flex: 0 1 340px }
+	.tiles { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)) }
+	.tile > span:not(.face) { font-size: 15px }
+	.photos { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)) }
+	#veil { align-items: center }
+	#sheet { border-radius: 26px }
+}
+/* a phone on its side, a low window */
+@media (max-height: 480px) {
+	nav, main { padding-top: 16px }
+	h1 { margin-bottom: 12px }
+	#dock { padding-top: 22px; padding-bottom: calc(8px + env(safe-area-inset-bottom)) }
+	.btn { min-height: 46px; padding: 8px 18px }
+	.btn.back { flex-basis: 46px }
+	#sheet .body { padding-top: 14px }
+	#sheet .foot { padding-top: 6px; padding-bottom: 8px }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important } }
+</style>
+</head>
+<body>
+<div id="back"><i></i></div>
+<div id="app"><nav></nav><main></main></div>
+<div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true" tabindex="-1"></div></div>
+<div id="toast" role="status" hidden></div>
+<div id="closed" role="alert" hidden><span class="g" style="--g:url(/glyph/tv.png)"></span><h1></h1><p></p></div>
+<script>
+'use strict';
+const T = /*TEXTS*/{};
+const $ = (s) => document.querySelector(s);
+// the sections and their colours as on the TV; the copy of the settings is only here, on the grey the TV has for anything else
+const SECTIONS = [['apps', 'section-apps', '#0A84FF'], ['widgets', 'section-widgets', '#FF9F0A'],
+	['wallpaper', 'section-wallpaper', '#BF5AF2'], ['home', 'section-home', '#30D158'], ['backup', 'download', '#8E8E93']];
+let S = null, version = '', dragging = false, busy = 0, picked = '', dropped = -1e9;        // `picked`: the lifted tile, `dropped`: when the finger last let one go
+const wide = matchMedia('(min-width: 860px)');
+
+/** An element: h('div.row', {onclick}, children…). Texts go in as text, never as markup. */
+function h (sel, props, ...kids) {
+	const [tag, ...cls] = sel.split('.');
+	const e = document.createElement(tag || 'div');
+	if (cls.length) e.className = cls.join(' ');
+	for (const [k, v] of Object.entries(props || {})) {
+		if (v === undefined || v === null || v === false) continue;
+		if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+		else if (k === 'style' || k === 'value' || k === 'disabled' || k === 'checked') k === 'style' ? e.style.cssText = v : e[k] = v;
+		else e.setAttribute(k, v === true ? '' : v);
+	}
+	for (const c of kids.flat()) if (c !== null && c !== undefined && c !== false) e.append(c);
+	return e;
+}
+const glyph = (name) => h('span.g', {style: `--g:url(/glyph/${name}.png)`, 'aria-hidden': 'true'});
+// a picture already on the page is used again when it is drawn anew: it does not blink
+const kept = new Map();
+let using = new Set();
+function image (src, cls = '', failed) {
+	const id = cls + src;
+	let e = kept.get(id);
+	if (!e || using.has(id)) {
+		e = h('img' + (cls ? '.' + cls : ''), {src, alt: '', draggable: 'false', decoding: 'async'});
+		if (failed) e.onerror = () => { kept.delete(id); failed(e); };
+		if (!using.has(id)) kept.set(id, e);
+	}
+	using.add(id);
+	return e;
+}
+const fill = (t, v) => t.replace('{0}', v);
+
+// ---------- talking to the TV ----------
+
+class Closed extends Error {}
+async function ask (path, options = {}) {
+	let r;
+	try {
+		r = await fetch(path, {...options, headers: {'X-Launcher': '1', ...options.headers}, cache: 'no-store', signal: AbortSignal.timeout ? AbortSignal.timeout(options.wait || 15000) : undefined});
+	} catch (e) { throw new Closed(); }              // the launcher is not running, or the network is another
+	if (r.status === 204) return null;
+	const body = await r.json().catch(() => ({}));
+	if (body.closed) throw new Closed();
+	if (!r.ok) throw new Error(body.error || T.failed);
+	return body;
+}
+function closed (on) {
+	if ($('#closed').hidden === !on) return;
+	$('#closed').hidden = !on;
+	$('#app').inert = on;
+	if (on) closeSheet();
+}
+let misses = 0;
+async function refresh () {
+	try {
+		const s = await ask('/api/state?v=' + (S ? version : ''));
+		misses = 0;
+		closed(false);
+		if (s) {
+			const forced = !S || !version, before = forced ? '' : about();
+			S = s;
+			version = s.v;
+			look();
+			if (s.lang !== document.documentElement.lang) { location.reload(); return; }         // the page's words are in the launcher's language
+			dialog();
+			if (forced || about() !== before) redraw();
+		}
+	} catch (e) {
+		// one answer that did not come is not yet a closed screen
+		if (e instanceof Closed && (++misses > 1 || !S)) { closed(true); version = ''; }
+	}
+}
+// The TV's own questions ("Restart the TV?"), its "please wait" and its banners show here too, and a question can be answered on either.
+let asked = '', told = -1;
+function dialog () {
+	const q = S.question, now = q ? JSON.stringify(q) : '', n = S.notice;
+	if (now !== asked) {
+		const was = asked;
+		if (was) closeSheet();
+		asked = now;
+		if (q) openSheet(q.title, [q.text ? h('p.note', {style: 'margin-top:0'}, q.text) : null, q.points.length ? h('p.title', {}, q.pointsTitle) : null, q.points.length ? h('ul.points', {}, ...q.points.map((p) => h('li', {}, p))) : null].filter(Boolean),
+			q.yes ? [button(T.cancel, () => answer(false), 'other'), button(q.yes, () => answer(true), q.danger ? 'red' : 'main')] : []);
+	}
+	if (told >= 0 && n.n > told) toast(n.text ? n.title + '. ' + n.text : n.title, n.kind);
+	told = n.n;
+}
+function answer (on) {
+	const q = S.question;
+	closeSheet();
+	asked = '';
+	S.question = null;
+	if (q) change('answer', {title: q.title, on});
+}
+/** What the screen that is open shows, as text: it is drawn anew only when that changed (not the apps for a photo's download). */
+const PARTS = {apps: ['tiles'], widgets: ['weather', 'calendar', 'news'], wallpaper: ['wallpaper'], home: ['home'], backup: []};
+const about = () => JSON.stringify((PARTS[location.hash.slice(1).split('/')[0]] || (wide.matches ? PARTS.apps : [])).map((k) => S[k]));
+// What is under a finger is not drawn anew before the finger is up (and its click has come): the page is read again every few seconds
+// while photos download, and the tap or the hold would be lost with the element it began on.
+let pressed = false, waiting = false;
+function redraw () {
+	waiting = pressed || dragging;
+	if (!waiting) draw();
+}
+const released = () => setTimeout(() => { pressed = false; if (waiting) redraw(); }, 80);
+addEventListener('pointerdown', () => { pressed = true; }, true);
+for (const e of ['pointerup', 'pointercancel']) addEventListener(e, released, true);
+/** Asks for a change; what went wrong is said in a banner. True when it is done. */
+async function change (op, more) {
+	try {
+		await ask('/api/do', {method: 'POST', body: JSON.stringify({op, ...more})});
+		await refresh();
+		return true;
+	} catch (e) {
+		if (e instanceof Closed) closed(true); else { toast(e.message); version = ''; await refresh(); }
+		return false;
+	}
+}
+let toastTimer = 0;
+function toast (text, kind = 'error') {
+	clearTimeout(toastTimer);
+	$('#toast').hidden = true;
+	$('#toast').className = kind;
+	$('#toast').replaceChildren(h('i', {}, glyph({done: 'check-bold', info: 'note-info'}[kind] || 'note-alert')), text);
+	requestAnimationFrame(() => { $('#toast').hidden = false; });
+	toastTimer = setTimeout(() => { $('#toast').hidden = true; }, kind === 'done' ? 5000 : 7000);
+}
+
+// ---------- the look: the TV's theme and the picture on it now ----------
+
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(' ');
+let shownPicture = null;
+function look () {
+	const l = S.look, root = document.documentElement.style;
+	for (const k of ['text1', 'text2', 'text3', 'accent', 'bg', 'tile', 'border', 'ring']) root.setProperty('--' + k, l[k]);
+	root.setProperty('--screen', rgb(l.screen));
+	document.documentElement.style.background = l.screen;
+	$('meta[name=theme-color]').content = l.screen;
+	$('#back').style.background = `linear-gradient(rgb(0 0 0 / ${l.dim}), rgb(0 0 0 / ${l.dim})), linear-gradient(155deg, ${l.start}, ${l.mid} 55%, ${l.end})`;
+	if (l.picture === shownPicture) { for (const i of document.querySelectorAll('#back img')) i.style.filter = `brightness(${1 - l.dim})`; return; }
+	shownPicture = l.picture;
+	const old = document.querySelectorAll('#back img');
+	if (!l.picture) { old.forEach((i) => i.remove()); return; }
+	const img = h('img', {alt: '', src: '/wallpaper?v=' + l.picture, style: `filter:brightness(${1 - l.dim})`});
+	img.onload = () => { requestAnimationFrame(() => img.classList.add('on')); setTimeout(() => old.forEach((i) => i.remove()), 1300); };
+	$('#back').insertBefore(img, $('#back i'));
+}
+
+// ---------- parts ----------
+
+const title = (text) => h('div.title', {}, text);
+const group = (...rows) => h('div.group', {}, ...rows);
+const toggle = (label, on, fn) => h('button.switch', {role: 'switch', 'aria-checked': String(!!on), 'aria-label': label, onclick: (e) => {
+	const b = e.currentTarget, v = b.getAttribute('aria-checked') !== 'true';
+	b.setAttribute('aria-checked', String(v));
+	fn(v);
+}});
+const switchRow = (label, on, fn) => h('div.row', {}, h('span.label', {}, label), toggle(label, on, fn));
+const tapRow = (label, value, fn, cls) => h('button.row.tap' + (cls ? '.' + cls : ''), {onclick: fn}, h('span.label', {}, label), value ? h('span.value', {}, value) : null, h('span.chev', {'aria-hidden': 'true'}, '›'));
+
+const button = (label, fn, cls = 'main') => h('button.btn.' + cls, {type: 'button', onclick: fn}, label);
+const tick = (name = 'check-bold', cls = '') => h('span.badge' + cls, {}, glyph(name));
+
+/** What is in a tile (src/ui/tile.cpp): the app's picture, a symbol on its colour, or the first letter. */
+function face (t) {
+	const box = h('span.face', {style: t.color && (!t.image || t.small) ? 'background:' + t.color : null, 'aria-hidden': 'true'});
+	const letter = () => ([...t.label][0] || '').toUpperCase();
+	if (t.image) box.append(image(t.image, t.small ? 'small' : '', (img) => img.replaceWith(letter())));
+	else box.append(t.glyph ? glyph(t.glyph) : letter());
+	return box;
+}
+
+let sheetFocus = null;
+/** A sheet: its heading and what is in it scroll, its buttons (`foot`) stay at its foot. */
+function openSheet (heading, kids, foot) {
+	sheetFocus = sheetFocus || document.activeElement;
+	$('#sheet').replaceChildren(h('div.body', {}, h('h2', {}, heading), ...kids), h('div.foot', {}, ...foot));
+	$('#sheet').setAttribute('aria-label', heading);
+	$('#veil').hidden = false;
+	fit();
+	$('#app').inert = true;
+	document.body.style.overflow = 'hidden';
+	// the keyboard comes at once only where there is nothing to do but type
+	($('#sheet [data-type]') || $('#sheet')).focus({preventScroll: true});
+}
+function closeSheet () {
+	if ($('#veil').hidden) return;
+	$('#veil').hidden = true;
+	$('#app').inert = !$('#closed').hidden;
+	document.body.style.overflow = '';
+	if (sheetFocus && sheetFocus.isConnected) sheetFocus.focus({preventScroll: true});
+	sheetFocus = null;
+}
+/** The sheet stays in the part of the screen the keyboard leaves, with the field that is typed in in sight. An iPhone lays its keyboard
+ *  over the page and may slide the page as well; the visual viewport says what is left. */
+function fit (view = window.visualViewport) {
+	if ($('#veil').hidden || !view) return;
+	$('#veil').style.top = view.offsetTop + 'px';
+	$('#veil').style.height = view.height + 'px';
+	$('#veil').classList.toggle('typing', view.height < innerHeight * .8);
+	const f = document.activeElement;
+	if (f && f.tagName === 'INPUT' && $('#sheet').contains(f)) f.scrollIntoView({block: 'nearest'});
+}
+if (window.visualViewport) for (const e of ['resize', 'scroll']) visualViewport.addEventListener(e, () => fit());
+$('#sheet').addEventListener('focusin', () => { fit(); setTimeout(fit, 350); });
+/** Out of a sheet by a tap beside it: a question of the TV is answered with Cancel, and its "please wait" stays. */
+function dismiss () {
+	if (!asked) closeSheet();
+	else if (S.question && S.question.yes) answer(false);
+}
+$('#veil').addEventListener('click', (e) => { if (e.target.id === 'veil') dismiss(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') dismiss(); });
+
+/** A sheet with a form: `fields` its inputs, then the buttons, then `more`. `send` throws what went wrong, which is said over the
+ *  field, where the eye is. */
+function form (heading, fields, button, send, more = []) {
+	const go = h('button.btn.main', {type: 'submit', form: 'form'}, button), error = h('p.error', {role: 'alert', hidden: true});
+	openSheet(heading, [h('form', {id: 'form', novalidate: true, onsubmit: async (e) => {
+		e.preventDefault();
+		go.disabled = true;
+		error.hidden = true;
+		try { await send(go); closeSheet(); refresh(); }
+		catch (x) {
+			if (x instanceof Closed) { closed(true); return; }
+			error.textContent = x.message;
+			error.hidden = false;
+			error.scrollIntoView({block: 'nearest'});
+		}
+		go.disabled = false;
+		go.textContent = button;
+	}}, error, ...fields), ...more], [cancel(), go]);
+}
+const cancel = () => button(T.cancel, closeSheet, 'other');
+const confirmSheet = (question, yes, fn, text) => openSheet(question, text ? [h('p.note', {style: 'margin-top:0'}, text)] : [], [cancel(), button(yes, () => { closeSheet(); fn(); })]);
+const post = (op, more) => ask('/api/do', {method: 'POST', body: JSON.stringify({op, ...more})});
+const field = (placeholder, more) => h('input', {type: 'text', placeholder, 'aria-label': placeholder, ...more});
+const address = (placeholder, label) => field(placeholder, {'data-type': true, 'aria-label': label, inputmode: 'url', enterkeyhint: 'done', autocapitalize: 'none', autocorrect: 'off', autocomplete: 'off', spellcheck: 'false'});
+
+// ---------- the sections ----------
+
+// Each gives what is on the screen, and `dock` its buttons (the one that goes back is always there).
+const views = {
+	/** The home screen's row, apps and inputs as they stand in it, and the hidden ones after it. */
+	apps () {
+		const one = (t) => h('button.tile' + (t.shown ? '' : '.off') + (t.key === picked ? '.held' : ''), {'data-key': t.key, onclick: () => {
+			if (held || performance.now() - dropped < 400) return;        // the end of a hold, not a tap
+			putDown();
+			tileSheet(t.key);
+		}}, face(t), h('span', {}, t.label));
+		const row = S.tiles.filter((t) => t.shown), hidden = S.tiles.filter((t) => !t.shown);
+		return {body: [h('p.note.hint', {}, tilesHint()), h('div.board', {}, h('div.tiles.row-tiles', {}, ...row.map(one)), ...(hidden.length ? [title(T.hidden), h('div.tiles', {}, ...hidden.map(one))] : []))],
+			dock: [picked ? doneButton() : button(T.addSite, siteSheet)]};
+	},
+	widgets (sub) {
+		const w = S.weather, c = S.calendar, n = S.news;
+		if (sub === 'calendars') return {body: [links(c.list, T.noCalendars, 'calendar.remove'), ...calendarHelp()], dock: [button(T.addLink, calendarSheet)]};
+		if (sub === 'feeds') return {body: [links(n.list, T.noFeeds, 'feed.remove'), h('p.note', {}, T.feedHelp)], dock: [button(T.addFeed, feedSheet)]};
+		// switched on with nothing to show yet: straight to where that is chosen
+		return {body: [title(T.weather), group(switchRow(T.showWeather, w.on, (on) => { if (on && !w.city) { draw(); citySheet(); } else change('weather.on', {on}); }), tapRow(T.city, w.city || T.noCity, citySheet)),
+			title(T.calendar), group(switchRow(T.showCalendar, c.on, (on) => on && !c.list.length ? go('widgets/calendars') : change('calendar.on', {on})), tapRow(T.calendars, String(c.list.length), () => go('widgets/calendars'))),
+			title(T.news), group(switchRow(T.showNews, n.on, (on) => on && !n.google && !n.list.length ? go('widgets/feeds') : change('news.on', {on})), switchRow(T.google, n.google, (on) => change('news.google', {on})),
+				tapRow(T.feeds, String(n.list.length), () => go('widgets/feeds')))]};
+	},
+	wallpaper (sub) {
+		const w = S.wallpaper, g = w.groups.find((x) => x.id === sub);
+		if (g) return {body: [h('p.note', {style: 'margin:-12px 0 16px'}, g.allDetail), h('div.photos', {}, ...g.photos.map((p) => photo(p.thumb, p, (on) => change('wall.photo', {id: p.id, on}))))],
+			dock: [button(g.all ? T.none : T.all, () => change('wall.group', {id: g.id, on: !g.all}))]};
+		const file = h('input', {type: 'file', accept: 'image/*', multiple: true, hidden: true, onchange: (e) => { const l = [...e.target.files]; e.target.value = ''; if (l.length) sendPhotos(l); }});
+		const at = w.intervals.findIndex((i) => i.v === w.interval);
+		const step = (by, label) => h('button.step', {'aria-label': label, onclick: () => { const to = w.intervals[at + by]; if (to) change('wall.interval', {v: to.v}); }}, by < 0 ? '‹' : '›');
+		const add = button(busy ? fill(T.adding, busy) : T.addPhotos, () => file.click());
+		add.disabled = busy > 0;
+		return {body: [title(T.collection), w.groups.length ? h('div.photos', {}, ...w.groups.map((x) => {
+				const first = [...x.photos.filter((p) => p.on), ...x.photos.filter((p) => !p.on)].slice(0, 3);
+				return h('button.photo', {onclick: () => go('wallpaper/' + x.id)}, h('span.stack', {style: 'display:block'}, ...first.map((p, k) => { const i = image(p.thumb, 'card'); i.style.setProperty('--k', k); return i; })), h('b', {}, x.label), h('small', {}, x.detail));
+			})) : group(h('div.row.empty', {}, w.listing ? T.loading : T.noInternet)),
+			title(T.yourPhotos),
+			w.own.length ? h('div.photos', {}, ...w.own.map((p) => h('div.own', {}, photo('/photo?name=' + encodeURIComponent(p.name), {on: p.on, here: true, percent: -1}, (on) => change('wall.own', {name: p.name, on})),
+				h('button.bin', {'aria-label': T.delete, onclick: () => confirmSheet(T.deletePhoto, T.delete, () => change('wall.delete', {name: p.name}))}, tick('trash', '.dark'))))) : null,
+			h('p.note', {}, T.photosNote),
+			w.other ? title(T.other) : null, w.other ? group(h('div.row', {}, h('span.label', {}, fill(T.chosen, w.other)), h('button.danger', {style: 'min-height:44px', onclick: () => change('wall.other')}, T.remove))) : null,
+			w.count > 1 ? title(T.slideshow) : null, w.count > 1 ? group(h('div.row', {}, h('span.label', {}, T.every), step(-1, '−'), h('span.value', {'aria-live': 'polite'}, w.intervals[at].label), step(1, '+')),
+				switchRow(T.shuffle, w.shuffle, (on) => change('wall.shuffle', {on}))) : null, file],
+		dock: [add]};
+	},
+	/** Settings → Home screen of the TV, row by row. */
+	home (sub) {
+		const H = S.home;
+		if (sub === 'language') return {body: [group(...H.languages.map((l) => h('button.row.tap', {onclick: async () => { if (!l.on) await change('home.language', {id: l.id}); }}, h('span.label', {}, l.label), l.on ? glyph('check') : null)))]};
+		if (sub === 'opens') return {body: H.ways.map((w) => h('div.group', {style: 'margin-bottom:16px'},
+			h('div.row', {}, h('span.label', {}, w.label, w.on || w.note ? h('small', {}, w.on ? T.onNow : w.note) : null), w.on ? h('span.check', {}, glyph('check')) : w.blocked ? null : h('button.btn.main', {style: 'flex:none;min-height:42px;padding:6px 18px', onclick: () => change('home.mode', {id: w.id})}, T.switch)),
+			h('details', {}, h('summary', {}, T.more), h('p', {}, w.how), h('ul.points', {}, ...w.pros.map((p) => h('li', {}, p))), h('ul.points.minus', {}, ...w.cons.map((p) => h('li', {}, p))))))};
+		const groups = [];
+		for (const o of H.rows) (groups.length && groups[groups.length - 1].name === o.group && o.id !== 'restartTv' ? groups[groups.length - 1] : groups[groups.push({name: o.group, rows: []}) - 1]).rows.push(o);
+		const TO = {language: 'home/language', homeMethod: 'home/opens'};
+		const row = (o) => {
+			const label = h('span.label' + (o.danger ? '.danger' : ''), {}, o.label, o.disabled || o.value >= 0 ? h('small', {}, o.disabled || o.description) : null, o.percent >= 0 ? h('span.bar', {}, h('i', {style: `width:${o.percent}%`})) : null);
+			const no = o.disabled ? '.no' : '';
+			if (o.value >= 0) { const t = toggle(o.label, o.value, (on) => change('home.press', {id: o.id, on})); t.disabled = !!o.disabled; return h('div.row' + no, {}, label, t); }
+			if (o.kind === 'info') return h('div.row', {}, label, h('span.value', {}, o.text));
+			// "Reset look and clock" acts at once on the TV: here it is asked first
+			const press = () => TO[o.id] ? go(TO[o.id]) : o.id === 'resetLook' ? confirmSheet(o.label + '?', T.yesReset, () => change('home.press', {id: o.id}), o.description) : change('home.press', {id: o.id});
+			return [h('button.row.tap' + no, {onclick: press, disabled: !!o.disabled}, label, o.text ? h('span.value', {}, o.text) : null, o.icon ? h('span' + (o.danger ? '.danger' : ''), {}, glyph(o.icon)) : null, TO[o.id] ? h('span.chev', {'aria-hidden': 'true'}, '›') : null),
+				o.notes.length ? h('p.title', {style: 'color:#30d158;margin:4px 17px 8px'}, o.notesTitle) : null, o.notes.length ? h('ul.points', {}, ...o.notes.map((p) => h('li', {}, p))) : null];
+		};
+		return {body: groups.flatMap((g, i) => [g.name ? title(g.name) : i ? h('div', {style: 'height:22px'}) : null, group(...g.rows.flatMap(row).filter(Boolean))])};
+	},
+	backup () {
+		const file = h('input', {type: 'file', accept: '.json,application/json', hidden: true, onchange: (e) => {
+			const f = e.target.files[0];
+			e.target.value = '';
+			if (f) confirmSheet(T.restoreAsk, T.restore, () => restore(f));
+		}});
+		return {body: [h('p.note', {style: 'margin-top:0'}, T.copyNote), file], dock: [button(T.restore, () => file.click(), 'other.full'), button(T.copy, saveCopy)]};
+	}
+};
+const SUBS = {'widgets/calendars': 'calendars', 'widgets/feeds': 'feeds', 'home/language': 'language', 'home/opens': 'howOpens'};
+
+const links = (list, none, op) => group(...(list.length ? list.map((l) => h('div.row', {}, h('span.label', {}, l.label), h('button.danger', {style: 'min-height:44px', onclick: () => change(op, {id: l.id})}, T.remove)))
+	: [h('div.row.empty', {}, none)]));
+const help = (name, text) => h('details', {}, h('summary', {}, name), h('p', {}, text));
+const calendarHelp = () => [h('p.note', {}, T.calendarHelp), title(T.whereLink), group(help('Google', T.googleHelp), help('Apple iCloud', T.appleHelp), help('Outlook', T.outlookHelp)),
+	h('p.note', {}, fill(T.computerTip, location.origin)), h('p.note', {}, T.calendarSecret)];
+function linkSheet (heading, op, input, more) {
+	form(heading, [input], T.add, async (go) => {
+		go.textContent = T.checking;
+		await ask('/api/link', {method: 'POST', body: JSON.stringify({op, url: input.value}), wait: 50000});
+	}, more);
+}
+const calendarSheet = () => linkSheet(T.addLink, 'calendar.add', address('https://….ics', T.addLink), calendarHelp());
+const feedSheet = () => linkSheet(T.addFeed, 'feed.add', address('https://…', T.addFeed), [h('p.note', {}, T.feedHelp)]);
+function siteSheet () {
+	const url = address('https://…', T.siteUrl), name = field(T.name, {maxlength: 40});
+	form(T.addSite, [url, name], T.add, () => post('link.add', {url: url.value, name: name.value}), [h('p.note', {}, T.siteHelp)]);
+}
+function tileSheet (key) {
+	const t = S.tiles.find((x) => x.key === key);
+	if (!t) return;
+	const name = field(t.original, {value: t.label, 'aria-label': T.name, maxlength: 40, enterkeyhint: 'done'});
+	const file = h('input', {type: 'file', accept: 'image/*', hidden: true, onchange: async (e) => {
+		const f = e.target.files[0];
+		if (!f) return;
+		try {
+			await ask('/api/icon?key=' + encodeURIComponent(key), {method: 'POST', body: await picture(f, 320, 320, 'image/png', true)});
+			closeSheet();
+			await refresh();
+		} catch (x) { x instanceof Closed ? closed(true) : toast(x.message || T.photoFailed); }
+	}});
+	form(t.label, [name], T.save, () => post('app.name', {key, name: name.value, original: t.original}), [
+		group(switchRow(T.onHome, t.shown, (on) => change('app.show', {key, on})),
+			h('button.row.tap.tileRow', {type: 'button', onclick: () => file.click()}, face(t), h('span.label', {}, T.changeIcon), h('span.chev', {'aria-hidden': 'true'}, '›')), file,
+			t.ownIcon ? h('button.row.tap', {type: 'button', onclick: async () => { if (await change('app.iconReset', {key})) closeSheet(); }}, h('span.label', {}, T.resetIcon)) : null,
+			t.kind === 'link' ? h('button.row.danger', {type: 'button', onclick: async () => { if (await change('link.remove', {key})) closeSheet(); }}, h('span.label', {}, T.remove)) : null),
+		t.url ? h('p.note', {}, t.url) : null].filter(Boolean));
+}
+function citySheet () {
+	const list = h('div', {'aria-live': 'polite'});
+	let timer = 0, turn = 0;
+	const search = h('input', {type: 'search', 'data-type': true, placeholder: T.searchCity, 'aria-label': T.searchCity, autocomplete: 'off', enterkeyhint: 'search', oninput: () => { clearTimeout(timer); timer = setTimeout(run, 450); }});
+	const say = (text) => list.replaceChildren(group(h('div.row.empty', {}, text)));
+	async function run () {
+		const q = search.value.trim(), my = ++turn;
+		if (q.length < 2) { list.replaceChildren(); return; }
+		say(T.searching);
+		try {
+			const found = await ask('/api/cities?q=' + encodeURIComponent(q), {wait: 25000});
+			if (my !== turn) return;
+			if (!found.length) { say(T.nothing); return; }
+			list.replaceChildren(group(...found.map((c) => h('button.row.tap', {type: 'button', onclick: async () => { if (await change('weather.city', {city: c})) closeSheet(); }},
+				h('span.label', {}, c.name, h('small', {}, c.detail))))));
+		} catch (e) { if (my === turn) e instanceof Closed ? closed(true) : say(T.searchFailed); }
+	}
+	openSheet(T.city, [h('form', {onsubmit: (e) => { e.preventDefault(); clearTimeout(timer); run(); }}, search), list], [cancel()]);
+}
+
+// ---------- pictures ----------
+
+/** A photo as in the TV's gallery: the tick on a chosen one, a bar while it downloads, an arrow while it is not on the TV. */
+function photo (src, p, fn) {
+	const pic = h('span.pic', {}, image(src));
+	if (p.percent >= 0) pic.append(h('span.bar', {}, h('i', {style: `width:${p.percent}%`})));
+	if (p.on) pic.append(tick());
+	else if (!p.here) pic.append(tick('download', '.dark'));
+	return h('button.photo', {'aria-pressed': String(p.on), 'aria-label': p.title || T.yourPhotos, onclick: () => fn(!p.on)}, pic, p.title ? h('b', {}, p.title) : null, p.detail ? h('small', {}, p.detail) : null);
+}
+/** The picture made smaller here, so that the TV gets no more than it shows: it covers w x h (`crop`: it is cut to it). */
+async function picture (file, w, h2, type, crop) {
+	const url = URL.createObjectURL(file);
+	try {
+		const img = new Image();
+		img.src = url;
+		await img.decode();
+		const iw = img.naturalWidth, ih = img.naturalHeight;
+		let k = Math.min(1, Math.max(w / iw, h2 / ih));
+		k = Math.min(k, Math.sqrt(12e6 / (iw * ih)));               // a long panorama
+		const c = document.createElement('canvas');
+		c.width = crop ? w : Math.max(1, Math.round(iw * k));
+		c.height = crop ? h2 : Math.max(1, Math.round(ih * k));
+		const s = crop ? Math.max(w / iw, h2 / ih) : k, x = c.getContext('2d');
+		x.imageSmoothingQuality = 'high';
+		x.drawImage(img, (c.width - iw * s) / 2, (c.height - ih * s) / 2, iw * s, ih * s);
+		return await new Promise((ok, no) => c.toBlob((b) => b ? ok(b) : no(new Error(T.photoFailed)), type, .9));
+	} catch (e) { throw new Error(T.photoFailed); }
+	finally { URL.revokeObjectURL(url); }
+}
+async function sendPhotos (files) {
+	busy = files.length;
+	draw();
+	for (const f of files) {
+		try {
+			const r = await ask('/api/photo', {method: 'POST', body: await picture(f, 1920, 1080, 'image/jpeg', false), wait: 60000});
+			await ask('/api/photo?thumb=' + encodeURIComponent(r.name), {method: 'POST', body: await picture(f, 384, 216, 'image/jpeg', true)}).catch(() => 0);
+		} catch (e) {
+			if (e instanceof Closed) { busy = 0; closed(true); return; }
+			toast(e.message);
+		}
+		busy--;
+		await refresh();
+	}
+	busy = 0;
+	draw();
+}
+
+// ---------- the copy of the settings ----------
+
+async function saveCopy () {
+	try {
+		const copy = await ask('/api/backup'), url = URL.createObjectURL(new Blob([JSON.stringify(copy, null, '\t')], {type: 'application/json'}));
+		h('a', {href: url, download: 'simple-lg-launcher-' + new Date().toISOString().slice(0, 10) + '.json'}).click();
+		setTimeout(() => URL.revokeObjectURL(url), 60000);
+	} catch (e) { e instanceof Closed ? closed(true) : toast(e.message); }
+}
+async function restore (file) {
+	try {
+		await ask('/api/restore', {method: 'POST', body: await file.text(), wait: 30000});
+		toast(T.restored, 'done');
+		await refresh();
+	} catch (e) { e instanceof Closed ? closed(true) : toast(e.message); }
+}
+
+// ---------- the order of the tiles ----------
+
+// Held, a tile is lifted, as OK held on the TV's home screen does: it follows the finger, and let go where it was it stays lifted, with
+// the round eye over it that hides it (or brings a hidden one back). Moved, hidden, or with a tap anywhere else, it is down again; a tap
+// on a tile always edits it. A finger that moves before the tile is lifted scrolls the page.
+let held = null;
+const order = () => [...document.querySelectorAll('.row-tiles [data-key]')].map((e) => e.dataset.key);
+const tileOf = (key) => document.querySelector(`.board [data-key="${CSS.escape(key)}"]`);
+const isShown = (key) => S.tiles.some((t) => t.key === key && t.shown);
+const tilesHint = () => !picked ? T.tilesHint : isShown(picked) ? T.arrangeHint : T.showHint;
+const putDown = () => { if (picked) { picked = ''; draw(); } };
+const doneButton = () => button(T.done, putDown);
+addEventListener('pointerdown', (e) => {
+	const tile = e.target.closest && e.target.closest('.board .tile');
+	if (!tile || held || e.button) return;
+	const start = {x: e.clientX, y: e.clientY}, at = {...start};
+	let lift = null;
+	const go = () => {
+		clearTimeout(timer);
+		pick(tile.dataset.key);
+		if (navigator.vibrate) navigator.vibrate(12);
+		lift = held = isShown(picked) ? carry(tile, at) : {drop () {}};        // a hidden one has no place in the row to be moved to
+	};
+	const timer = setTimeout(go, 420);
+	const move = (m) => {
+		at.x = m.clientX; at.y = m.clientY;
+		if (!lift && Math.hypot(at.x - start.x, at.y - start.y) > 8) { if (e.pointerType === 'mouse' && isShown(tile.dataset.key)) go(); else stop(); }
+	};
+	const stop = () => {
+		clearTimeout(timer);
+		removeEventListener('pointermove', move);
+		removeEventListener('pointerup', stop);
+		removeEventListener('pointercancel', stop);
+		if (lift) { held = null; dropped = performance.now(); lift.drop(); lift = null; }
+	};
+	addEventListener('pointermove', move);
+	addEventListener('pointerup', stop);
+	addEventListener('pointercancel', stop);
+});
+addEventListener('click', (e) => { if (picked && performance.now() - dropped >= 400 && !e.target.closest('.tile, .eye, #dock')) putDown(); });
+// while a tile is held its moves are not the page's scrolling (there from the start: a browser decides about that as a touch begins)
+document.addEventListener('touchmove', (e) => { if (held) e.preventDefault(); }, {passive: false});
+addEventListener('contextmenu', (e) => { if (e.target.closest('.tiles')) e.preventDefault(); });
+
+/** Lifts a tile. The page is not drawn anew for it: the finger is on the tile, and would lose it. */
+function pick (key) {
+	picked = key;
+	for (const e of document.querySelectorAll('.board .tile')) e.classList.toggle('held', e.dataset.key === key);
+	$('.hint').textContent = tilesHint();
+	$('#dock .main').replaceWith(doneButton());
+	eye();
+}
+
+/** The eye over the lifted tile; it rises only when the tile is lifted, not each time the page is drawn. */
+let eyed = '';
+function eye () {
+	const tile = picked && tileOf(picked), board = $('.board');
+	for (const e of document.querySelectorAll('.eye')) e.remove();
+	if (!tile || !board) return;
+	const key = picked, on = !isShown(key), left = tile.offsetLeft + tile.offsetWidth / 2 - 27;
+	board.append(h('button.eye' + (eyed === key ? '' : '.new'), {'aria-label': on ? T.onHome : T.hide, style: `left:${Math.max(0, Math.min(board.offsetWidth - 54, left))}px;top:${tile.offsetTop - 54 - 14}px`,
+		onclick: () => { putDown(); change('app.show', {key, on}); }}, glyph(on ? 'show' : 'hide')));
+	eyed = key;
+}
+
+/** The tile follows `at` (the finger), and the others glide out of its way. */
+function carry (tile, at) {
+	const grid = tile.parentNode, before = order().join(), place = (e) => ({x: e.offsetLeft, y: e.offsetTop});
+	const box = () => grid.getBoundingClientRect(), g0 = box(), from = {...at};
+	const grip = {x: at.x - g0.left - tile.offsetLeft, y: at.y - g0.top - tile.offsetTop};
+	dragging = true;
+	let frame = 0, moved = false;
+	const step = () => {
+		if (!moved && Math.hypot(at.x - from.x, at.y - from.y) > 6) {
+			moved = true;
+			tile.classList.add('carried');
+			for (const e of document.querySelectorAll('.eye')) e.remove();
+		}
+		if (moved) {
+			// near the top or the bottom of the screen the page goes on by itself
+			const edge = at.y < 80 ? at.y - 80 : at.y > innerHeight - 110 ? at.y - innerHeight + 110 : 0;
+			if (edge) scrollBy(0, edge / 6);
+			const g = box(), x = at.x - g.left, y = at.y - g.top, all = [...grid.children];
+			const over = all.find((e) => e !== tile && x >= e.offsetLeft && x < e.offsetLeft + e.offsetWidth && y >= e.offsetTop && y < e.offsetTop + e.offsetHeight);
+			if (over && !over.getAnimations().length) {
+				const was = new Map(all.map((e) => [e, place(e)]));
+				grid.insertBefore(tile, all.indexOf(over) > all.indexOf(tile) ? over.nextSibling : over);
+				for (const e of all) {
+					const a = was.get(e), b = place(e);
+					if (e !== tile && (a.x !== b.x || a.y !== b.y)) e.animate([{transform: `translate(${a.x - b.x}px, ${a.y - b.y}px)`}, {transform: 'none'}], {duration: 200, easing: 'ease-out'});
+				}
+			}
+			tile.style.transform = `translate(${x - grip.x - tile.offsetLeft}px, ${y - grip.y - tile.offsetTop}px)`;
+		}
+		frame = requestAnimationFrame(step);
+	};
+	frame = requestAnimationFrame(step);
+	return {drop () {
+		cancelAnimationFrame(frame);
+		dragging = false;
+		if (!moved) return;                         // let go where it was: it stays lifted, with the eye
+		picked = '';
+		const keys = order();
+		if (keys.join() !== before) {
+			S.tiles.sort((a, b) => b.shown - a.shown || (a.shown ? keys.indexOf(a.key) - keys.indexOf(b.key) : 0));
+			change('app.order', {keys});
+		}
+		draw();
+	}};
+}
+/** With a keyboard: Shift and an arrow move the tile that has the focus. */
+addEventListener('keydown', async (e) => {
+	const by = {ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1}[e.key], tile = document.activeElement;
+	if (!by || !e.shiftKey || !tile || !tile.matches('.row-tiles .tile')) return;
+	e.preventDefault();
+	const keys = order(), i = keys.indexOf(tile.dataset.key), to = i + by;
+	if (to < 0 || to >= keys.length) return;
+	[keys[i], keys[to]] = [keys[to], keys[i]];
+	await change('app.order', {keys});
+	const again = tileOf(tile.dataset.key);
+	if (again) again.focus();
+});
+
+// ---------- the page ----------
+
+const go = (to) => { location.hash = to; };
+history.scrollRestoration = 'manual';          // each screen starts at its top, with the browser's Back too
+let drawn = null;
+function draw () {
+	if (!S) return;
+	let [section, sub] = location.hash.slice(1).split('/');
+	if (!views[section]) section = wide.matches ? 'apps' : '';
+	const place = location.hash + wide.matches;
+	if (place !== drawn) picked = '';
+	using = new Set();
+	$('nav').replaceChildren(h('h1', {}, T.settings), ...SECTIONS.map(([id, g, color]) => h('button', {'aria-current': String(id === section), onclick: () => go(id)},
+		h('span.sym', {style: 'background:' + color}, glyph(g)), T[id])));
+	$('nav').hidden = !wide.matches && !!section;
+	$('main').hidden = !section;
+	if (section) {
+		const g = section === 'wallpaper' && sub ? S.wallpaper.groups.find((x) => x.id === sub) : null;
+		const name = g ? g.label : T[SUBS[section + '/' + sub]], inner = !!name;
+		const v = views[section](sub);
+		const back = h('button.btn.other.back' + (inner ? '' : '.top'), {'aria-label': T.back, onclick: () => go(inner ? section : '')}, glyph('chev-left'));
+		$('main').replaceChildren(h('h1', {}, name || T[section]), ...v.body.filter(Boolean), h('div', {id: 'dock'}, ...(v.dock && v.dock.length > 1 ? [v.dock[0], back, ...v.dock.slice(1)] : [back, ...(v.dock || [])])));
+		if (picked) eye(); else eyed = '';
+	}
+	// from the top, also once the browser has laid the new screen out (a phone moves the page as its bars come back)
+	if (place !== drawn) { drawn = place; scrollTo(0, 0); requestAnimationFrame(() => scrollTo(0, 0)); }
+}
+addEventListener('hashchange', () => { closeSheet(); if (!dragging) draw(); });
+wide.addEventListener('change', draw);
+addEventListener('resize', () => { if (picked && !dragging) eye(); });          // the lifted tile is elsewhere then
+$('#closed h1').textContent = T.closed;
+$('#closed p').textContent = T.closedHow;
+document.title = T.settings + ' · Simple LG launcher';
+(async function poll () {
+	if (!document.hidden && !dragging) await refresh();
+	setTimeout(poll, $('#closed').hidden ? 2500 : 1500);
+})();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+</script>
+</body>
+</html>

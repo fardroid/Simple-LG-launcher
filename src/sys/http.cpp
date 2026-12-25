@@ -10,7 +10,10 @@
 
 namespace {
 
-const char *CA_BUNDLE = "/etc/ssl/certs/ca-certificates.crt";
+#ifndef CA_BUNDLE_PATH                  // (make phone-demo runs on a computer, whose certificates are elsewhere)
+#define CA_BUNDLE_PATH "/etc/ssl/certs/ca-certificates.crt"
+#endif
+const char *CA_BUNDLE = CA_BUNDLE_PATH;
 
 struct Sink { std::string *body; size_t max; bool over = false; };
 

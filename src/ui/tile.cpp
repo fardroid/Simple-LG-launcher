@@ -11,9 +11,15 @@
 
 void draw_tile_art (const TileModel &m, Rect frame, float r, float s, int ts, int icon_scale, const Theme &t, Color box) {
 	TexturePtr art = !m.imagePath.empty() ? icons::get(m.imagePath, (int)(ts * motion::FOCUS_SCALE)) : nullptr;
-	if (!m.color.empty() && !art) box = Color::hex(m.color.c_str());
+	bool small = art && m.smallArt && std::max(art->w, art->h) < ts * 0.8f;
+	if (!m.color.empty() && (!art || small)) box = Color::hex(m.color.c_str());
 	gfx::rect(frame, r, box);
-	if (art) {
+	if (small) {
+		// a site's icon (16 to 64 px as a rule): whole, in the middle 44% of the tile
+		float k = std::min(frame.w * 0.44f / art->w, frame.h * 0.44f / art->h);
+		float aw = art->w * k, ah = art->h * k;
+		gfx::image(*art, {frame.x + (frame.w - aw) / 2, frame.y + (frame.h - ah) / 2, aw, ah});
+	} else if (art) {
 		// object-fit: cover
 		float k = std::max(frame.w / art->w, frame.h / art->h);
 		float sw = frame.w / k, sh = frame.h / k;

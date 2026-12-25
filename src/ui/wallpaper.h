@@ -29,6 +29,13 @@ public:
 	 *  is shown, and a slideshow takes the new ones in. `arrived`: the file that came; when it is the one on screen (a newer
 	 *  version of it), it is shown again. */
 	void files_changed (const std::string &arrived = "");
+	/** The file on the screen now; empty: the gradient. */
+	std::string shown () const { return cur_.tex ? shown_ : ""; }
+	/** The next configure() leaves the picture on the screen where it is, when the new wallpaper has it too (each tick on the
+	 *  phone would change the picture otherwise). */
+	void keep_shown () { keep_ = true; }
+	/** This picture (one of the wallpaper's) comes on the screen now. */
+	void show (const std::string &path, double now);
 	/** Moves the slideshow on when its time came. Returns true while something on it is changing (a fade). */
 	bool update (double now);
 	/** `shade`: how much of the soft shade at the top and bottom is drawn (1: all; the screen saver fades it out). */
@@ -81,7 +88,7 @@ private:
 	int glass_frost_ = -1;                 // the step cur_.glass is of
 	void own_cache ();
 	void make_ahead (int frost);
-	bool loading_ = false, settled_ = false, saver_ = false;
+	bool loading_ = false, settled_ = false, saver_ = false, keep_ = false;
 	double step_ms () const;
 	float dim_ = 0;
 };

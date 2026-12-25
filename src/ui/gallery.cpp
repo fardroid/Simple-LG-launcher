@@ -1,5 +1,7 @@
 #include "ui/gallery.h"
 
+#include "data/phone.h"
+
 #include "core/log.h"
 #include "core/sha256.h"
 #include "core/tasks.h"
@@ -103,11 +105,16 @@ void Gallery::load (int attempt) {
 		});
 		return;
 	}
-	run_background([this, gen, top, path] {
+	std::string photos = store_ ? own_photos_dir(data_dir_) : "";
+	run_background([this, gen, top, path, photos] {
 		bool ok = false;
 		std::vector<StorageRoot> roots;
 		std::vector<DirEntry> entries;
-		if (top) roots = list_roots(&ok);
+		if (top) {
+			roots = list_roots(&ok);
+			// the photos sent from the phone, first
+			if (!photos.empty() && !list_dir(photos).empty()) roots.insert(roots.begin(), {tr("Your photos", "Ваши фото"), photos});
+		}
 		else entries = list_pictures(path, &ok);
 		post_main([this, gen, top, ok, roots, entries] {
 			if (gen != generation_) return;
@@ -176,7 +183,7 @@ std::vector<Gallery::Row> Gallery::rows () const {
 		bool usb = false;
 		for (auto &r : roots_) {
 			out.push_back({"root:" + r.path, "root", r.label, r.path, r.path});
-			usb = usb || r.path != INTERNAL_ROOT_PATH;
+			usb = usb || (r.path != INTERNAL_ROOT_PATH && r.path != own_photos_dir(data_dir_));
 		}
 		if (!usb && !loading_) out.push_back({"no-usb", "info", tr("No USB drive found", "USB-накопитель не найден"), tr("Plug one in and open this screen again", "Подключите его и откройте этот экран снова"), ""});
 		return out;

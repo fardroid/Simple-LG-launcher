@@ -80,6 +80,8 @@ namespace icons {
 
 void set_cache_dir (const std::string &dir) { cache_dir = dir; }
 
+bool bytes (const std::string &path, std::string &data) { return icon_bytes(path, data); }
+
 TexturePtr get (const std::string &path, int size) {
 	if (path.empty()) return nullptr;
 	Entry &e = entries[path];

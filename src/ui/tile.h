@@ -15,6 +15,7 @@ struct TileModel {
 	std::string color;           // the monogram's background when there is no artwork
 	bool dimmed = false;         // an input with nothing plugged in: drawn faded
 	std::string note;            // a second line under the name, in the muted colour (the device on an input)
+	bool smallArt = false;       // the artwork may be a site's small icon: then it stands in the middle, on the tile's colour
 };
 
 /** The box at `frame` (radius `r`, grown by `s` from a tile of `ts` px) in colour `box` (a monogram's own colour wins), with what

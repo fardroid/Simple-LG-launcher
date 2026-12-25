@@ -24,7 +24,7 @@ LIBS    := -L$(SDL)/lib -L$(SR)/usr/lib -lSDL2 -lSDL2_ttf -lGLESv2 -lcurl -lturb
 # the C++ library is linked in (the TV's libstdc++ is older than the toolchain's)
 BUNDLED := libSDL2_ttf-2.0.so.0 libfreetype.so.6 libbz2.so.1 libturbojpeg.so.0 libcurl.so.4 libssl.so.1.1 libcrypto.so.1.1 libatomic.so.1
 
-.PHONY: all package install test clean gen FORCE
+.PHONY: all package install test phone-demo clean gen FORCE
 
 all: package
 
@@ -75,6 +75,8 @@ package: $(OUT)/$(APP) assets/glyphs/house.png
 	# the web version kept loaded compares its build with this file and reloads (into index.html) when it differs (lib/update.ts)
 	mkdir -p $(OUT)/assets && node -e "process.stdout.write(String(Date.now()))" > $(OUT)/assets/version.txt
 	cp assets/app/splash-default.jpg $(OUT)/splash-default.jpg && cp assets/app/splash-default.jpg $(OUT)/splash-wallpaper.jpg
+	cp assets/app/first-wallpaper.jpg $(OUT)/first-wallpaper.jpg
+	cp assets/app/phone.html $(OUT)/phone.html
 	mkdir -p $(OUT)/icons $(OUT)/licenses
 	rm -rf $(OUT)/icons/apps $(OUT)/icons/inputs
 	cp -R assets/icons/apps assets/icons/inputs $(OUT)/icons/
@@ -91,10 +93,9 @@ install: package
 	sh scripts/install.sh
 
 # ---- tests on this computer: the pure logic only ----
-TEST_SRCS := src/data/rows.cpp src/data/order.cpp src/data/config.cpp src/data/prefs.cpp src/data/gallery.cpp src/data/homemode.cpp src/data/quick.cpp src/data/uninstall.cpp src/ui/boardlayout.cpp src/ui/arrange.cpp src/ui/plates.cpp src/ui/saver.cpp src/i18n/dates.cpp src/i18n/i18n.cpp src/data/weather.cpp src/data/ics.cpp src/data/tz.cpp src/data/calendar.cpp src/data/htmltext.cpp src/data/feeds.cpp src/data/quote.cpp src/core/unicode.cpp src/core/sha256.cpp src/data/update.cpp src/data/storage.cpp src/data/cities.cpp src/data/inputs.cpp src/data/sun.cpp src/data/collection.cpp src/data/collection_store.cpp src/sys/http.cpp src/sys/fs.cpp src/sys/sound_tick.cpp src/core/log.cpp tests/stubs.cpp tests/tests.cpp
-build/tests: $(TEST_SRCS) $(shell find src tests -name '*.h') src/i18n/dates.inc src/i18n/locales.inc src/data/editions.inc
-	@mkdir -p build
-	c++ -std=c++17 -O1 -Wall -Isrc -Ithird_party -o $@ $(TEST_SRCS) -lcurl -liconv
+TEST_SRCS := src/data/rows.cpp src/data/order.cpp src/data/config.cpp src/data/prefs.cpp src/data/gallery.cpp src/data/homemode.cpp src/data/quick.cpp src/data/uninstall.cpp src/ui/boardlayout.cpp src/ui/arrange.cpp src/ui/plates.cpp src/ui/saver.cpp src/i18n/dates.cpp src/i18n/i18n.cpp src/data/weather.cpp src/data/ics.cpp src/data/tz.cpp src/data/calendar.cpp src/data/htmltext.cpp src/data/feeds.cpp src/data/quote.cpp src/core/unicode.cpp src/core/sha256.cpp src/data/update.cpp src/data/storage.cpp src/data/cities.cpp src/data/inputs.cpp src/data/sun.cpp src/data/collection.cpp src/data/collection_store.cpp src/data/phone.cpp src/sys/web_server.cpp src/sys/http.cpp src/sys/fs.cpp src/sys/sound_tick.cpp src/core/log.cpp tests/stubs.cpp tests/tests.cpp
+build/tests: $(patsubst %.cpp,build/host/%.o,$(TEST_SRCS))
+	c++ -o $@ $^ -lcurl -liconv
 build/test-running-apps: tests/test-running-apps.cpp src/data/running_apps.cpp src/data/running_apps.h src/sys/luna.h
 	@mkdir -p build
 	c++ -std=c++17 -O1 -Wall -Isrc -Ithird_party -o $@ $(filter %.cpp,$^)
@@ -109,6 +110,18 @@ test: build/tests build/test-running-apps build/test-apps
 	sh tests/test-homehook.sh
 	sh tests/test-takeover.sh
 	sh tests/test-undo.sh
+
+# the phone's page on this computer, with made-up apps: http://127.0.0.1:8788 (its data is in build/phone-demo)
+PHONE_SRCS := $(filter-out tests/stubs.cpp tests/tests.cpp,$(TEST_SRCS))
+PHONE_OBJS := $(patsubst %.cpp,build/host/%.o,tests/phone-demo.cpp $(PHONE_SRCS))
+build/host/%.o: %.cpp src/i18n/locales.inc src/i18n/dates.inc src/data/editions.inc
+	@mkdir -p $(dir $@)
+	c++ -std=c++17 -O1 -Wall -MMD -MP -Isrc -Ithird_party -DCA_BUNDLE_PATH='"/etc/ssl/cert.pem"' -c -o $@ $<
+-include $(PHONE_OBJS:.o=.d) build/host/tests/tests.d build/host/tests/stubs.d
+build/phone-demo-server: $(PHONE_OBJS)
+	c++ -o $@ $^ -lcurl -liconv
+phone-demo: build/phone-demo-server
+	./build/phone-demo-server
 
 clean:
 	rm -rf build

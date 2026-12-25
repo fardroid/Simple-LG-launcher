@@ -24,6 +24,13 @@ const std::vector<std::string> &collection_groups ();
  *  `local` lets file:// and http://127.0.0.1: addresses through too (a test list, named in the data folder's collection-feed file). */
 std::vector<CollectionPhoto> parse_collection (const std::string &json_text, bool local = false);
 
+/** The wallpaper of a launcher just installed: all the collection's mountains, as a slideshow (the files in the data folder, as if
+ *  they were ticked in the gallery). The ids are kept here, as the list on GitHub is not read yet at the first start. */
+std::vector<std::string> first_wallpaper (const std::string &data_dir);
+/** The first of them comes in the package (`packed`), so a picture is there at once, before any download and without the internet:
+ *  it is put where the collection's photos are. False when it could not be. */
+bool place_first_photo (const std::string &packed, const std::string &data_dir);
+
 /** Where the downloaded photos are kept (data folder/collection) and the previews (data folder/collection-thumbs). */
 std::string collection_dir (const std::string &data_dir);
 std::string collection_thumbs_dir (const std::string &data_dir);

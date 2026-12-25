@@ -19,7 +19,7 @@ const std::vector<std::string> NEWS_COUNTRIES = {"AE", "AR", "AU", "BG", "BR", "
 	"HK", "HU", "ID", "IE", "IL", "IN", "IT", "JP", "KR", "LT", "LV", "MX", "MY", "NG", "NL", "NO", "NZ", "PE", "PH", "PL", "PT", "RO", "RS",
 	"RU", "SA", "SE", "SG", "SI", "SK", "TH", "TR", "TW", "UA", "US", "VN", "ZA"};
 static const char *CLOCK_FONTS[] = {"inter", "tv", "poppins", "oswald", "mono", "serif"};
-static const size_t WALLPAPER_MAX_FILES = 400;
+static const size_t WALLPAPER_MAX_FILES = MAX_WALLPAPERS;
 
 std::vector<int> range_values (const Range &r) {
 	std::vector<int> out;
@@ -88,6 +88,23 @@ bool valid_calendar_source (const std::string &s) {
 	static const std::regex path(R"(^/[A-Za-z0-9._@/-]+$)");
 	if (std::regex_match(s, url) && s.size() <= 600) return true;
 	return std::regex_match(s, path) && s.size() <= 300 && s.find("..") == std::string::npos;
+}
+
+bool valid_link_id (const std::string &id) {
+	static const std::regex re("^link:[a-z0-9]{6,16}$");
+	return std::regex_match(id, re);
+}
+
+bool valid_icon_file (const std::string &name) {
+	static const std::regex re("^[0-9a-f]{16}\\.png$");
+	return std::regex_match(name, re);
+}
+
+std::string tidy_name (const std::string &raw) {
+	std::string s;
+	for (char c : raw) if ((unsigned char)c >= 0x20 && c != 0x7f) s += c;
+	size_t a = s.find_first_not_of(' '), b = s.find_last_not_of(' ');
+	return a == std::string::npos ? "" : first_chars(s.substr(a, b - a + 1), 40);
 }
 
 std::string normalize_feed_url (const std::string &raw) {
@@ -171,6 +188,22 @@ UserConfig parse_config (const std::string &raw) {
 	c.hiddenIds = hidden ? hidden : (string_list(field(p, "appIds")) ? std::nullopt : std::optional<std::vector<std::string>>(std::vector<std::string>()));
 	c.sourceIds = string_list(field(p, "sourceIds")).value_or(std::vector<std::string>());
 	c.tileOrder = string_list(field(p, "tileOrder"));
+	for (const char *what : {"names", "icons"}) {
+		const json &o = field(p, what);
+		if (!o.is_object()) continue;
+		for (auto it = o.begin(); it != o.end(); ++it) {
+			if (it.key().empty() || it.key().size() > 200 || !it.value().is_string()) continue;
+			std::string v = it.value().get<std::string>();
+			if (what[0] == 'n') { if (!(v = tidy_name(v)).empty() && c.names.size() < 400) c.names[it.key()] = v; }
+			else if (valid_icon_file(v) && c.icons.size() < 400) c.icons[it.key()] = v;
+		}
+	}
+	if (field(p, "links").is_array())
+		for (auto &l : field(p, "links")) {
+			WebLink w{str(field(l, "id")), str(field(l, "url")), tidy_name(str(field(l, "title")))};
+			bool twice = std::any_of(c.links.begin(), c.links.end(), [&] (const WebLink &o) { return o.id == w.id; });
+			if (valid_link_id(w.id) && valid_feed_url(w.url) && !w.title.empty() && !twice && c.links.size() < MAX_LINKS) c.links.push_back(w);
+		}
 	c.useHomebrew = not_false(field(p, "useHomebrew"));
 	c.closeHome = not_false(field(p, "closeHome"));
 	c.replaceHome = is_true(field(p, "replaceHome"));
@@ -270,7 +303,10 @@ std::string config_json (const UserConfig &c) {
 		city = {{"name", c.weather.city->name}, {"lat", c.weather.city->lat}, {"lon", c.weather.city->lon}};
 		if (!c.weather.city->detail.empty()) city["detail"] = c.weather.city->detail;
 	}
+	json links = json::array();
+	for (auto &l : c.links) links.push_back({{"id", l.id}, {"url", l.url}, {"title", l.title}});
 	json j = {
+		{"names", c.names}, {"icons", c.icons}, {"links", links},
 		{"language", c.language}, {"appIds", list(c.appIds)}, {"hiddenIds", list(c.hiddenIds)}, {"sourceIds", c.sourceIds},
 		{"tileOrder", list(c.tileOrder)}, {"useHomebrew", c.useHomebrew}, {"closeHome", c.closeHome}, {"replaceHome", c.replaceHome}, {"checkUpdates", c.checkUpdates}, {"wipeOnUninstall", c.wipeOnUninstall}, {"pointer", c.pointer}, {"navSound", c.navSound},
 		{"hookBoot", c.hookBoot}, {"theme", c.theme}, {"iconScale", c.iconScale}, {"showLabels", c.showLabels},

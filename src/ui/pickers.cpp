@@ -2,6 +2,7 @@
 
 #include "core/tasks.h"
 #include "data/apps.h"
+#include "data/calendar.h"
 #include "data/cities.h"
 #include "data/feeds.h"
 #include "data/weather.h"
@@ -22,7 +23,7 @@
 namespace {
 
 const int VISIBLE_ROWS = 9;
-const size_t MAX_SOURCES = 8, MAX_FEEDS = 8;
+const size_t MAX_SOURCES = MAX_CALENDARS;
 const std::string CALENDAR_FILE = "/media/developer/calendar.txt";
 const std::string CALENDAR_FOLDER = "/media/developer/cals/";
 
@@ -45,18 +46,8 @@ std::string trim (const std::string &s) {
 	return a == std::string::npos ? "" : s.substr(a, b - a + 1);
 }
 
-/** lib/calendar.ts normalizeUrl: no spaces, webcal:// read as https:// */
-std::string normalize_url (const std::string &raw) {
-	std::string url;
-	for (char c : raw) if (!isspace((unsigned char)c)) url += c;
-	std::string low = url.substr(0, 9);
-	for (auto &c : low) c = (char)tolower((unsigned char)c);
-	if (low == "webcal://") url = "https://" + url.substr(9);
-	return url;
-}
-
 /** A short name for a calendar in the list. */
-std::string calendar_name (const std::string &src) {
+std::string source_name (const std::string &src) {
 	if (!src.empty() && src[0] == '/') return src;
 	std::string host = src;
 	size_t p = src.find("://");
@@ -145,7 +136,7 @@ std::vector<Picker::Row> Picker::rows () const {
 		}
 		if (!list_.empty()) out.push_back({"clear", "folder", tr("Remove all calendars", "Убрать все календари"), tr("The calendar card leaves the home screen", "Календарь на главном экране исчезнет")});
 		if (!note_.empty()) out.push_back({"info", "info", note_, ""});
-		for (size_t i = 0; i < list_.size(); i++) out.push_back({"source", "picture", calendar_name(list_[i]), "", (int)i});
+		for (size_t i = 0; i < list_.size(); i++) out.push_back({"source", "picture", source_name(list_[i]), "", (int)i});
 	} else if (kind_ == Kind::feeds) {
 		out.push_back({"type", "search", tr("Add a feed…", "Добавить ленту…"), tr("The address of an RSS or Atom feed, typed with the on-screen keyboard", "Адрес RSS- или Atom-ленты. Печатается экранной клавиатурой")});
 		if (!list_.empty()) out.push_back({"clear", "folder", tr("Remove all feeds", "Убрать все ленты"), tr("Only Google News stays, if it is on", "Останутся только Google Новости, если они включены")});
@@ -189,7 +180,7 @@ void Picker::run_search (const std::string &text) {
 }
 
 bool Picker::add_source (const std::string &raw) {
-	std::string src = !raw.empty() && raw[0] == '/' ? trim(raw) : normalize_url(raw);
+	std::string src = !raw.empty() && raw[0] == '/' ? trim(raw) : normalize_calendar_url(raw);
 	if (!valid_calendar_source(src)) { note_ = tr("That does not look like a link. It should start with https://", "Это не похоже на ссылку. Она должна начинаться с https://"); return false; }
 	if (std::find(list_.begin(), list_.end(), src) != list_.end()) { note_ = tr("This calendar is already on the list", "Этот календарь уже подключён"); return false; }
 	if (list_.size() >= MAX_SOURCES) { note_ = fmt(tr("No more than {0} calendars", "Не больше {0} календарей"), std::to_string(MAX_SOURCES)); return false; }
@@ -226,7 +217,7 @@ void Picker::read_file () {
 				std::string line = trim(text.substr(at, nl == std::string::npos ? std::string::npos : nl - at));
 				at = nl == std::string::npos ? text.size() + 1 : nl + 1;
 				if (line.empty() || line[0] == '#') continue;
-				std::string src = line[0] == '/' ? line : normalize_url(line);
+				std::string src = line[0] == '/' ? line : normalize_calendar_url(line);
 				if (valid_calendar_source(src)) list.push_back(src);
 			}
 			if (list.empty()) { note_ = fmt(tr("{0} has no links in it, or is empty", "В файле {0} нет ссылок или он пуст"), CALENDAR_FILE); return; }

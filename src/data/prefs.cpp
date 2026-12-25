@@ -235,6 +235,10 @@ std::vector<Pref> base_prefs () {
 	}));
 
 	// ----- Home screen -----
+	out.push_back(action("phone", "home", tr("Set up from a phone", "Настроить с телефона"),
+		tr("Shows a code to scan: the apps, the wallpaper, calendars, news and the city can then be set in the phone's browser, in the same network. Nothing to install on the phone.",
+			"Покажет код: отсканируйте его, и приложения, обои, календари, новости и город можно настроить в браузере телефона в той же сети. На телефон ничего ставить не нужно."),
+		[] (const UserConfig &, const SystemInfo &) { return std::string(); }));
 	out.push_back(action("language", "home", tr("Language", "Язык"), tr("The language of the launcher. \"Same as the TV\" follows the TV's own language.", "Язык лаунчера. «Как на ТВ» следует языку самого телевизора."),
 		[] (const UserConfig &c, const SystemInfo &) { return lang_name(c.language); }));
 	out.push_back(toggle("pointer", "home", tr("Magic Remote pointer", "Курсор Magic Remote"),
