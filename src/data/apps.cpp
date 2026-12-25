@@ -184,6 +184,11 @@ void launch_app (const std::string &id, std::function<void(bool)> done) {
 	});
 }
 
+bool opens_over (const std::string &id) {
+	for (const char *s : SETTINGS_IDS) if (id == s) return true;
+	return false;
+}
+
 // the first of the Settings app's ids that exists on this TV; when none can be confirmed, the most likely one anyway
 static void try_settings (size_t i, std::function<void(bool)> done) {
 	if (i >= sizeof SETTINGS_IDS / sizeof *SETTINGS_IDS) { launch_app(SETTINGS_IDS[0], done); return; }

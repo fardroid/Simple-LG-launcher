@@ -55,6 +55,7 @@ std::string lang_from_tag (const std::string &tag) {
 		if (c == '-' || c == '_') break;
 		code += (char)tolower((unsigned char)c);
 	}
+	if (code == "nb" || code == "nn") code = "no";      // the TV's Norwegian is nb-NO
 	return known_lang(code) ? code : "en";
 }
 
@@ -64,7 +65,7 @@ std::string month_name (const std::string &lang, int month) { return words(lang)
 
 std::string date_text (const std::string &lang, const std::tm &t) {
 	const auto &w = words(lang);
-	return capital(fill(w.noYear, w.monthNoYear[t.tm_mon], t));
+	return fill(w.noYear, w.monthNoYear[t.tm_mon], t);      // it follows the day's name: a month that comes first stays small (Lithuanian, Hungarian)
 }
 
 std::string date_year (const std::string &lang, const std::tm &t) {

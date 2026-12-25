@@ -10,20 +10,22 @@
 
 class Picker {
 public:
-	enum class Kind { none, city, country, calendars, feeds };
+	enum class Kind { none, city, country, calendars, feeds, language };
 
 	std::function<void(const City &)> on_city;
-	std::function<void(const std::string &)> on_country;
+	std::function<void(const std::string &)> on_country, on_language;
 	std::function<void(const std::vector<std::string> &)> on_calendars, on_feeds;
 	std::function<void()> on_close;
 
-	/** Opens a sheet. `current`: the country in use; `list`: the calendars or the feeds in use; `can_read_files`: the Homebrew
+	/** Opens a sheet. `current`: the country or the language setting in use; `list`: the calendars or the feeds in use; `can_read_files`: the Homebrew
 	 *  Channel can read files (calendar.txt, the folder of .ics files). */
 	void open (Kind kind, const std::string &current, const std::vector<std::string> &list, bool can_read_files, double now);
 	/** The calendars or feeds changed while the sheet is open (it shows them). */
 	void set_list (const std::vector<std::string> &list) { list_ = list; }
 	/** The TV's country ("IT"): its cities come first in the city list. */
 	void set_tv_country (const std::string &country) { tv_country_ = country; }
+	/** The TV's language ("ru"): the first after "Same as the TV" in the list of languages. */
+	void set_tv_lang (const std::string &lang) { tv_lang_ = lang; }
 	Kind kind () const { return kind_; }
 	bool typing () const { return typing_; }
 
@@ -38,7 +40,7 @@ public:
 
 private:
 	struct Row {
-		std::string key;         // search back city info type file folder clear source feed country busy
+		std::string key;         // search back city info type file folder clear source feed country language busy
 		std::string icon;        // search info folder pin drive picture
 		std::string label, detail;
 		int index = -1;          // the city, the source or the feed it stands for
@@ -57,7 +59,7 @@ private:
 	Kind kind_ = Kind::none;
 	std::string theme_ = "dusk";
 	std::string current_;
-	std::string tv_country_;
+	std::string tv_country_, tv_lang_ = "en";
 	std::vector<std::string> list_;
 	bool can_read_ = false;
 	int index_ = 0;
@@ -69,5 +71,6 @@ private:
 	std::vector<City> results_;
 	int search_id_ = 0;
 	std::vector<std::string> countries_;     // by name in the screen's language
+	std::vector<std::string> languages_;     // the TV's and its country's first (languages_for)
 	double focus_at_ = -1e9;
 };

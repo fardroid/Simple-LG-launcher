@@ -1,4 +1,14 @@
 {
+	"AE": {
+		"name": "United Arab Emirates",
+		"editions": [
+			[
+				"ar",
+				"ar",
+				"AE:ar"
+			]
+		]
+	},
 	"AR": {
 		"name": "Argentina",
 		"editions": [
@@ -104,6 +114,16 @@
 			]
 		]
 	},
+	"EE": {
+		"name": "Estonia",
+		"editions": [
+			[
+				"et",
+				"et-EE",
+				"EE:et"
+			]
+		]
+	},
 	"EG": {
 		"name": "Egypt",
 		"editions": [
@@ -121,6 +141,21 @@
 				"es",
 				"es",
 				"ES:es"
+			],
+			[
+				"ca",
+				"ca-ES",
+				"ES:ca"
+			]
+		]
+	},
+	"FI": {
+		"name": "Finland",
+		"editions": [
+			[
+				"fi",
+				"fi-FI",
+				"FI:fi"
 			]
 		]
 	},
@@ -406,16 +441,6 @@
 				"ar",
 				"ar",
 				"SA:ar"
-			]
-		]
-	},
-	"AE": {
-		"name": "United Arab Emirates",
-		"editions": [
-			[
-				"ar",
-				"ar",
-				"AE:ar"
 			]
 		]
 	},

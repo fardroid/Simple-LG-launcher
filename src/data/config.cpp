@@ -11,7 +11,9 @@
 using json = nlohmann::json;
 
 const std::vector<int> SAVER_MINUTES = {0, 2, 5, 10, 15, 30, 60};
-const std::vector<std::string> LANG_SETTINGS = {"auto", "en", "ru", "es", "fr", "de", "it", "pt", "tr", "uk", "zh", "ja", "ko", "pl"};
+// in the alphabetical order of their own names: Azərbaycanca, Bahasa Indonesia, Català… then the Greek, Cyrillic and other scripts
+const std::vector<std::string> LANG_SETTINGS = {"auto", "az", "id", "ca", "cs", "da", "de", "et", "en", "es", "fr", "hr", "it", "lv", "lt", "hu", "nl", "no",
+	"pl", "pt", "ro", "sk", "sl", "sr", "fi", "sv", "vi", "tr", "el", "be", "bg", "ru", "uk", "ko", "ja", "zh"};
 // lib/feeds.ts EDITIONS
 const std::vector<std::string> NEWS_COUNTRIES = {"AE", "AR", "AU", "BG", "BR", "CA", "CL", "CN", "CO", "CZ", "DE", "EG", "ES", "FR", "GB", "GR",
 	"HK", "HU", "ID", "IE", "IL", "IN", "IT", "JP", "KR", "LT", "LV", "MX", "MY", "NG", "NL", "NO", "NZ", "PE", "PH", "PL", "PT", "RO", "RS",

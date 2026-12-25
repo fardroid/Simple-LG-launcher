@@ -7,7 +7,7 @@
 
 void set_lang (const std::string &lang);
 const std::string &lang ();
-/** The BCP 47 tag of the current language ("zh-CN" for Chinese). */
+/** The BCP 47 tag of the current language ("zh-CN" for Chinese, "nb" for Norwegian). */
 std::string lang_tag ();
 
 /** The text in the current language; `key` tells apart the same English words that mean different things. */

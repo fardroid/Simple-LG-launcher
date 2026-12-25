@@ -304,6 +304,7 @@ float group_alpha = 1;
 float outer_alpha = 1;      // a whole screen faded (set_outer_alpha), times each group's own
 bool into_target = false;
 float grow_x = 0, grow_y = 0, grow_k = 1, shift_x = 0, shift_y = 0;
+float view_k = 1;           // the whole screen grown round its middle (set_view), after the parts' own growth and move
 bool liquid_ok = false;
 bool blur_ok = false;
 
@@ -354,12 +355,20 @@ bool build (Program &p, const char *fragment, const char *head = SDF) {
 	return true;
 }
 
+// The growth and the move with the whole screen's growth in them: the same point grown round, `k` and the move after it.
+struct Place { float k, dx, dy; };
+Place place () {
+	const float mx = LAYOUT_W / 2, my = LAYOUT_H / 2;
+	return {grow_k * view_k, mx - grow_x + (grow_x + shift_x - mx) * view_k, my - grow_y + (grow_y + shift_y - my) * view_k};
+}
+
 // The program in use with the quad and the shape's centre and half size set.
 void use (Program &p, Rect quad, Rect shape_rect, float radius) {
 	glUseProgram(p.id);
 	glUniform1f(p.flip, into_target ? -1.f : 1.f);
-	glUniform3f(p.grow, grow_x, grow_y, grow_k);
-	if (p.shift >= 0) glUniform2f(p.shift, shift_x, shift_y);
+	Place at = place();
+	glUniform3f(p.grow, grow_x, grow_y, at.k);
+	if (p.shift >= 0) glUniform2f(p.shift, at.dx, at.dy);
 	glUniform4f(p.quad, quad.x, quad.y, quad.w, quad.h);
 	glUniform2f(p.layout, LAYOUT_W, LAYOUT_H);
 	glUniform2f(p.center, shape_rect.x + shape_rect.w / 2, shape_rect.y + shape_rect.h / 2);
@@ -389,7 +398,7 @@ void apply_clip () {
 	if (clips.empty()) { glDisable(GL_SCISSOR_TEST); return; }
 	Rect c = clips.back();
 	// the clip grows with what it holds
-	c = {grow_x + (c.x - grow_x) * grow_k + shift_x, grow_y + (c.y - grow_y) * grow_k + shift_y, c.w * grow_k, c.h * grow_k};
+	c = gfx::grown(c);
 	float sx = screen_w / LAYOUT_W, sy = screen_h / LAYOUT_H;
 	glEnable(GL_SCISSOR_TEST);
 	int x = (int)std::floor(c.x * sx), y = (int)std::floor(c.y * sy);
@@ -457,7 +466,7 @@ void begin_frame (Color c, Target *t) {
 	clips.clear();
 	group_alpha = 1;
 	outer_alpha = 1;
-	grow_k = 1;
+	grow_k = view_k = 1;
 	shift_x = shift_y = 0;
 	apply_clip();
 	glClearColor(c.r, c.g, c.b, c.a);
@@ -477,7 +486,13 @@ void set_grow (float cx, float cy, float k) {
 }
 
 Rect grown (Rect r) {
-	return {grow_x + (r.x - grow_x) * grow_k + shift_x, grow_y + (r.y - grow_y) * grow_k + shift_y, r.w * grow_k, r.h * grow_k};
+	Place at = place();
+	return {grow_x + (r.x - grow_x) * at.k + at.dx, grow_y + (r.y - grow_y) * at.k + at.dy, r.w * at.k, r.h * at.k};
+}
+
+void set_view (float k) {
+	view_k = k;
+	apply_clip();
 }
 
 void set_shift (float dx, float dy) {
@@ -646,11 +661,11 @@ namespace {
 
 // What drawing into frost_under's pictures changes, kept to be put back: the banners go on being drawn to the screen after it.
 struct Saved {
-	float alpha = group_alpha, outer = outer_alpha, gx = grow_x, gy = grow_y, gk = grow_k, sx = shift_x, sy = shift_y;
+	float alpha = group_alpha, outer = outer_alpha, gx = grow_x, gy = grow_y, gk = grow_k, sx = shift_x, sy = shift_y, view = view_k;
 	std::vector<Rect> clip = clips;
 	Saved () {
 		group_alpha = outer_alpha = 1;
-		grow_k = 1;
+		grow_k = view_k = 1;
 		shift_x = shift_y = 0;
 		clips.clear();
 		apply_clip();
@@ -659,7 +674,7 @@ struct Saved {
 		glBindFramebuffer(GL_FRAMEBUFFER, 0);
 		into_target = false;
 		glViewport(0, 0, screen_w, screen_h);
-		group_alpha = alpha; outer_alpha = outer; grow_x = gx; grow_y = gy; grow_k = gk; shift_x = sx; shift_y = sy;
+		group_alpha = alpha; outer_alpha = outer; grow_x = gx; grow_y = gy; grow_k = gk; shift_x = sx; shift_y = sy; view_k = view;
 		clips = clip;
 		apply_clip();
 	}

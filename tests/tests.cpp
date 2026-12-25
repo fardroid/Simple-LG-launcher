@@ -35,6 +35,8 @@ void run_posted ();
 #include "ui/plates.h"
 #include "ui/arrange.h"
 #include "ui/saver.h"
+#include "ui/passage.h"
+#include "gfx/ground.h"
 
 #include <cmath>
 
@@ -405,7 +407,33 @@ static void dates () {
 	eq(time_parts(t, false).time + time_parts(t, false).period, std::string("3:04PM"), "12-hour");
 	eq(lang_from_tag("pt-BR"), std::string("pt"), "pt-BR -> pt");
 	eq(lang_from_tag("zh-Hans-CN"), std::string("zh"), "zh-Hans-CN -> zh");
-	eq(lang_from_tag("nl-NL"), std::string("en"), "a language the launcher lacks -> English");
+	eq(lang_from_tag("ar-SA"), std::string("en"), "a language the launcher lacks -> English");
+	eq(lang_from_tag("nb-NO") + lang_from_tag("sr-Latn-RS") + lang_from_tag("az-Latn-AZ") + lang_from_tag("lt-LT"), std::string("nosrazlt"), "the TV's tags of the languages added in 2.7.1");
+	eq(date_year("lt", t), std::string("2026 m. spalio 11 d."), "Lithuanian date");
+	eq(date_year("ca", t), std::string("11 d’octubre del 2026"), "Catalan date");
+	eq(date_year("hu", t) + " " + month_name("el", 9), std::string("2026. október 11. Οκτώβριος"), "Hungarian date; a Greek month as a heading");
+	for (auto &l : LANG_SETTINGS) if (l != "auto") {
+		eq(known_lang(l), true, "dates in " + l);
+		eq(lang_name(l) != l, true, "a name for " + l);
+		eq(language_name(l, "ru") != l, true, "the name of " + l + " in Russian");
+	}
+	auto forms = [] (const char *l, std::initializer_list<long> n, const char *noun = "days") {
+		set_lang(l);
+		std::string out;
+		for (long i : n) out += (out.empty() ? "" : ", ") + count(i, "", noun, "", "", "");
+		set_lang("en");
+		return out;
+	};
+	eq(forms("lt", {1, 2, 10, 11, 21}), std::string("1 diena, 2 dienos, 10 dienų, 11 dienų, 21 diena"), "Lithuanian numbers");
+	eq(forms("lv", {1, 2, 10, 11, 21}, "hours"), std::string("1 stunda, 2 stundas, 10 stundu, 11 stundu, 21 stunda"), "Latvian numbers");
+	eq(forms("cs", {1, 3, 5, 21}), std::string("1 den, 3 dny, 5 dní, 21 dní"), "Czech numbers");
+	eq(forms("sl", {1, 2, 3, 5, 101}, "hours"), std::string("1 ura, 2 uri, 3 ure, 5 ur, 101 ura"), "Slovenian numbers");
+	eq(forms("ro", {1, 2, 19, 20}), std::string("1 zi, 2 zile, 19 zile, 20 de zile"), "Romanian numbers");
+	eq(forms("hu", {1, 5}), std::string("1 nap, 5 nap"), "Hungarian numbers");
+	auto order = languages_for("ru", "LV");
+	eq(order[0] + " " + order[1] + " " + order[2] + " " + order[3], std::string("auto ru lv az"), "the list of languages: the TV's, its country's, then by name");
+	eq(languages_for("en", "LT")[2] + languages_for("de", "CH")[2] + languages_for("en", "BR")[2], std::string("ltfrpt"), "the languages of the TV's country");
+	eq((int)order.size(), (int)LANG_SETTINGS.size(), "every language once");
 }
 
 static std::string A (const PlateLook &l) {
@@ -567,6 +595,13 @@ static void calendar () {
 	eq(relative_day(0) + "|" + relative_day(1) + "|" + relative_day(-1) + "|" + relative_day(5) + "|" + relative_day(-3) + "|" + relative_day(21),
 		std::string("Сегодня|Завтра|Вчера|Через 5 дней|3 дня назад|Через 21 день"), "relative day words");
 	eq(day_heading(now, 0), std::string("Суббота, 24 октября"), "the day heading");
+	{
+		std::string was = lang();
+		S heads;
+		for (const char *l : {"lt", "hu", "en"}) { set_lang(l); heads.push_back(day_heading(now, 0)); }
+		set_lang(was);
+		eq(heads, S{"Šeštadienis, spalio 24 d.", "Szombat, október 24.", "Saturday, 24 October"}, "a month that follows the day's name keeps its small letter");
+	}
 	eq(normalize_calendar_url("webcal://calendar.google.com/a b.ics"), std::string("https://calendar.google.com/ab.ics"), "webcal becomes https");
 	eq(std::string(valid_calendar_path("/media/developer/cals/a.ics") ? "1" : "0") + (valid_calendar_path("/a/../b") ? "1" : "0") + (valid_calendar_path("/a b; rm") ? "1" : "0"), std::string("100"), "plain paths only");
 	auto back = calendar_from_json(calendar_json(data));
@@ -656,6 +691,16 @@ static void quote () {
 	auto pt = daily("pt");
 	eq(pt ? pt->author + pt->text.substr(0, 1) : std::string(), std::string("Bill GatesD"), "pt: the quote marks taken off");
 	eq(daily("uk").has_value(), false, "uk: no quote chosen today gives none");
+	auto lt = daily("lt");
+	eq(lt ? lt->author : std::string(), std::string("Baltasaras Grasjanas"), "lt: the author after the week's quotes");
+	eq(lt && (lt->text.rfind("Daugelis nepameta proto", 0) == 0 || lt->text.rfind("Gerbk pats save", 0) == 0 || lt->text.rfind("Sunkiai pasiekta", 0) == 0), true, "lt: one of the week's quotes");
+	eq(daily_from_page("<h2>Savaitės citata</h2><p>Keisti</p><p>Vienas du trys keturi penki.</p>", "lt").has_value(), false, "lt: a box laid out another way gives none");
+	auto author = [&] (const std::string &l) { auto q = daily(l); return q ? q->author : std::string("none"); };
+	eq(author("cs") + ", " + author("sk") + ", " + author("hu") + ", " + author("sr") + ", " + author("sv"),
+		std::string("Arnošt Lustig, Thomas Carlyle, Nádas Péter, Божидар Кнежевић, John F. Kennedy"), "cs, sk, hu, sr, sv: the quote of the week");
+	auto ro = daily("ro"), bg = daily("bg");
+	eq(ro ? ro->text.substr(0, 16) + " | " + ro->author : std::string(), std::string("O conversație c | proverb chinez"), "ro: the author in brackets after the quote");
+	eq(bg ? bg->text.substr(bg->text.size() - 2) : std::string(), std::string(".\""), "bg: the mark that closes a quote inside the text stays");
 	auto it = daily_from_feed(qfix("feed-it.xml"), "it");
 	eq(it ? it->text + " | " + it->author : std::string(), std::string("La realtà è ciò che si rifiuta di sparire anche quando smetti di crederci. | Philip K. Dick"), "it: the newest entry of the feed");
 	eq(daily_from_page("<p>nothing here</p>", "en").has_value(), false, "a page without the box gives none");
@@ -801,6 +846,70 @@ static void settings () {
 		sv.start(t + 5000);
 		sv.stop();
 		eq(show(sv.showing(t + 5001)), std::string("false"), "the launcher going to the back ends it at once");
+	}
+	{
+		// opening an app and coming back (ui/passage.h): the card, the dimming, the home screen's size, the pressed tile's
+		auto pct = [] (float v) { return std::to_string((int)std::lround(v * 100)); };
+		auto look = [&] (const Passage &p, double t) { return pct(p.open(t)) + " " + pct(p.veil(t)) + " " + pct(p.view(t)) + " " + pct(p.press(t)); };
+		const std::string HERE = "0 0 100 100", PRESSED = "0 70 100 114", CARD = "100 50 105 100", BLACK = "0 100 103 100";
+		Passage p;
+		eq(S{look(p, 0), show(p.moving(0)), show(p.back(0)), std::to_string((int)p.next_event(0))}, S{HERE, "false", "false", "-1"},
+			"in front from the start: Home, or the focus given back, plays nothing");
+		p.asked(10);
+		p.cover();
+		p.aim(true);
+		p.back(20);
+		eq(S{look(p, 30), show(p.moving(30)), std::to_string((int)p.next_event(30))}, S{HERE, "false", "-1"}, "Home in front, or the TV's settings over the launcher: nothing moves");
+		p.leave(1000);
+		eq(S{look(p, 1000), show(p.press(1050) > 1.03f && p.veil(1050) > 0.15f), look(p, 1000 + Passage::LAUNCH_MS), show(p.card_out(1500))}, S{HERE, "true", PRESSED, "true"},
+			"an app opens: the tile grows a little at once, the rest dims, and stays so");
+		eq(S{show(p.tick(2999)), show(p.tick(3000)), look(p, 3000), look(p, 3000 + Passage::FADE_MS), show(p.card_out(3000 + Passage::FADE_MS))},
+			S{"false", "true", PRESSED, HERE, "false"}, "no app came: the screen is back by itself after 2 s");
+		p.leave(5000);
+		eq(S{show(p.failed(5300)), look(p, 5300 + Passage::FADE_MS), show(p.failed(5400))}, S{"true", HERE, "false"}, "the launch failed: back at once");
+		p.leave(6000);
+		p.asked(6300);
+		eq(look(p, 6300 + Passage::FADE_MS), HERE, "Home while the app is still to come: back at once");
+		p.leave(7000);
+		p.cover();
+		eq(S{show(p.tick(20000)), show(p.failed(20000)), look(p, 20000)}, S{"false", "false", PRESSED}, "the app has the focus: dimmed under it, however long");
+		p.back(20000);
+		eq(look(p, 20000 + Passage::FADE_MS), HERE, "the focus back with no other event: the screen comes back");
+		p.leave(30000);
+		p.cover();
+		p.hide(true);
+		eq(S{look(p, 30050), show(p.moving(30050)), show(p.tick(90000)), show(p.failed(90000))}, S{CARD, "false", "false", "false"}, "out of sight: the first frame of the way back is ready");
+		p.aim(false);
+		std::string other = look(p, 40000);
+		p.aim(true);
+		eq(S{other, look(p, 40000)}, S{BLACK, CARD}, "another app over the launcher: with no tile in sight the screen will fade in from black");
+		eq(S{show(p.back(90000)), show(p.back(90010))}, S{"true", "false"}, "the window and the focus both say it is back: once");
+		p.presented(90400);
+		eq(S{look(p, 90400), show(p.open(90500) > 0 && p.open(90500) < 0.4f), look(p, 90400 + Passage::RETURN_MS)}, S{CARD, "true", HERE}, "the way back is timed from its first frame on the screen");
+		float on_time = p.open(90421);
+		p.presented(90460);
+		eq(S{show(std::fabs(p.open(90460) - on_time) < 0.001f), look(p, 90439 + Passage::RETURN_MS)}, S{"true", HERE}, "a frame 60 ms late moves it on by one frame, not by three");
+		p.hide(false);
+		p.asked(100000);
+		eq(S{look(p, 100100), show(p.tick(100100)), show(p.tick(100000 + Passage::EXPECT_MS)), look(p, 100000 + Passage::EXPECT_MS + Passage::FADE_MS)}, S{BLACK, "false", "true", HERE},
+			"asked to the front and no word from the window: shown anyway");
+	}
+	{
+		// the colour the card takes from the icon (gfx/ground.h): a white icon with a red logo in it and a dark line at its edge
+		Pixels px;
+		px.w = px.h = 100;
+		px.rgba.assign(100 * 100 * 4, 255);
+		auto fill = [&] (int x0, int y0, int x1, int y1, int r, int g, int b, int a) {
+			for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) { unsigned char *c = &px.rgba[(y * 100 + x) * 4]; c[0] = r; c[1] = g; c[2] = b; c[3] = a; }
+		};
+		fill(15, 15, 85, 85, 255, 0, 0, 255);
+		fill(0, 0, 100, 3, 20, 20, 20, 255);
+		std::array<float, 3> c{};
+		bool found = ground_of(px, c);
+		fill(0, 0, 100, 100, 0, 0, 0, 0);
+		fill(30, 30, 70, 70, 255, 0, 0, 255);
+		std::array<float, 3> none{};
+		eq(S{show(found && c[0] == 1 && c[1] == 1 && c[2] == 1), show(ground_of(px, none))}, S{"true", "false"}, "the icon's ground: the commonest colour round it; none when it is see-through there");
 	}
 	auto picture_text = [&] (const SystemInfo &si) { for (auto &o : options_for("wallpaper", pic, si)) if (o.id == "wallpaper") return o.valueText; return std::string(); };
 	SystemInfo titled = info;

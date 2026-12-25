@@ -34,6 +34,8 @@ void cache_apps (const std::string &file, const std::vector<AppEntry> &apps);
 
 /** Opens an app or an input; `done(ok)` on the main thread. */
 void launch_app (const std::string &id, std::function<void(bool)> done = nullptr);
+/** The TV's own Settings app: it opens over the launcher, which stays in sight round it (an overlay, not a full-screen app). */
+bool opens_over (const std::string &id);
 /** The TV's own Settings app: the first of its ids that exists. */
 void launch_system_settings (std::function<void(bool)> done = nullptr);
 

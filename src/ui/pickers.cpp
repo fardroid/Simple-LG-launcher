@@ -105,6 +105,10 @@ void Picker::open (Kind kind, const std::string &current, const std::vector<std:
 		countries_ = news_countries_by_name(lang());
 		auto it = std::find(countries_.begin(), countries_.end(), current);
 		index_ = it == countries_.end() ? 0 : (int)(it - countries_.begin());
+	} else if (kind == Kind::language) {
+		languages_ = languages_for(tv_lang_, tv_country_);
+		auto it = std::find(languages_.begin(), languages_.end(), current);
+		index_ = it == languages_.end() ? 0 : (int)(it - languages_.begin());
 	}
 }
 
@@ -125,7 +129,14 @@ std::vector<Picker::Row> Picker::rows () const {
 		}
 	} else if (kind_ == Kind::country) {
 		for (size_t i = 0; i < countries_.size(); i++)
-			out.push_back({"country", "pin", country_name(countries_[i], lang_tag()) + (countries_[i] == current_ ? " ✓" : ""), edition_language(countries_[i], lang()), (int)i});
+			out.push_back({"country", "pin", country_name(countries_[i], lang()) + (countries_[i] == current_ ? " ✓" : ""), edition_language(countries_[i], lang()), (int)i});
+	} else if (kind_ == Kind::language) {
+		// each by its own name, and under it the name in the screen's language; under "Same as the TV", what the TV speaks
+		for (size_t i = 0; i < languages_.size(); i++) {
+			const std::string &l = languages_[i];
+			bool same = l == "auto";
+			out.push_back({"language", same ? "tv" : "globe", lang_name(l) + (l == current_ ? " ✓" : ""), same ? lang_name(tv_lang_) : language_name(l, lang()), (int)i});
+		}
 	} else if (kind_ == Kind::calendars) {
 		out.push_back({"type", "search", tr("Add a link…", "Добавить ссылку…"), tr("The secret address in iCal format from Google Calendar, typed with the on-screen keyboard", "Закрытый адрес в формате iCal из Google Календаря. Печатается экранной клавиатурой")});
 		if (can_read_) {
@@ -236,6 +247,7 @@ void Picker::activate (int i) {
 		auto cities = searching_ ? results_ : preset_cities(tv_country_, lang());
 		if (row.index < (int)cities.size() && on_city) on_city(cities[row.index]);
 	} else if (row.key == "country") { if (on_country) on_country(countries_[row.index]); }
+	else if (row.key == "language") { if (on_language) on_language(languages_[row.index]); }
 	else if (row.key == "file") read_file();
 	else if (row.key == "folder") add_source(CALENDAR_FOLDER);
 	else if (row.key == "clear") {
@@ -310,6 +322,9 @@ void Picker::draw (double now) {
 	} else if (kind_ == Kind::country) {
 		title = tr("Country of the news", "Страна новостей");
 		path = fmt(tr("Google News editions: {0}", "Редакций Google Новостей: {0}"), std::to_string(countries_.size()));
+	} else if (kind_ == Kind::language) {
+		title = tr("Language", "Язык");
+		path = tr("Choose", "Выбрать");
 	} else if (kind_ == Kind::calendars) {
 		title = tr("Calendars", "Календари");
 		path = !list_.empty() ? fmt(tr("Connected: {0}", "Подключено: {0}"), std::to_string(list_.size())) : tr("No calendars yet", "Календарей пока нет");

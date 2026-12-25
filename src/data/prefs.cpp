@@ -126,7 +126,7 @@ std::vector<Pref> news_prefs () {
 			[] (const UserConfig &c) { return c.news.google; }, [] (UserConfig c, bool v) { c.news.google = v; c.news.on = c.news.on && (v || !c.news.feeds.empty()); return c; }),
 		only([] (const UserConfig &c) { return c.news.google; },
 			action("newsCountry", "widgets", tr("Country", "Страна"), tr("Whose top stories Google News shows. At first, the TV's country, or the country of the launcher's language.", "Чьи главные новости показывает Google Новости. Сначала — страна ТВ или страна языка лаунчера."),
-				[] (const UserConfig &c, const SystemInfo &info) { return country_name(country_of(c.news.country, info.tv_tag, lang()), lang_tag()); })),
+				[] (const UserConfig &c, const SystemInfo &info) { return country_name(country_of(c.news.country, info.tv_tag, lang()), lang()); })),
 		action("newsFeeds", "widgets", tr("Your feeds", "Свои ленты"), tr("Addresses of RSS or Atom feeds of any site, shown together with Google News or instead of it.", "Адреса RSS- или Atom-лент любых сайтов. Показываются вместе с Google Новостями или вместо них."),
 			[] (const UserConfig &c, const SystemInfo &) { return !c.news.feeds.empty() ? count((long)c.news.feeds.size(), "feed", "feeds", "лента", "ленты", "лент") : tr("None", "Нет", "None (feeds)"); })
 	});
@@ -235,8 +235,8 @@ std::vector<Pref> base_prefs () {
 	}));
 
 	// ----- Home screen -----
-	out.push_back(choice<std::string>("language", "home", tr("Language", "Язык"), tr("The language of the launcher. \"Same as the TV\" follows the TV's own language.", "Язык лаунчера. «Как на ТВ» следует языку самого телевизора."),
-		LANG_SETTINGS, [] (const UserConfig &c) { return c.language; }, [] (UserConfig c, std::string v) { c.language = v; return c; }, lang_name));
+	out.push_back(action("language", "home", tr("Language", "Язык"), tr("The language of the launcher. \"Same as the TV\" follows the TV's own language.", "Язык лаунчера. «Как на ТВ» следует языку самого телевизора."),
+		[] (const UserConfig &c, const SystemInfo &) { return lang_name(c.language); }));
 	out.push_back(toggle("pointer", "home", tr("Magic Remote pointer", "Курсор Magic Remote"),
 		tr("Off: the pointer does not show in the launcher, and OK always acts on the selected item. The wheel still scrolls. In other apps the pointer works as before.",
 			"Если выключено, курсора в лаунчере нет, а OK всегда нажимает выбранный элемент. Колесо продолжает листать. В других приложениях курсор работает как обычно."),

@@ -24,7 +24,15 @@ const Daily DAILY[] = {
 	{"pl", "Strona główna", "Cytat dnia", nullptr, false}, {"zh", "Wikiquote:首页", "每日名言", nullptr, false},
 	{"ko", "위키인용집:대문", "오늘의 명언", nullptr, false}, {"tr", "Ana Sayfa", "Günün Sözü", nullptr, false},
 	{"pt", "Página principal", "Citação do Dia", nullptr, false}, {"uk", "Головна сторінка", "Цитата дня", "ще не обрано", false},
-	{"it", nullptr, nullptr, nullptr, true}};
+	{"it", nullptr, nullptr, nullptr, true},
+	// a quote of the week, but for Bulgarian and Romanian
+	{"lt", "Pagrindinis puslapis", "Savaitės citata", nullptr, false}, {"cs", "Wikicitáty:Hlavní strana", "Citát týdne", nullptr, false},
+	{"sk", "Wikicitáty:Hlavná stránka", "Citát týždňa", nullptr, false}, {"hu", "Kezdőlap", "A hét idézete", nullptr, false},
+	{"ro", "Pagina principală", "Citatul zilei", nullptr, false}, {"bg", "Начална страница", "Цитат на деня", nullptr, false},
+	{"sr", "Главна страна", "Цитат недеље", nullptr, false}, {"sv", "Huvudsida", "Veckans citat", nullptr, false}};
+
+// the languages whose authors' pages the launcher can read; the others show the English quote when they have none of their own
+const std::vector<std::string> BY_AUTHOR = {"en", "ru", "es", "fr", "de", "it", "pt", "tr", "uk", "zh", "ja", "ko", "pl"};
 
 const Daily *daily_of (const std::string &lang) {
 	for (auto &d : DAILY) if (lang == d.lang) return &d;
@@ -91,6 +99,10 @@ bool fits (const W &text, const std::string &lang) {
 	return !match(low, refs);
 }
 
+long long now_ms () {
+	return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+}
+
 std::optional<QuoteFound> daily_from_lines (const std::vector<std::string> &lines, const Daily &d, const std::string &lang) {
 	size_t i = 0;
 	if (d.marker) {
@@ -111,9 +123,31 @@ std::optional<QuoteFound> daily_from_lines (const std::vector<std::string> &line
 	W text = next();
 	if (text.empty() || (d.empty && text.find(widen(d.empty)) != W::npos)) return std::nullopt;
 	W author;
+	if (lang == "lt") {
+		// "Keisti" (edit), a few quotes, their author, "daugiau … sentencijų" (more): one of the quotes by the date
+		std::vector<W> list;
+		if (text != L"Keisti") list.push_back(text);
+		W line = next();
+		for (; !line.empty() && line.compare(0, 8, L"daugiau ") != 0 && list.size() < 12; line = next()) if (line != L"Keisti") list.push_back(line);
+		if (list.size() < 2 || line.compare(0, 8, L"daugiau ") != 0 || list.back().size() > 120) return std::nullopt;       // not the box as it was
+		author = list.back();
+		list.pop_back();
+		std::vector<std::string> quotes;
+		for (auto &q : list) {
+			std::string clean = clean_quote(narrow(q), lang);
+			if (fits(widen(clean), lang)) quotes.push_back(clean);
+		}
+		auto q = pick_quote(quotes, now_ms());
+		if (!q) return std::nullopt;
+		return QuoteFound{*q, narrow(author)};
+	}
+	static const WR bracket_tail(L"^([„“\"][\\s\\S]+[”“\"])\\s*\\(([^()]{2,80})\\)$");       // ro: „…” (the author)
 	static const WR dash_tail(L"\\s*(?:——|—|–|~|\\s-)\\s*([^—–~\\n]{2,80})$");
 	std::wsmatch m;
-	if (std::regex_search(text, m, dash_tail) && text.size() - m[0].length() > 3) {
+	if (lang == "ro" && std::regex_match(text, m, bracket_tail)) {
+		author = trim(m[2].str());
+		text = W(m[1].str());
+	} else if (std::regex_search(text, m, dash_tail) && text.size() - m[0].length() > 3) {
 		author = trim(m[1].str());
 		text = text.substr(0, text.size() - m[0].length());
 	} else {
@@ -149,10 +183,6 @@ std::string without_originals (const std::string &html) {
 		i = at - 1;
 	}
 	return out + html.substr(at);
-}
-
-long long now_ms () {
-	return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
 }
 
 }  // namespace
@@ -206,6 +236,7 @@ std::string clean_quote (const std::string &raw, const std::string &lang) {
 	auto count = [&] (wchar_t c) { return std::count(text.begin(), text.end(), c); };
 	if (count(L'«') > count(L'»')) text += L'»';
 	if (count(L'「') > count(L'」')) text += L'」';
+	if (count(L'"') % 2) text += L'"';
 	return narrow(text);
 }
 
@@ -322,6 +353,17 @@ std::optional<Quote> quote_from_json (const std::string &raw) {
 }
 
 std::optional<Quote> fetch_quote (const std::string &lang, long long now, const std::string &authors_file, std::string *why) {
+	if (std::find(BY_AUTHOR.begin(), BY_AUTHOR.end(), lang) == BY_AUTHOR.end()) {
+		if (const Daily *d = daily_of(lang)) {
+			auto r = http_get(parse_url(lang, d->page), 20, 3u << 20);
+			auto html = r.ok ? parse_reply(r.body) : std::nullopt;
+			auto found = html ? daily_from_page(*html, lang) : std::nullopt;
+			if (found) return Quote{found->text, found->author, lang, day_key(now), "daily", QUOTE_RULES};
+		}
+		auto q = fetch_quote("en", now, authors_file, why);
+		if (q) q->lang = lang;          // the quote shown for this language
+		return q;
+	}
 	std::string day = day_key(now);
 	auto get = [] (const std::string &url) { return http_get(url, 20, 3u << 20); };
 	// the editors' quote, where there is one
@@ -355,6 +397,5 @@ std::optional<Quote> fetch_quote (const std::string &lang, long long now, const 
 		if (q) return Quote{*q, author_name(*title), lang, day, "picked", QUOTE_RULES};
 	}
 	if (why) *why = "nothing to quote";
-	(void)now_ms;
 	return std::nullopt;
 }

@@ -12,6 +12,8 @@ void set_cache_dir (const std::string &dir);
 
 /** The texture for a picture file, or null while it is loading (or could not be read). `size`: the largest side it is shown at. */
 TexturePtr get (const std::string &path, int size);
+/** The colour the icon stands on (gfx/ground.h); false while it is loading, or when it is see-through there. */
+bool ground (const std::string &path, Color &out);
 /** Uploads what has been decoded meanwhile (at most a few per call); true when anything new can be drawn. */
 bool upload_ready ();
 

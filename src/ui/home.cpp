@@ -840,25 +840,31 @@ bool Home::animating (double now) const {
 	return false;
 }
 
-void Home::draw_tile (const TileModel &m, float x, float y, float f, double now, bool label_on) {
+Rect Home::tile_frame (float x, float y, float f) const {
+	// the frame grows from its bottom edge when focused (.row--dock .tile__frame)
+	int ts = tile_size();
+	float w = ts * (1 + (float)(motion::FOCUS_SCALE - 1) * f);
+	return {x + (ts - w) / 2, y + ts - w, w, w};
+}
+
+void Home::draw_tile (const TileModel &m, float x, float y, float f, double now, bool label_on, bool art) {
 	(void)now;
 	const Theme &t = theme_named(cfg_.theme);
 	int ts = tile_size();
 	float radius = (float)std::lround(layout::TILE_RADIUS * cfg_.iconScale / 100.0);
-	// the frame grows from its bottom edge when focused (.row--dock .tile__frame)
-	float s = 1 + (float)(motion::FOCUS_SCALE - 1) * f;
-	float w = ts * s;
-	Rect frame{x + (ts - w) / 2, y + ts - w, w, w};
-	float r = radius * s;
-	// the ring layer's dark glow, then the box's own soft shadow
-	if (f > 0) gfx::shadow(frame, r, 16 * s, 36 * s, {0, 0, 0, 0.45f * f});
-	gfx::shadow(frame, r, 12 * s, 28 * s, {0, 0, 0, 0.4f});
-	Color box = f > 0.5f ? t.tileBgFocus : t.tileBg;
-	// an input with nothing plugged in: faded (a little less while it has the highlight)
-	float group = gfx::alpha_now();
-	if (m.dimmed) gfx::set_alpha(group * (0.45f + 0.3f * f));
-	draw_tile_art(m, frame, r, s, ts, cfg_.iconScale, t, box);
-	gfx::set_alpha(group);
+	if (art) {
+		Rect frame = tile_frame(x, y, f);
+		float s = frame.w / ts, r = radius * s;
+		// the ring layer's dark glow, then the box's own soft shadow
+		if (f > 0) gfx::shadow(frame, r, 16 * s, 36 * s, {0, 0, 0, 0.45f * f});
+		gfx::shadow(frame, r, 12 * s, 28 * s, {0, 0, 0, 0.4f});
+		Color box = f > 0.5f ? t.tileBgFocus : t.tileBg;
+		// an input with nothing plugged in: faded (a little less while it has the highlight)
+		float group = gfx::alpha_now();
+		if (m.dimmed) gfx::set_alpha(group * (0.45f + 0.3f * f));
+		draw_tile_art(m, frame, r, s, ts, cfg_.iconScale, t, box);
+		gfx::set_alpha(group);
+	}
 	// on the home row the ring layer has only its dark glow (.row--dock .tile__ring replaces the white ring)
 	if (!cfg_.showLabels) return;
 	float label_opacity = cfg_.labelsSelectedOnly ? f : 1;
@@ -1141,17 +1147,91 @@ void Home::draw_row (double now) {
 			if (x + ts < -VIEW_PAD_SIDE || x > 1920 + VIEW_PAD_SIDE) continue;
 			float f = (float)anim_[i].focus.at(now);
 			if (f > 0.01f && focused < 0) { focused = i; continue; }        // drawn last, above its neighbours
-			draw_tile(items_[i], x, top_y, f, now, false);
+			draw_tile(items_[i], x, top_y, f, now, false, open_.empty() || items_[i].key != open_);
 		}
 		float lift = (float)lift_.at(now);
 		if (focused >= 0) {
 			float fx = x0 + (focused - off[r]) * step + (float)anim_[focused].slide.at(now);
-			draw_tile(items_[focused], fx, top_y - std::round(LIFT_PX * lift), (float)anim_[focused].focus.at(now), now, true);
+			draw_tile(items_[focused], fx, top_y - std::round(LIFT_PX * lift), (float)anim_[focused].focus.at(now), now, true, open_.empty() || items_[focused].key != open_);
 		}
 		gfx::pop_clip();
 		gfx::set_alpha(1);
 		if (focused >= 0 && lift > 0) draw_lift(x0 + (focused - off[r]) * step + (float)anim_[focused].slide.at(now), top_y, now);
 	}
+}
+
+int Home::place_of (const std::string &key, double now, float &x, float &y) const {
+	auto s = sizes();
+	auto off = row_offsets(s);
+	int step = tile_size() + tile_gap();
+	for (int r = 0; r < (int)s.size(); r++)
+		for (int c = 0; c < s[r]; c++) {
+			int i = off[r] + c;
+			if (items_[i].key != key) continue;
+			double total = s[r] * step - tile_gap();       // as in draw_row
+			x = row_x0() + (total <= viewport_w() ? (float)((viewport_w() - total) / 2) : 0) - (float)std::round(rows_[r].offset.at(now)) + c * step + (float)anim_[i].slide.at(now);
+			y = row_top(r);
+			return i;
+		}
+	return -1;
+}
+
+bool Home::in_sight (const std::string &key, double now) const {
+	float x, y;
+	return !key.empty() && place_of(key, now, x, y) >= 0 && x >= 0 && x + tile_size() <= 1920;
+}
+
+void Home::draw_open (double now, float p, float grow) {
+	float x, y;
+	int i = open_.empty() ? -1 : place_of(open_, now, x, y);
+	if (i < 0) return;
+	const TileModel &m = items_[i];
+	const Theme &t = theme_named(cfg_.theme);
+	int ts = tile_size();
+	float f = (float)anim_[i].focus.at(now);
+	Rect from = tile_frame(x, y, f);
+	if (grow != 1) gfx::set_grow(from.x + from.w / 2, from.y + from.h / 2, grow);
+	auto mix = [p] (float a, float b) { return a + (b - a) * p; };
+	Rect card{mix(from.x, 0), mix(from.y, 0), mix(from.w, 1920), mix(from.h, 1080)};
+	float s = from.w / ts, r = (float)std::lround(layout::TILE_RADIUS * cfg_.iconScale / 100.0) * s;
+	// round all the way, as on a phone, and square only as it meets the screen's edges
+	float radius = mix(r, std::max(r, 44.f)) * std::min(1.f, (1 - p) * 6);
+	gfx::set_alpha(m.dimmed ? mix(0.45f + 0.3f * f, 1) : 1);
+	// the tile's shadows go as it grows
+	if (p < 1) {
+		if (f > 0) gfx::shadow(card, radius, 16 * s, 36 * s, {0, 0, 0, 0.45f * f * (1 - p)});
+		gfx::shadow(card, radius, 12 * s, 28 * s, {0, 0, 0, 0.4f * (1 - p)});
+	}
+	// the app's picture fades into the icon on the last half of the way back
+	float seen = 0;
+	if (open_picture_) {
+		float q = std::clamp((p - 0.08f) / 0.42f, 0.f, 1.f);
+		seen = q * q * (3 - 2 * q);
+	}
+	if (seen < 1) {
+		Color ground = f > 0.5f ? t.tileBgFocus : t.tileBg;
+		bool art = !m.imagePath.empty() && icons::get(m.imagePath, (int)(ts * motion::FOCUS_SCALE));
+		if (art) icons::ground(m.imagePath, ground);
+		else if (!m.color.empty()) ground = Color::hex(m.color.c_str());
+		ground.a = mix(ground.a, 1);
+		gfx::rect(card, radius, ground);
+		// the icon in the middle, twice the tile's size at most: its picture is 130 px, larger it would be a blur
+		const float FULL_ICON = 320;
+		float side = std::min(mix(from.w, std::max(from.w, FULL_ICON)), std::min(card.w, card.h)), k = side / from.w;
+		Rect in{card.x + (card.w - side) / 2, card.y + (card.h - side) / 2, side, side};
+		draw_tile_art(m, in, p > 0 ? std::max(radius, r * k * std::min(1.f, p * 4)) : r, s * k, ts, cfg_.iconScale, t, ground);
+		// a white icon would light up the room: a bright card with no picture over it is darker the larger it is
+		float light = 0.3f * ground.r + 0.59f * ground.g + 0.11f * ground.b, dark = p * (1 - seen) * (1 - std::min(1.f, 0.72f / std::max(light, 0.01f)));
+		if (dark > 0) gfx::rect(card, radius, {0, 0, 0, dark});
+	}
+	if (open_picture_) {
+		// its middle at first, as the tile is square; all of it at full size
+		const Texture &pic = *open_picture_;
+		float fit = std::max(card.w / pic.w, card.h / pic.h), pw = card.w / fit, ph = card.h / fit;
+		gfx::image(pic, card, seen, radius, {1, 1, 1, 1}, 1, {(pic.w - pw) / 2, (pic.h - ph) / 2, pw, ph});
+	}
+	if (grow != 1) gfx::set_grow(0, 0, 1);
+	gfx::set_alpha(1);
 }
 
 // The line over the row: the restart first (red), then the new version (green, its dimmer note after it); no plate of its own, the

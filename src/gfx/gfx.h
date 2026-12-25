@@ -108,6 +108,8 @@ void set_grow (float cx, float cy, float k);
 Rect grown (Rect r);
 /** Everything drawn from now on moves by dx, dy (after the growth); 0, 0 puts it back. */
 void set_shift (float dx, float dy);
+/** The whole screen grown by `k` round its middle, over every growth and move of the parts (1: as it is; begin_frame puts it back). */
+void set_view (float k);
 
 /** Drawing inside this rectangle only (screen pixels of the layout); pop restores the one before. */
 void push_clip (Rect r);

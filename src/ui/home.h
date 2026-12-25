@@ -104,6 +104,14 @@ public:
 	void draw_live (double now, const std::tm &clock);
 	void draw_row (double now);
 	void draw_overlay (double now);
+	/** The tile whose app opens or closes: the row keeps its place and its name, and draw_open draws it (ui/passage.h); empty: none. */
+	/** `picture`: the app's (ui/pictures.h), which the icon fades into; null: the card is of the icon's colour, the icon on it. */
+	void set_open (const std::string &key, TexturePtr picture = nullptr) { open_ = key; open_picture_ = picture; }
+	/** Between the tile in its place (`p` 0; `grow`: pressed, it grows round its middle) and the card over the whole screen (1). */
+	void draw_open (double now, float p, float grow = 1);
+	/** That tile is on the row, all of it on the screen. */
+	bool in_sight (const std::string &key, double now) const;
+	std::string selected_key () const { int i = selected_index(); return i >= 0 ? items_[i].key : ""; }
 
 	/** Where the focus is, as text: compared before and after a key, to know whether it moved (the navigation sound). */
 	std::string focus_mark () const;
@@ -124,7 +132,11 @@ private:
 	double target_offset (int r, int anchor) const;
 	void moved (double now);
 	int tile_at (float x, float y, int &row) const;
-	void draw_tile (const TileModel &m, float x, float y, float f, double now, bool label_on);
+	/** `art`: its box too, not only its name. */
+	void draw_tile (const TileModel &m, float x, float y, float f, double now, bool label_on, bool art = true);
+	Rect tile_frame (float x, float y, float f) const;
+	/** Where the tile stands now, unfocused (its index; -1: not on the row). */
+	int place_of (const std::string &key, double now, float &x, float &y) const;
 	/** The plate under the row (Settings → Row background): around every tile of the rows, as long as they are, where they are
 	 *  scrolled to now (past the screen's edges where they go on); none when it is off. */
 	std::optional<Rect> row_plate (double now) const;
@@ -147,6 +159,8 @@ private:
 	std::vector<TileAnim> anim_;
 	RowsPosition pos_;
 	RowView rows_[2];
+	std::string open_;
+	TexturePtr open_picture_;
 	bool pointing_ = false;
 	// the pointer resting near an end of a row with more beyond it: the row glides on by itself (Row.tsx's edge scroll)
 	float px_ = 0, py_ = 0;
