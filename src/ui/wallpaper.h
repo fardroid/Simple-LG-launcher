@@ -4,6 +4,7 @@
 
 #include "data/config.h"
 #include "gfx/gfx.h"
+#include "ui/deck.h"
 #include "ui/plates.h"
 #include "ui/theme.h"
 
@@ -41,7 +42,7 @@ public:
 	/** `shade`: how much of the soft shade at the top and bottom is drawn (1: all; the screen saver fades it out). */
 	void draw (double now, float shade = 1);
 	/** The screen saver is on: a slideshow changes its picture every 30 s, whatever its own time (the next change counts
-	 *  from now, both ways). */
+	 *  from now, both ways), and in random order. */
 	void set_saver (bool on, double now);
 	/** ms until the next slideshow step (-1: none). */
 	double next_event (double now) const;
@@ -75,7 +76,8 @@ private:
 	WallpaperConfig cfg_;
 	std::string theme_ = "dusk", key_;
 	Layer cur_, prev_;
-	std::vector<std::string> files_, deck_;
+	std::vector<std::string> files_;
+	Deck deck_;
 	std::string last_, shown_;       // the picture asked for last, and the one on screen
 	double next_at_ = -1, paused_at_ = -1;
 	int generation_ = 0, frost_ = 100, frost_seq_ = 0;

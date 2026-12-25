@@ -102,8 +102,12 @@ build/test-running-apps: tests/test-running-apps.cpp src/data/running_apps.cpp s
 build/test-apps: tests/test-apps.cpp src/data/apps.cpp src/data/apps.h src/data/catalog.inc src/sys/luna.h src/core/tasks.h
 	@mkdir -p build
 	c++ -std=c++17 -O1 -Wall -Isrc -Ithird_party -o $@ $(filter %.cpp,$^)
-test: build/tests build/test-running-apps build/test-apps
+build/test-popups: tests/test-popups.cpp src/ui/app_menu.cpp src/ui/notices.cpp src/ui/app_menu.h src/ui/notices.h src/ui/anim.h src/ui/card.h src/gfx/gfx.h src/gfx/text.h
+	@mkdir -p build
+	c++ -std=c++17 -O1 -Wall -Isrc -Ithird_party -I.sdk/sdl2/include/SDL2 -idirafter .sdk/toolchain/arm-webos-linux-gnueabi/sysroot/usr/include -o $@ $(filter %.cpp,$^)
+test: build/tests build/test-running-apps build/test-apps build/test-popups
 	./build/tests
+	./build/test-popups
 	./build/test-running-apps
 	./build/test-apps
 	node scripts/check-i18n.mjs

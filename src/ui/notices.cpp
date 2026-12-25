@@ -13,6 +13,7 @@
 
 namespace {
 const double IN_MS = 350, OUT_MS = 350, MOVE_MS = 350;
+const double SWAP_MS = 220;                       // one that goes for another is quicker: the other waits for it
 const float TOP = 26, GAP = 14;                   // the first one's top, and the space between two
 const size_t MAX_SHOWN = 3;                       // more wait for a place
 const float PAD = 34, PAD_V = 24, ICON = 60, ICON_GAP = 24, MIN_H = 100;
@@ -56,7 +57,9 @@ void round_icon (Rect r, Color c, const char *glyph) {
 		gfx::image(*t, {std::round(r.x + (r.w - g) / 2), std::round(r.y + (r.h - g) / 2), g, g});
 }
 
-double Notices::gone_at (const Item &it) const { return it.at + IN_MS + it.hold + OUT_MS; }
+Notices::Item::Item () : out(OUT_MS) {}
+
+double Notices::gone_at (const Item &it) const { return it.at + IN_MS + it.hold + it.out; }
 
 void Notices::measure (Item &it) const {
 	it.title_lines = text::wrap(it.title, TITLE, (int)MAX_TEXT, 2);
@@ -72,7 +75,7 @@ void Notices::measure (Item &it) const {
 void Notices::show (NoticeKind kind, const std::string &title, const std::string &text, double now) {
 	// the same one again: it stays longer (shown fully, its time starting again)
 	for (auto &it : items_)
-		if (it.title == title && it.text == text) { it.at = now - IN_MS; return; }
+		if (!it.replaced && it.title == title && it.text == text) { it.at = std::max(it.at, now - IN_MS); return; }
 	for (auto &it : waiting_)
 		if (it.title == title && it.text == text) return;
 	Item it;
@@ -86,16 +89,27 @@ void Notices::show (NoticeKind kind, const std::string &title, const std::string
 }
 
 void Notices::show_instead (NoticeKind kind, const std::string &title, const std::string &text, const std::string &instead, double now) {
-	for (auto &it : items_)
-		if (it.title == title && it.text == instead) {
-			it.kind = kind;
-			it.text = text;
-			it.hold = hold_of(kind);
-			measure(it);
-			it.at = now - IN_MS;      // already in: it changes where it is
-			settle(now);
-			return;
+	for (size_t i = 0; i < items_.size(); i++) {
+		Item &old = items_[i];
+		if (old.replaced || old.title != title || old.text != instead) continue;
+		Item it;
+		it.kind = kind;
+		it.title = title;
+		it.text = text;
+		it.hold = hold_of(kind);
+		measure(it);
+		// it goes now, or as soon as it is in; the new one after it, from where it stood
+		if (now < old.at + IN_MS + old.hold) {
+			old.hold = std::max(0.0, now - old.at - IN_MS);
+			old.out = SWAP_MS;
 		}
+		old.replaced = true;
+		it.at = gone_at(old);
+		it.y = old.y;
+		items_.insert(items_.begin() + i + 1, it);
+		settle(now);
+		return;
+	}
 	for (auto &it : waiting_)
 		if (it.title == title && it.text == instead) {
 			it.kind = kind;
@@ -127,15 +141,18 @@ double Notices::next_event (double now) const {
 
 void Notices::settle (double now) {
 	items_.erase(std::remove_if(items_.begin(), items_.end(), [&] (const Item &it) { return now >= gone_at(it); }), items_.end());
-	while (items_.size() < MAX_SHOWN && !waiting_.empty()) {
+	size_t shown = std::count_if(items_.begin(), items_.end(), [] (const Item &it) { return !it.replaced; });
+	while (shown < MAX_SHOWN && !waiting_.empty()) {
 		Item it = waiting_.front();
 		waiting_.pop_front();
 		it.at = now;
 		it.y.jump(TOP);
 		items_.insert(items_.begin(), it);
+		shown++;
 	}
 	float y = TOP;
 	for (auto &it : items_) {
+		if (it.replaced) continue;            // its place is the next one's
 		if (it.y.to != y) it.y.set(y, now, MOVE_MS, Ease::ease_in_out);
 		y += it.h + GAP;
 	}
@@ -144,7 +161,7 @@ void Notices::settle (double now) {
 Rect Notices::place (const Item &it, double now, float &k) const {
 	double t = now - it.at;
 	k = t < IN_MS ? (float)ease(Ease::ease_out, t / IN_MS)
-		: t > IN_MS + it.hold ? 1 - (float)ease(Ease::ease_in_out, std::min(1.0, (t - IN_MS - it.hold) / OUT_MS)) : 1;
+		: t > IN_MS + it.hold ? 1 - (float)ease(Ease::ease_in_out, std::min(1.0, (t - IN_MS - it.hold) / it.out)) : 1;
 	return {(1920 - it.w) / 2, std::round((float)it.y.at(now) - 24 * (1 - k)), it.w, it.h};
 }
 
@@ -158,25 +175,27 @@ void Notices::draw (double now, const Wallpaper *wp, const UserConfig &cfg, cons
 	for (auto &it : items_) {
 		float k;
 		Rect r = place(it, now, k);
-		rects.push_back(r);
 		if (k <= 0) continue;
+		rects.push_back(r);
 		x0 = std::min(x0, r.x); y0 = std::min(y0, r.y); x1 = std::max(x1, r.x + r.w); y1 = std::max(y1, r.y + r.h);
 	}
 	TexturePtr under = x1 > x0 ? gfx::frost_under({x0, y0, x1 - x0, y1 - y0}, cfg.glass ? frost_blur(cfg.frost) : 0) : nullptr;
 	// how bright it is under each, worked out on the GPU for their colour in this same frame
 	if (under) gfx::measure_under(rects);
 	// the oldest first, so that a new one coming in at the top is over the ones moving down from under it
+	int band = (int)rects.size();
 	for (auto i = items_.rbegin(); i != items_.rend(); ++i) {
 		const Item &it = *i;
 		float k;
 		Rect r = place(it, now, k);
 		if (k <= 0) continue;
+		band--;
 		gfx::set_alpha(k);
 		gfx::shadow(r, CARD_RADIUS, 30, 80, {0, 0, 0, 0.5f});
 		// under the glass, so that what is under the banner never shows through (with Glass off the plate's colour alone is not
 		// opaque)
 		gfx::rect(r, CARD_RADIUS, th.bg);
-		if (under) draw_plate_over(r, under, cfg, (int)(&it - &items_[0]));
+		if (under) draw_plate_over(r, under, cfg, band);
 		else if (wp) { UserConfig pc = cfg; pc.plates = plate_mode_for_popups(cfg.plates); draw_plate(r, *wp, pc, look, old_look, 0, wp->change(now)); }
 		round_icon({r.x + PAD, std::round(r.y + (it.h - ICON) / 2), ICON, ICON}, notice_color(it.kind), notice_glyph(it.kind));
 		float tx = r.x + PAD + ICON + ICON_GAP;

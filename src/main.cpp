@@ -1450,14 +1450,16 @@ void render_running_apps () {
 	app.dirty = true;
 }
 
-void refresh_running_apps () {
+// `closed_one`: after an app was closed; with none left the list goes
+void refresh_running_apps (bool closed_one = false) {
 	if (app.reading_running_apps || app.closing_app) { render_running_apps(); return; }
 	app.reading_running_apps = true;
 	render_running_apps();
-	run_background([known = known_app_ids()] {
+	run_background([known = known_app_ids(), closed_one] {
 		auto apps = list_running_apps(APP_ID, known);
-		post_main([apps = std::move(apps)] () mutable {
+		post_main([apps = std::move(apps), closed_one] () mutable {
 			app.reading_running_apps = false;
+			if (closed_one && apps && apps->empty()) { app.running_menu.close(); app.dirty = true; return; }
 			app.running_apps = std::move(apps);
 			render_running_apps();
 		});
@@ -1465,8 +1467,9 @@ void refresh_running_apps () {
 }
 
 std::string closing_text () { return tr("Closing app…", "Приложение закрывается…"); }
+std::string closing_all_text () { return tr("Closing apps…", "Приложения закрываются…"); }
 
-// in the place of the "Closing app…" banner, so that one banner says it all
+// after the "Closing app…" banner, which goes for it
 void notify_closed (const std::string &title, CloseAppResult result) {
 	using Result = CloseAppResult;
 	auto say = [&] (NoticeKind kind, const std::string &text) { app.notices.show_instead(kind, title, text, closing_text(), now_ms()); app.dirty = true; };
@@ -1489,7 +1492,7 @@ void close_app_now (const std::string &id, const std::string &title) {
 		post_main([title, result] {
 			app.closing_app = false;
 			notify_closed(title, result);
-			if (app.running_menu.open()) refresh_running_apps();
+			if (app.running_menu.open()) refresh_running_apps(true);
 		});
 	});
 }
@@ -1509,7 +1512,9 @@ void ask_close_all_apps () {
 		tr("Close all apps", "Закрыть все приложения"), [] {
 		if (app.closing_app) return;
 		app.closing_app = true;
-		render_running_apps();
+		// nothing is left to choose from: the list goes with the question, and the banner says the rest
+		app.running_menu.close();
+		notify(NoticeKind::info, tr("Running Apps", "Запущенные приложения"), closing_all_text());
 		run_background([known = known_app_ids()] {
 			auto result = close_all_running_apps(APP_ID, known);
 			post_main([result] {
@@ -1519,8 +1524,9 @@ void ask_close_all_apps () {
 					std::string detail = fmt(tr("Closed: {0}", "Закрыто: {0}"), std::to_string(result->closed));
 					if (result->reopened) detail += " · " + fmt(tr("Reopened: {0}", "Запустилось снова: {0}"), std::to_string(result->reopened));
 					if (result->failed) detail += " · " + fmt(tr("Not closed: {0}", "Не закрылось: {0}"), std::to_string(result->failed));
-					notify(result->failed ? NoticeKind::error : NoticeKind::done, title, detail);
-				} else notify(NoticeKind::error, title, tr("Could not read the app list", "Не удалось прочитать список приложений"));
+					app.notices.show_instead(result->failed ? NoticeKind::error : NoticeKind::done, title, detail, closing_all_text(), now_ms());
+				} else app.notices.show_instead(NoticeKind::error, title, tr("Could not read the app list", "Не удалось прочитать список приложений"), closing_all_text(), now_ms());
+				app.dirty = true;
 				if (app.running_menu.open()) refresh_running_apps();
 			});
 		});
@@ -2297,7 +2303,7 @@ bool screen_moving (double now) {
 	if (app.saver.animating(now)) return true;
 	if (app.passage.moving(now)) return true;
 	if (app.notices.animating(now)) return true;         // a banner comes, goes or moves, over any screen
-	if (auto menu = active_menu(); menu && menu->animating(now)) return true;      // over any screen (Restart the TV is asked over Settings)
+	if (app.menu.animating(now) || app.running_menu.animating(now)) return true;      // over any screen (Restart the TV is asked over Settings)
 	if (app.screen == App::Screen::settings) return app.settings.animating(now);
 	if (app.screen == App::Screen::picker) return app.picker.animating(now);
 	if (app.screen == App::Screen::gallery) return app.gallery.animating(now);
@@ -2874,8 +2880,8 @@ int main (int argc, char **argv) {
 		};
 		float saver_fade = 0;
 		if (saver) {
-			if (!have_cards) whole = app.screen != App::Screen::home || active_menu() || app.quick.is_open();
-			saver_fade = whole ? app.saver.progress(now) : app.saver.cards(now);
+			if (!have_cards) whole = app.screen != App::Screen::home || app.menu.showing(now) || app.running_menu.showing(now) || app.quick.is_open();
+			saver_fade = whole ? app.saver.row(now) : app.saver.cards(now);
 			if (saver_fade < 1 && (!have_cards || (!whole && app.home.board_needed(now)))) {
 				gfx::begin_frame({0, 0, 0, 0}, cards.get());
 				if (whole) draw_screen();
@@ -2940,7 +2946,7 @@ int main (int argc, char **argv) {
 			app.menu.draw(app.cfg.theme, now, &app.cfg);
 		}
 		gfx::set_view(1);
-		bool popup = !saver && (active_menu() || (app.screen == App::Screen::home && app.quick.list_showing(now)));
+		bool popup = !saver && (app.menu.showing(now) || app.running_menu.showing(now) || (app.screen == App::Screen::home && app.quick.list_showing(now)));
 		app.notices.draw(now, &app.wallpaper, app.cfg, app.home.plates_for(app.wallpaper.glass().map), app.home.plates_for(app.wallpaper.old_glass().map), popup);
 		// opening an app: the screen darker, the pressed tile over it; coming back: the app's screen on its way into its tile
 		if (float veil = app.passage.veil(now); veil > 0) gfx::rect({0, 0, 1920, 1080}, 0, {0, 0, 0, veil});

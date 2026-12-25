@@ -56,7 +56,10 @@ public:
 	void set_list (const std::string &hint, std::vector<Row> rows, double now);
 	void wheel (int dy, double now);
 	bool open () const { return open_; }
-	void close () { open_ = false; }
+	/** It takes no more keys, and goes the way it came. */
+	void close ();
+	/** Any of it is on the screen: open, or still going. */
+	bool showing (double now) const { return open_ || shown_.at(now) > 0; }
 	bool key_down (int scancode, bool repeat, double now);
 	bool key_up (int scancode, double now);
 	/** The pointer: over a row it takes the focus; a click runs it. */
@@ -93,8 +96,8 @@ private:
 	bool confirm_only_ = false;   // opened as the question alone: Back closes it
 	bool ok_armed_ = false;      // OK acts on its release; the release of the hold that opened the menu is not a press
 	double focus_at_ = -1e9;
-	Tween shown_;                // 0-1: coming in
-	static constexpr double OPEN_MS = 220;
+	Tween shown_;                // 0-1: coming in, going
+	static constexpr double OPEN_MS = 220, CLOSE_MS = 180;
 	struct RowSpan { float top, bottom; int index; };
 	std::vector<RowSpan> row_spans_;     // positions and indices from the last drawn frame
 	float rows_x_ = 0, rows_w_ = 0;

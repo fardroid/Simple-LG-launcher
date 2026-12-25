@@ -36,6 +36,7 @@ void run_posted ();
 #include "ui/plates.h"
 #include "ui/arrange.h"
 #include "ui/saver.h"
+#include "ui/deck.h"
 #include "ui/passage.h"
 #include "gfx/ground.h"
 #include "gfx/mono.h"
@@ -853,10 +854,15 @@ static void settings () {
 		double t = 2000 + Saver::STEP_MS * 3;
 		sv.start(t + 100);
 		sv.wake(t);
-		eq(S{show(sv.on()), show(sv.showing(t + 100)), show(sv.showing(t + Saver::EXIT_MS))}, S{"false", "true", "false"}, "a key: back to the home screen in half a second");
+		eq(S{show(sv.on()), show(sv.showing(t + 100)), show(sv.showing(t + Saver::BACK_AFTER_MS + Saver::BACK_MS))}, S{"false", "true", "false"}, "a key: back to the home screen in two thirds of a second");
+		eq(S{show(sv.progress(t + 295) < 0.07f), show(sv.cards(t + 295) == 1 && sv.row(t + 295) == 1), show(sv.cards(t + 400) < 0.6f)}, S{"true", "true", "true"},
+			"the wallpaper is back in its place first, then the widgets and the row fade in");
 		sv.start(t + 1000);
 		sv.wake(t + 1250);       // halfway in: back from there, sooner
-		eq(show(!sv.showing(t + 1250 + Saver::EXIT_MS)), std::string("true"), "a key while it comes on turns it back from where it is");
+		float jump = std::fabs(sv.row(t + 1249.9) - sv.row(t + 1250.1)) + std::fabs(sv.cards(t + 1249.9) - sv.cards(t + 1250.1));
+		eq(show(!sv.showing(t + 1250 + Saver::EXIT_MS)) + show(jump < 0.01f), std::string("truetrue"), "a key while it comes on turns it back from where it is");
+		sv.start(t + 3000); sv.wake(t + 4000); sv.start(t + 4400);      // left alone again before it is all back
+		eq(show(std::fabs(sv.row(t + 4399.9) - sv.row(t + 4400.1)) < 0.01f && sv.row(t + 5400) == 1 && sv.cards(t + 5400) == 1 && sv.progress(t + 5400) == 1), std::string("true"), "coming on again on its way back");
 		sv.start(t + 5000);
 		sv.stop();
 		eq(show(sv.showing(t + 5001)), std::string("false"), "the launcher going to the back ends it at once");
@@ -1495,7 +1501,31 @@ void logos () {
 	eq(shape_png(*a).substr(1, 3), std::string("PNG"), "logo: as a PNG file");
 }
 
+/** The slideshow's order (ui/deck.h). */
+void deck () {
+	std::mt19937 rng(7);
+	S files = {"a", "b", "c", "d", "e"}, got;
+	std::string last;
+	Deck d;
+	for (int i = 0; i < 6; i++) got.push_back(last = d.next(files, last, false, rng));
+	eq(got, S{"a", "b", "c", "d", "e", "a"}, "slideshow: in the list's order");
+	bool all = true, twice = false, listed = true;
+	for (int round = 0; round < 200; round++) {
+		S seen;
+		for (int i = 0; i < 5; i++) { std::string n = d.next(files, last, true, rng); twice = twice || n == last; seen.push_back(last = n); }
+		listed = listed && seen == files;
+		std::sort(seen.begin(), seen.end());
+		all = all && seen == files;
+	}
+	eq(S{show(all), show(twice), show(listed)}, S{"true", "false", "false"}, "shuffled: every one once before any again, none twice in a row");
+	// the saver shuffles by turns with a slideshow in the list's order: still never the same one again
+	for (int i = 0; i < 500; i++) { std::string n = d.next(files, last, i / 3 % 2, rng); twice = twice || n == last; last = n; }
+	eq(show(twice), std::string("false"), "in order and shuffled by turns: none twice in a row");
+	eq(d.next({"x"}, "x", true, rng) + d.next({}, "x", true, rng), std::string("x"), "one picture, and none");
+}
+
 int main () {
+	deck();
 	logos();
 	phone();
 	v210();

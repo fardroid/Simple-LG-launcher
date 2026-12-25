@@ -33,11 +33,9 @@ Color mix (Color a, Color b, float t) { return {a.r + (b.r - a.r) * t, a.g + (b.
 }  // namespace
 
 void AppMenu::open (const std::string &title, Moves moves, const std::string &hide_detail, bool app, const std::string &blocked, double now) {
-	// it comes in (fades in and rises a little); one already open only changes what it says
-	if (!open_) {
-		shown_.jump(0);
-		shown_.set(1, now, OPEN_MS, Ease::ease_out);
-	}
+	// it comes in (fades in and rises a little); one already open, or still going (a question answered with what opens another),
+	// only changes what it says
+	shown_.set(1, now, OPEN_MS, Ease::ease_out);
 	open_ = true;
 	title_ = title;
 	moves_ = moves;
@@ -54,6 +52,12 @@ void AppMenu::open (const std::string &title, Moves moves, const std::string &hi
 	index_ = first_enabled();
 	row_spans_.clear();
 	focus_at_ = now;
+}
+
+void AppMenu::close () {
+	if (!open_) return;
+	open_ = false;
+	shown_.set(0, now_ms(), CLOSE_MS, Ease::ease_in_out);
 }
 
 void AppMenu::open_confirm (const std::string &title, double now) {
@@ -152,7 +156,7 @@ void AppMenu::run (const Row &row) {
 	else if (row.key == "end" && on_move) on_move(MoveAction::end);
 	else if (row.key == "hide" && on_hide) on_hide();
 	else if (row.key == "uninstall") { step_ = Step::confirm; index_ = 0; }
-	else if (row.key == "yes" && q_fn_) { auto fn = q_fn_; open_ = false; fn(); }
+	else if (row.key == "yes" && q_fn_) { auto fn = q_fn_; close(); fn(); }
 	else if (row.key == "yes") { step_ = Step::working; if (on_uninstall) on_uninstall(); }
 	else if (row.key == "cancel" && on_close) on_close();
 }
@@ -207,7 +211,7 @@ void AppMenu::click (float x, float y, double now) {
 bool AppMenu::animating (double now) const { return now - focus_at_ < motion::FOCUS_MS || shown_.moving(now); }
 
 void AppMenu::draw (const std::string &theme, double now, const UserConfig *cfg) {
-	if (!open_) return;
+	if (!showing(now)) return;
 	const Theme &t = theme_named(theme);
 	// global.css .dialog: 900 px wide, in the middle
 	auto r = rows();

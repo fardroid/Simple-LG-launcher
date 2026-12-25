@@ -20,35 +20,38 @@ void Saver::start (double now) {
 		to_ = pick();
 		drift_at_ = now;
 	}
-	seg_ = {v, 1, now, std::max(1.0, ENTER_MS * (1 - v)), true};
+	double ms = std::max(1.0, ENTER_MS * (1 - v));
+	row_ = {row(now), 1, now, ms, true, 0};
+	cards_ = {cards(now), 1, now, ms, true, CARDS_DELAY};
+	view_ = {v, 1, now, ms, true, 0};
 	target_ = 1;
-	moving_ = true;
 }
 
 void Saver::wake (double now) {
 	if (target_ == 0) return;
+	// woken while still coming on, it has less of a way back, and what is over the wallpaper less to wait
 	float v = progress(now);
-	seg_ = {v, 0, now, std::max(1.0, EXIT_MS * v), false};
+	double after = now + BACK_AFTER_MS * v;
+	row_ = {row(now), 0, after, BACK_MS, false, 0};
+	cards_ = {cards(now), 0, after, BACK_MS, false, 0};
+	view_ = {v, 0, now, std::max(1.0, EXIT_MS * v), false, 0};
 	target_ = 0;
-	moving_ = true;
 }
 
 void Saver::stop () {
 	target_ = 0;
-	moving_ = false;
-	seg_ = Seg();
+	view_ = row_ = cards_ = Seg();
 }
 
-bool Saver::animating (double now) const { return moving_ && now - seg_.t0 < seg_.dur; }
+bool Saver::animating (double now) const { return view_.moving(now) || row_.moving(now) || cards_.moving(now); }
 
-float Saver::progress (double now) const {
-	if (!moving_) return seg_.to;
-	double t = std::min(1.0, std::max(0.0, (now - seg_.t0) / seg_.dur));
-	double e = seg_.in ? cubic_in_out(t) : cubic_out(t);
-	return clamp01(seg_.from + (seg_.to - seg_.from) * e);
+float Saver::Seg::at (double now) const {
+	double t = std::min(1.0, std::max(0.0, (now - t0) / dur));
+	double e = in ? cubic_in_out(t) : cubic_out(t);
+	return clamp01(from + (to - from) * std::max(0.0, (e - lag) / (1 - lag)));
 }
 
-float Saver::cards (double now) const { return clamp01((progress(now) - CARDS_DELAY) / (1 - CARDS_DELAY)); }
+float Saver::progress (double now) const { return view_.at(now); }
 
 // A view to drift to: zoomed in and out by turns (4-6 % and 9-12 %), round a point in the middle half of the screen. Growing by
 // s round a point inside the screen keeps the screen covered; moving that point pans the picture by (s - 1) times its way.
