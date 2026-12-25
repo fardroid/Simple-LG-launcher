@@ -783,5 +783,19 @@
 	"Dark tiles": "Koyu kutucuklar",
 	"Light tiles": "Açık kutucuklar",
 	"Theme colour": "Tema rengi",
-	"Keep its own colours": "Kendi renklerini koru"
+	"Keep its own colours": "Kendi renklerini koru",
+	"Home Chooser decides": "Home Chooser karar veriyor",
+	"The Home Chooser app on this TV sets what the Home button opens.": "Home düğmesinin neyi açacağını bu TV'deki Home Chooser uygulaması belirler.",
+	"Any launcher on the TV can be chosen there": "Orada TV'deki herhangi bir başlatıcı seçilebilir",
+	"The launcher's own ways cannot be switched on meanwhile": "Bu sırada başlatıcının kendi yolları açılamaz",
+	"Home opens {0}": "Home şunu açıyor: {0}",
+	"On as well: the two can open different launchers": "Bu da açık: ikisi farklı başlatıcılar açabilir",
+	"Home Chooser decides now": "Şu anda Home Chooser karar veriyor",
+	"Switch off": "Kapat",
+	"Two ways of opening on Home are on": "Home ile iki açılış yolu birden açık",
+	"Switch this way off?": "Bu yol kapatılsın mı?",
+	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "TV'de değiştirdikleri geri alınır. Home düğmesinin neyi açacağına Home Chooser karar vermeye devam eder.",
+	"OK opens Home Chooser": "OK Home Chooser'ı açar",
+	"OK switches this way off": "OK bu yolu kapatır",
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Ayarlar → Ana ekran → Başlatıcı nasıl açılır"
 }

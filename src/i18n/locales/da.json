@@ -682,5 +682,19 @@
 	"Dark tiles": "Mørke felter",
 	"Light tiles": "Lyse felter",
 	"Theme colour": "Temaets farve",
-	"Keep its own colours": "Behold egne farver"
+	"Keep its own colours": "Behold egne farver",
+	"Home Chooser decides": "Home Chooser bestemmer",
+	"The Home Chooser app on this TV sets what the Home button opens.": "Appen Home Chooser på dette tv bestemmer, hvad Home-knappen åbner.",
+	"Any launcher on the TV can be chosen there": "Der kan man vælge enhver launcher på tv'et",
+	"The launcher's own ways cannot be switched on meanwhile": "Launcherens egne måder kan ikke slås til imens",
+	"Home opens {0}": "Home åbner {0}",
+	"On as well: the two can open different launchers": "Også slået til: de to kan åbne forskellige launchere",
+	"Home Chooser decides now": "Home Chooser bestemmer nu",
+	"Switch off": "Slå fra",
+	"Two ways of opening on Home are on": "To måder at åbne med Home er slået til",
+	"Switch this way off?": "Slå denne måde fra?",
+	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Det, den ændrede på tv'et, sættes tilbage. Home Chooser bestemmer fortsat, hvad Home-knappen åbner.",
+	"OK opens Home Chooser": "OK åbner Home Chooser",
+	"OK switches this way off": "OK slår denne måde fra",
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Indstillinger → Startskærm → Sådan åbnes launcheren"
 }

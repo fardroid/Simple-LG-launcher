@@ -1130,6 +1130,18 @@ static void homemode () {
 		auto now = parse_mode_status("mode=none\ncan_default=yes\nrelease=10.3.2\n");
 		eq(now && !mode_note("mount", now).blocked && mode_note("default", now).text.empty(), true, "webOS 25: both, with nothing to add");
 	}
+	{
+		// the Home Chooser app decides what Home opens
+		auto by = [] (const char *mode, const char *app) { auto i = parse_mode_status(std::string("mode=") + mode + "\ncan_default=yes\nrelease=10.3.2\nrestart=no\nchooser=" + app + "\n"); if (i) i->chooser_us = i->chooser == "tld.my.simplelauncher"; return i; };
+		auto none = by("default", ""), us = by("none", "tld.my.simplelauncher"), other = by("default", "com.ecklf.luma");
+		eq(S{way_on(none), way_on(us), way_on(other), way_on(std::nullopt)}, S{"default", "chooser", "chooser", ""}, "Home Chooser: with a launcher chosen there, that is what decides");
+		eq(home_ways(none) == HOME_MODES && home_ways(std::nullopt) == HOME_MODES, true, "Home Chooser: with none chosen, the launcher's own ways as ever");
+		eq(home_ways(us), S{"chooser", "default", "mount", "helper"}, "Home Chooser: it stands in the list in place of Off");
+		eq(mode_note("default", us).blocked && mode_note("mount", us).blocked && mode_note("helper", us).blocked && !mode_note("chooser", us).blocked, true, "Home Chooser: none of the launcher's ways can be switched on beside it");
+		eq(way_beside("default", other) && !mode_note("default", other).blocked && mode_note("mount", other).blocked && !way_beside("mount", other) && !way_beside("none", us), true, "Home Chooser: one that is on already can be switched off");
+		eq(mode_note("chooser", other).text, std::string("Home opens com.ecklf.luma"), "Home Chooser: what it opens");
+		eq(by("none", "x; rm -rf /")->chooser + by("none", "../x\"")->chooser, std::string(""), "Home Chooser: only an app's id is taken");
+	}
 	eq(!mode_note("mount", std::nullopt).blocked && !mode_note("helper", std::nullopt).blocked, true, "the Swap and the helper are in the native version");
 	eq(run_command("x.y", "helper"), std::string("sh '/media/developer/apps/usr/palm/applications/x.y/tools/helper.sh' run"), "the helper is switched on by helper.sh");
 	eq(hook_dir("x.y") + " " + alive_file("tld.my.simplelauncher"), std::string("/media/developer/launcher-native-homehook /tmp/launcher-alive"), "the helper's folders follow the id");

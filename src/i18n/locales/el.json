@@ -682,5 +682,19 @@
 	"Dark tiles": "Σκούρα πλακίδια",
 	"Light tiles": "Ανοιχτά πλακίδια",
 	"Theme colour": "Χρώμα θέματος",
-	"Keep its own colours": "Διατήρηση των δικών του χρωμάτων"
+	"Keep its own colours": "Διατήρηση των δικών του χρωμάτων",
+	"Home Chooser decides": "Αποφασίζει το Home Chooser",
+	"The Home Chooser app on this TV sets what the Home button opens.": "Η εφαρμογή Home Chooser σε αυτήν την τηλεόραση ορίζει τι ανοίγει το κουμπί Home.",
+	"Any launcher on the TV can be chosen there": "Εκεί μπορεί να επιλεγεί οποιοσδήποτε launcher της τηλεόρασης",
+	"The launcher's own ways cannot be switched on meanwhile": "Οι τρόποι του ίδιου του launcher δεν ενεργοποιούνται στο μεταξύ",
+	"Home opens {0}": "Το Home ανοίγει: {0}",
+	"On as well: the two can open different launchers": "Επίσης ενεργός: οι δύο μπορεί να ανοίγουν διαφορετικούς launcher",
+	"Home Chooser decides now": "Τώρα αποφασίζει το Home Chooser",
+	"Switch off": "Απενεργοποίηση",
+	"Two ways of opening on Home are on": "Είναι ενεργοί δύο τρόποι ανοίγματος με το Home",
+	"Switch this way off?": "Απενεργοποίηση αυτού του τρόπου;",
+	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Ό,τι άλλαξε στην τηλεόραση επαναφέρεται. Το Home Chooser συνεχίζει να αποφασίζει τι ανοίγει το κουμπί Home.",
+	"OK opens Home Chooser": "Το OK ανοίγει το Home Chooser",
+	"OK switches this way off": "Το OK απενεργοποιεί αυτόν τον τρόπο",
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Ρυθμίσεις → Αρχική οθόνη → Πώς ανοίγει ο launcher"
 }

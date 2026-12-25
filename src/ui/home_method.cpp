@@ -28,8 +28,10 @@ void put (const std::string &s, const TextStyle &st, float x, float top, float l
 
 Color mix (Color a, Color b, float t) { return {a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, a.a + (b.a - a.a) * t}; }
 
-int index_of (const std::string &mode) {
-	for (size_t i = 0; i < HOME_MODES.size(); i++) if (HOME_MODES[i] == mode) return (int)i;
+int index_of (const std::optional<HomeModeInfo> &info) {
+	auto ways = home_ways(info);
+	std::string on = way_on(info);
+	for (size_t i = 0; i < ways.size(); i++) if (ways[i] == on) return (int)i;
 	return 0;
 }
 
@@ -44,22 +46,24 @@ void HomeMethod::open (double now) {
 }
 
 void HomeMethod::set_info (const std::optional<HomeModeInfo> &info, bool reading) {
-	bool changed = (info ? info->mode : "") != (info_ ? info_->mode : "");
+	bool changed = way_on(info) != way_on(info_);
 	info_ = info;
 	reading_ = reading;
-	if (info && changed) index_ = index_of(info->mode);
+	if (info && changed) index_ = index_of(info);
 }
 
 void HomeMethod::activate (int i) {
-	const std::string &mode = HOME_MODES[i];
-	if (!busy_.empty() || !info_ || mode == info_->mode || mode_note(mode, info_).blocked) return;
-	if (on_pick) on_pick(mode);
+	const std::string mode = home_ways(info_)[i];
+	if (!busy_.empty() || !info_ || !on_pick) return;
+	if (mode == "chooser") on_pick(mode);
+	else if (way_beside(mode, info_)) on_pick("none");
+	else if (mode != way_on(info_) && !mode_note(mode, info_).blocked) on_pick(mode);
 }
 
 bool HomeMethod::key_down (int sc, double now) {
 	int before = index_;
 	if (sc == SDL_SCANCODE_UP) index_ = std::max(0, index_ - 1);
-	else if (sc == SDL_SCANCODE_DOWN) index_ = std::min((int)HOME_MODES.size() - 1, index_ + 1);
+	else if (sc == SDL_SCANCODE_DOWN) index_ = std::min((int)home_ways(info_).size() - 1, index_ + 1);
 	else if (sc == SDL_SCANCODE_RETURN || sc == SDL_SCANCODE_KP_ENTER) activate(index_);
 	else if (sc == SDL_SCANCODE_WEBOS_BACK || sc == SDL_SCANCODE_ESCAPE) { if (busy_.empty() && on_close) on_close(); }
 	if (index_ != before) focus_at_ = now;
@@ -71,7 +75,7 @@ int HomeMethod::row_at (float x, float y) const {
 	float y0 = TOP + 66 + 28 + 40 + PAD;
 	if (x < X + PAD || x >= X + LIST_W - PAD || y < y0) return -1;
 	int i = (int)((y - y0) / ROW_H);
-	return i < (int)HOME_MODES.size() ? i : -1;
+	return i < (int)home_ways(info_).size() ? i : -1;
 }
 
 void HomeMethod::pointer (float x, float y, double now) {
@@ -97,13 +101,14 @@ void HomeMethod::draw (double now) {
 	put(tr("What the Home button and Back out of the last app open. One way at a time.", "Что открывают кнопка Home и выход из последнего приложения. Работает один способ за раз."),
 		TextStyle{Face::ui, 21, 400, 0}, X, TOP + 66, 28, t.textMuted);
 	float y0 = TOP + 66 + 28 + 40;
-	std::string current = info_ ? info_->mode : "";
+	const std::string current = way_on(info_);
+	const std::vector<std::string> ways = home_ways(info_);
 	// the list of ways
-	gfx::rect({X, y0, LIST_W, HOME_MODES.size() * ROW_H + 2 * PAD}, 28, {1, 1, 1, 0.075f});
+	gfx::rect({X, y0, LIST_W, ways.size() * ROW_H + 2 * PAD}, 28, {1, 1, 1, 0.075f});
 	float f = (float)ease(Ease::ease_out, std::min(1.0, (now - focus_at_) / motion::FOCUS_MS));
 	TextStyle lst{Face::ui, 26, 400, 0}, dst{Face::ui, 20, 400, 0};
-	for (size_t i = 0; i < HOME_MODES.size(); i++) {
-		const std::string &mode = HOME_MODES[i];
+	for (size_t i = 0; i < ways.size(); i++) {
+		const std::string &mode = ways[i];
 		ModeNote note = mode_note(mode, info_);
 		Rect row{X + PAD, y0 + PAD + i * ROW_H, LIST_W - 2 * PAD, ROW_H};
 		bool focused = (int)i == index_;
@@ -114,14 +119,14 @@ void HomeMethod::draw (double now) {
 		if (mode == current)
 			if (TexturePtr g = icons::get(join_path(package_dir(), "glyphs/check.png"), 40)) gfx::image(*g, {row.x + 28, row.y + (ROW_H - 40) / 2, 40, 40}, 1, 0, mix(GREEN, GREEN_ON_PILL, pill));
 		float tx = row.x + 28 + 40 + 24, tw = row.x + row.w - 28 - tx;
-		std::string detail = mode == current ? tr("On now", "Включено сейчас") : !note.text.empty() ? note.text : busy_ == mode ? tr("Switching…", "Переключаю…") : "";
+		std::string detail = mode == current && mode != "chooser" ? tr("On now", "Включено сейчас") : !note.text.empty() ? note.text : busy_ == mode ? tr("Switching…", "Переключаю…") : "";
 		float h = 34 + (detail.empty() ? 0 : 4 + 26), ty = row.y + (ROW_H - h) / 2;
 		put(text::ellipsize(mode_text(mode).name, lst, (int)tw), lst, tx, ty, 34, mix(t.textPrimary, ON_PILL, pill));
-		if (!detail.empty()) put(text::ellipsize(detail, dst, (int)tw), dst, tx, ty + 38, 26, mix(t.textSecondary, ON_PILL_DETAIL, pill));
+		if (!detail.empty()) put(text::ellipsize(detail, dst, (int)tw), dst, tx, ty + 38, 26, mix(way_beside(mode, info_) && !info_->chooser_us ? ORANGE : t.textSecondary, ON_PILL_DETAIL, pill));
 		gfx::set_alpha(1);
 	}
 	// the panel: how the focused way works, its pros and cons, and what OK does now
-	const std::string &focused_mode = HOME_MODES[index_];
+	const std::string &focused_mode = ways[index_];
 	ModeText text = mode_text(focused_mode);
 	ModeNote note = mode_note(focused_mode, info_);
 	float px = X + LIST_W + 40, pw = W - LIST_W - 40, inner = pw - 80;
@@ -136,6 +141,8 @@ void HomeMethod::draw (double now) {
 	std::string action = tr("OK switches to this way", "OK — включить этот способ");
 	if (!info_) action = reading_ ? tr("Reading the TV's settings…", "Читаю настройки ТВ…") : tr("Could not read the TV's settings", "Не удалось прочитать настройки ТВ");
 	else if (!busy_.empty()) action = busy_ == focused_mode ? tr("Switching… The screen may blink.", "Переключаю… Экран может мигнуть.") : tr("Switching…", "Переключаю…");
+	else if (focused_mode == "chooser") action = tr("OK opens Home Chooser", "OK — открыть Home Chooser");
+	else if (way_beside(focused_mode, info_)) action = tr("OK switches this way off", "OK — выключить этот способ");
 	else if (focused_mode == current) action = tr("This way is on now", "Этот способ включён сейчас");
 	else if (note.blocked) action = note.text;
 	auto action_lines = text::wrap(action, act, (int)inner, 2);

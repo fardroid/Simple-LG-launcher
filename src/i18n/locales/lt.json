@@ -682,5 +682,19 @@
 	"Dark tiles": "Tamsios plytelės",
 	"Light tiles": "Šviesios plytelės",
 	"Theme colour": "Temos spalva",
-	"Keep its own colours": "Palikti savas spalvas"
+	"Keep its own colours": "Palikti savas spalvas",
+	"Home Chooser decides": "Sprendžia „Home Chooser“",
+	"The Home Chooser app on this TV sets what the Home button opens.": "Ką atidaro mygtukas „Home“, nustato šio televizoriaus programa „Home Chooser“.",
+	"Any launcher on the TV can be chosen there": "Ten galima pasirinkti bet kurią televizoriaus paleidyklę",
+	"The launcher's own ways cannot be switched on meanwhile": "Tuo metu pačios paleidyklės būdų įjungti negalima",
+	"Home opens {0}": "„Home“ atidaro: {0}",
+	"On as well: the two can open different launchers": "Taip pat įjungtas: abu gali atidaryti skirtingas paleidykles",
+	"Home Chooser decides now": "Dabar sprendžia „Home Chooser“",
+	"Switch off": "Išjungti",
+	"Two ways of opening on Home are on": "Įjungti du atidarymo mygtuku „Home“ būdai",
+	"Switch this way off?": "Išjungti šį būdą?",
+	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Tai, ką jis pakeitė televizoriuje, bus grąžinta. Ką atidaro mygtukas „Home“, toliau sprendžia „Home Chooser“.",
+	"OK opens Home Chooser": "OK atidaro „Home Chooser“",
+	"OK switches this way off": "OK išjungia šį būdą",
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Nustatymai → Pradžios ekranas → Kaip atidaroma paleidyklė"
 }

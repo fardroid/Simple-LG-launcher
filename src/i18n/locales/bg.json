@@ -682,5 +682,19 @@
 	"Dark tiles": "Тъмни плочки",
 	"Light tiles": "Светли плочки",
 	"Theme colour": "Цвят на темата",
-	"Keep its own colours": "Запазване на собствените цветове"
+	"Keep its own colours": "Запазване на собствените цветове",
+	"Home Chooser decides": "Решава Home Chooser",
+	"The Home Chooser app on this TV sets what the Home button opens.": "Какво отваря бутонът Home, определя приложението Home Chooser на този телевизор.",
+	"Any launcher on the TV can be chosen there": "Там може да се избере всеки стартер на телевизора",
+	"The launcher's own ways cannot be switched on meanwhile": "Междувременно собствените начини на стартера не могат да се включат",
+	"Home opens {0}": "Home отваря {0}",
+	"On as well: the two can open different launchers": "Също е включен: двата може да отварят различни стартери",
+	"Home Chooser decides now": "Сега решава Home Chooser",
+	"Switch off": "Изключване",
+	"Two ways of opening on Home are on": "Включени са два начина за отваряне с Home",
+	"Switch this way off?": "Да се изключи ли този начин?",
+	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Промененото от него на телевизора се връща. Какво отваря бутонът Home, продължава да решава Home Chooser.",
+	"OK opens Home Chooser": "OK отваря Home Chooser",
+	"OK switches this way off": "OK изключва този начин",
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Настройки → Начален екран → Как се отваря стартерът"
 }

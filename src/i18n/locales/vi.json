@@ -682,5 +682,19 @@
 	"Dark tiles": "Ô tối",
 	"Light tiles": "Ô sáng",
 	"Theme colour": "Màu chủ đề",
-	"Keep its own colours": "Giữ màu riêng"
+	"Keep its own colours": "Giữ màu riêng",
+	"Home Chooser decides": "Home Chooser quyết định",
+	"The Home Chooser app on this TV sets what the Home button opens.": "Ứng dụng Home Chooser trên TV này đặt nút Home mở gì.",
+	"Any launcher on the TV can be chosen there": "Có thể chọn bất kỳ trình khởi chạy nào trên TV tại đó",
+	"The launcher's own ways cannot be switched on meanwhile": "Trong lúc đó không thể bật các cách riêng của trình khởi chạy",
+	"Home opens {0}": "Home mở {0}",
+	"On as well: the two can open different launchers": "Cũng đang bật: hai cách có thể mở các trình khởi chạy khác nhau",
+	"Home Chooser decides now": "Hiện Home Chooser quyết định",
+	"Switch off": "Tắt",
+	"Two ways of opening on Home are on": "Đang bật hai cách mở bằng Home",
+	"Switch this way off?": "Tắt cách này?",
+	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Những gì cách này đã đổi trên TV sẽ được trả lại. Home Chooser vẫn quyết định nút Home mở gì.",
+	"OK opens Home Chooser": "OK mở Home Chooser",
+	"OK switches this way off": "OK tắt cách này",
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Cài đặt → Màn hình chính → Cách trình khởi chạy mở ra"
 }

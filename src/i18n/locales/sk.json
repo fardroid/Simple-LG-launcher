@@ -682,5 +682,19 @@
 	"Dark tiles": "Tmavé dlaždice",
 	"Light tiles": "Svetlé dlaždice",
 	"Theme colour": "Farba motívu",
-	"Keep its own colours": "Ponechať vlastné farby"
+	"Keep its own colours": "Ponechať vlastné farby",
+	"Home Chooser decides": "Rozhoduje Home Chooser",
+	"The Home Chooser app on this TV sets what the Home button opens.": "Čo otvorí tlačidlo Home, určuje aplikácia Home Chooser v tomto televízore.",
+	"Any launcher on the TV can be chosen there": "Dá sa tam vybrať ktorýkoľvek launcher v televízore",
+	"The launcher's own ways cannot be switched on meanwhile": "Vlastné spôsoby launchera sa zatiaľ nedajú zapnúť",
+	"Home opens {0}": "Home otvára {0}",
+	"On as well: the two can open different launchers": "Tiež zapnuté: oba môžu otvárať rôzne launchery",
+	"Home Chooser decides now": "Teraz rozhoduje Home Chooser",
+	"Switch off": "Vypnúť",
+	"Two ways of opening on Home are on": "Sú zapnuté dva spôsoby otvárania cez Home",
+	"Switch this way off?": "Vypnúť tento spôsob?",
+	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Čo v televízore zmenil, sa vráti späť. O tom, čo otvorí tlačidlo Home, ďalej rozhoduje Home Chooser.",
+	"OK opens Home Chooser": "OK otvorí Home Chooser",
+	"OK switches this way off": "OK vypne tento spôsob",
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Nastavenia → Domovská obrazovka → Ako sa launcher otvára"
 }

@@ -1,0 +1,11 @@
+name: An idea
+description: Something the launcher could do.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like it to do
+      description: And what for. If another launcher does it well, which one.
+    validations:
+      required: true

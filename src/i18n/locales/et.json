@@ -682,5 +682,19 @@
 	"Dark tiles": "Tumedad paanid",
 	"Light tiles": "Heledad paanid",
 	"Theme colour": "Teema värv",
-	"Keep its own colours": "Säilita oma värvid"
+	"Keep its own colours": "Säilita oma värvid",
+	"Home Chooser decides": "Otsustab Home Chooser",
+	"The Home Chooser app on this TV sets what the Home button opens.": "Selle teleri rakendus Home Chooser määrab, mida Home-nupp avab.",
+	"Any launcher on the TV can be chosen there": "Seal saab valida teleri mis tahes käivitaja",
+	"The launcher's own ways cannot be switched on meanwhile": "Käivitaja enda viise ei saa seni sisse lülitada",
+	"Home opens {0}": "Home avab: {0}",
+	"On as well: the two can open different launchers": "Samuti sees: need kaks võivad avada eri käivitajaid",
+	"Home Chooser decides now": "Praegu otsustab Home Chooser",
+	"Switch off": "Lülita välja",
+	"Two ways of opening on Home are on": "Sees on kaks Home-nupuga avamise viisi",
+	"Switch this way off?": "Kas lülitada see viis välja?",
+	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Teleris muudetu taastatakse. Home-nupu üle otsustab edasi Home Chooser.",
+	"OK opens Home Chooser": "OK avab Home Chooseri",
+	"OK switches this way off": "OK lülitab selle viisi välja",
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Seaded → Avakuva → Kuidas käivitaja avaneb"
 }

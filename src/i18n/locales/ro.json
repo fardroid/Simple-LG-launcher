@@ -682,5 +682,19 @@
 	"Dark tiles": "Dale închise",
 	"Light tiles": "Dale deschise",
 	"Theme colour": "Culoarea temei",
-	"Keep its own colours": "Păstrează culorile proprii"
+	"Keep its own colours": "Păstrează culorile proprii",
+	"Home Chooser decides": "Decide Home Chooser",
+	"The Home Chooser app on this TV sets what the Home button opens.": "Aplicația Home Chooser de pe acest televizor stabilește ce deschide butonul Home.",
+	"Any launcher on the TV can be chosen there": "Acolo se poate alege orice lansator de pe televizor",
+	"The launcher's own ways cannot be switched on meanwhile": "Între timp, modurile proprii ale lansatorului nu pot fi activate",
+	"Home opens {0}": "Home deschide {0}",
+	"On as well: the two can open different launchers": "Activat și acesta: cele două pot deschide lansatoare diferite",
+	"Home Chooser decides now": "Acum decide Home Chooser",
+	"Switch off": "Dezactivează",
+	"Two ways of opening on Home are on": "Sunt activate două moduri de deschidere cu Home",
+	"Switch this way off?": "Dezactivați acest mod?",
+	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Ce a schimbat pe televizor revine la loc. Home Chooser decide în continuare ce deschide butonul Home.",
+	"OK opens Home Chooser": "OK deschide Home Chooser",
+	"OK switches this way off": "OK dezactivează acest mod",
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Setări → Ecran principal → Cum se deschide lansatorul"
 }

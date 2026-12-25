@@ -783,5 +783,19 @@
 	"Dark tiles": "深色磁贴",
 	"Light tiles": "浅色磁贴",
 	"Theme colour": "主题颜色",
-	"Keep its own colours": "保留原有颜色"
+	"Keep its own colours": "保留原有颜色",
+	"Home Chooser decides": "由 Home Chooser 决定",
+	"The Home Chooser app on this TV sets what the Home button opens.": "Home 键打开什么由本电视上的 Home Chooser 应用设定。",
+	"Any launcher on the TV can be chosen there": "可在其中选择电视上的任意启动器",
+	"The launcher's own ways cannot be switched on meanwhile": "在此期间无法开启启动器自带的方式",
+	"Home opens {0}": "Home 键打开 {0}",
+	"On as well: the two can open different launchers": "同时也已开启：两者可能打开不同的启动器",
+	"Home Chooser decides now": "目前由 Home Chooser 决定",
+	"Switch off": "关闭",
+	"Two ways of opening on Home are on": "已开启两种 Home 键打开方式",
+	"Switch this way off?": "关闭此方式？",
+	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "它对电视所做的更改将恢复原状。Home 键打开什么仍由 Home Chooser 决定。",
+	"OK opens Home Chooser": "按 OK 打开 Home Chooser",
+	"OK switches this way off": "按 OK 关闭此方式",
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. 设置 → 主屏幕 → 启动器如何打开"
 }

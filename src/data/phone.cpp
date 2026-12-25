@@ -123,7 +123,7 @@ json texts () {
 	say("noInternet", tr("Check the internet connection", "Проверьте подключение к интернету"));
 	// the home screen
 	say("yesReset", tr("Reset", "Сбросить")); say("language", tr("Language", "Язык")); say("more", tr("How it works", "Как это работает")); say("onNow", tr("On now", "Включено сейчас"));
-	say("howOpens", tr("How the launcher opens", "Как открывается лаунчер")); say("switch", tr("Switch", "Переключить"));
+	say("howOpens", tr("How the launcher opens", "Как открывается лаунчер")); say("switch", tr("Switch", "Переключить")); say("switchOff", tr("Switch off", "Выключить"));
 	// backup
 	say("copy", tr("Save a copy to the phone", "Сохранить копию на телефон"));
 	say("copyNote", tr("The copy holds your calendar links: keep it to yourself. Your photos are not in it.", "В копии есть ссылки ваших календарей, никому её не передавайте. Ваших фото в ней нет."));
@@ -211,10 +211,10 @@ json home_json (const PhoneHost &h, const UserConfig &c) {
 	}
 	for (auto &l : h.languages()) languages.push_back({{"id", l}, {"label", lang_name(l)}, {"on", l == c.language}});
 	auto mode = h.home_mode();
-	for (auto &m : HOME_MODES) {
+	for (auto &m : home_ways(mode)) {
 		ModeText t = mode_text(m);
 		ModeNote note = mode_note(m, mode);
-		ways.push_back({{"id", m}, {"label", t.name}, {"how", t.how}, {"pros", t.pros}, {"cons", t.cons}, {"blocked", !mode || note.blocked}, {"note", note.text}, {"on", mode && mode->mode == m}});
+		ways.push_back({{"id", m}, {"label", t.name}, {"how", t.how}, {"pros", t.pros}, {"cons", t.cons}, {"blocked", !mode || note.blocked}, {"note", note.text}, {"on", way_on(mode) == m}, {"beside", way_beside(m, mode)}});
 	}
 	return {{"rows", rows}, {"languages", languages}, {"ways", ways}};
 }
@@ -487,6 +487,7 @@ WebResponse PhoneApi::change (const WebRequest &r) {
 		if (op == "home.mode") {
 			std::string m = text(j, "id");
 			auto now = host_.home_mode();
+			// (Home Chooser itself is opened on the TV)
 			if (now && now->mode != m && has(HOME_MODES, m) && !mode_note(m, now).blocked && host_.system().root == (int)Root::yes) host_.pick_mode(m);
 			return;
 		}

@@ -682,5 +682,19 @@
 	"Dark tiles": "Petak gelap",
 	"Light tiles": "Petak terang",
 	"Theme colour": "Warna tema",
-	"Keep its own colours": "Pertahankan warna aslinya"
+	"Keep its own colours": "Pertahankan warna aslinya",
+	"Home Chooser decides": "Home Chooser yang menentukan",
+	"The Home Chooser app on this TV sets what the Home button opens.": "Aplikasi Home Chooser di TV ini mengatur apa yang dibuka tombol Home.",
+	"Any launcher on the TV can be chosen there": "Peluncur apa pun di TV dapat dipilih di sana",
+	"The launcher's own ways cannot be switched on meanwhile": "Cara milik peluncur sendiri tidak dapat diaktifkan sementara itu",
+	"Home opens {0}": "Home membuka {0}",
+	"On as well: the two can open different launchers": "Juga aktif: keduanya bisa membuka peluncur yang berbeda",
+	"Home Chooser decides now": "Sekarang Home Chooser yang menentukan",
+	"Switch off": "Nonaktifkan",
+	"Two ways of opening on Home are on": "Dua cara membuka lewat Home sedang aktif",
+	"Switch this way off?": "Nonaktifkan cara ini?",
+	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Yang diubahnya di TV dikembalikan. Home Chooser tetap menentukan apa yang dibuka tombol Home.",
+	"OK opens Home Chooser": "OK membuka Home Chooser",
+	"OK switches this way off": "OK menonaktifkan cara ini",
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Pengaturan → Layar utama → Cara peluncur dibuka"
 }

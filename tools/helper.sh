@@ -93,6 +93,7 @@ case "$1" in
 		if [ -f "$LOCK" ] && [ $(( $(date +%s) - $(cat "$LOCK" 2>/dev/null || echo 0) )) -lt 120 ]; then echo "busy"; exit 0; fi
 		date +%s > "$LOCK"
 		rm -f "$RESULT"
+		if [ -n "$(sh "$HERE/homemode.sh" chooser)" ]; then echo "failed helper: Home Chooser decides what Home opens" > "$RESULT"; rm -f "$LOCK"; echo started; exit 0; fi
 		(
 			fdclean
 			# homemode.sh takes the lock itself only for "run"; "set" is what it runs inside it

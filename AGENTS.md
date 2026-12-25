@@ -68,9 +68,11 @@ There are four ways. The person can pick one on the TV: Settings (the last tile 
 
 ```bash
 APP=/media/developer/apps/usr/palm/applications/tld.my.simplelauncher
-ssh -tt root@TV sh $APP/tools/homemode.sh status        # mode=…, can_default=yes|no, release=…
+ssh -tt root@TV sh $APP/tools/homemode.sh status        # mode=…, can_default=yes|no, release=…, chooser=…
 ssh -tt root@TV sh $APP/tools/homemode.sh set default   # or: mount, none
 ```
+
+If `status` prints an app's id after `chooser=`, the Home Chooser app decides what the Home button opens, and `set default` and `set mount` are refused. Tell the person: they choose the launcher in Home Chooser on the TV, or choose LG Home there first and then come back to this step.
 
 Explain them in plain words before asking:
 

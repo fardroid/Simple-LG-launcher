@@ -682,5 +682,19 @@
 	"Dark tiles": "Tünd plitələr",
 	"Light tiles": "Açıq plitələr",
 	"Theme colour": "Mövzu rəngi",
-	"Keep its own colours": "Öz rənglərini saxla"
+	"Keep its own colours": "Öz rənglərini saxla",
+	"Home Chooser decides": "Home Chooser qərar verir",
+	"The Home Chooser app on this TV sets what the Home button opens.": "Home düyməsinin nəyi açacağını bu TV-dəki Home Chooser tətbiqi təyin edir.",
+	"Any launcher on the TV can be chosen there": "Orada TV-dəki istənilən launcher seçilə bilər",
+	"The launcher's own ways cannot be switched on meanwhile": "Bu vaxt launcherin öz üsullarını yandırmaq olmur",
+	"Home opens {0}": "Home {0} açır",
+	"On as well: the two can open different launchers": "Bu da yanılıdır: ikisi fərqli launcherlər aça bilər",
+	"Home Chooser decides now": "İndi Home Chooser qərar verir",
+	"Switch off": "Söndür",
+	"Two ways of opening on Home are on": "Home üçün iki açılma üsulu yanılıdır",
+	"Switch this way off?": "Bu üsul söndürülsün?",
+	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Onun TV-də dəyişdikləri geri qaytarılır. Home düyməsinin nəyi açacağına yenə Home Chooser qərar verir.",
+	"OK opens Home Chooser": "OK Home Chooser tətbiqini açır",
+	"OK switches this way off": "OK bu üsulu söndürür",
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Ayarlar → Əsas ekran → Launcher necə açılır"
 }

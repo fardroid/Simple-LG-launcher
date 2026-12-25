@@ -783,5 +783,19 @@
 	"Dark tiles": "어두운 타일",
 	"Light tiles": "밝은 타일",
 	"Theme colour": "테마 색",
-	"Keep its own colours": "원래 색 유지"
+	"Keep its own colours": "원래 색 유지",
+	"Home Chooser decides": "Home Chooser가 결정",
+	"The Home Chooser app on this TV sets what the Home button opens.": "Home 버튼으로 무엇을 열지는 이 TV의 Home Chooser 앱이 정합니다.",
+	"Any launcher on the TV can be chosen there": "TV의 어떤 런처든 거기서 선택할 수 있습니다",
+	"The launcher's own ways cannot be switched on meanwhile": "그동안 런처 자체 방식은 켤 수 없습니다",
+	"Home opens {0}": "Home 버튼으로 여는 앱: {0}",
+	"On as well: the two can open different launchers": "이것도 켜져 있음: 둘이 서로 다른 런처를 열 수 있습니다",
+	"Home Chooser decides now": "지금은 Home Chooser가 결정",
+	"Switch off": "끄기",
+	"Two ways of opening on Home are on": "Home으로 여는 방식이 두 개 켜져 있습니다",
+	"Switch this way off?": "이 방식을 끌까요?",
+	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "TV에서 바꾼 내용은 되돌립니다. Home 버튼으로 무엇을 열지는 계속 Home Chooser가 정합니다.",
+	"OK opens Home Chooser": "OK: Home Chooser 열기",
+	"OK switches this way off": "OK: 이 방식 끄기",
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. 설정 → 홈 화면 → 런처가 열리는 방식"
 }

@@ -147,5 +147,25 @@ for r in 5.6.1-1 10.3.2-33; do
 	rm -f "$T/st/settings-dead"
 	check "webOS $r: and works at the next try" "$(way none)$(state | grep '^record=')" "ok none$(echo "$before" | grep '^record=')"
 done
+
+# Home Chooser (webosbrew) decides what Home opens: none of the ways goes on beside it, and one that is on can be switched off.
+chosen () { mkdir -p "$T/var/lib/webosbrew/homechooser" "$A/../org.webosbrew.homechooser" "$A/../com.example.other"; printf '%s\n' "$1" > "$T/var/lib/webosbrew/homechooser/home"; }
+by () { sh "$A/tools/homemode.sh" status | sed -n 's/^chooser=//p'; }
+tv 10.3.2-33
+check "Home Chooser not there: nothing said" "$(by)" ""
+chosen $ID; check "Home Chooser: this launcher chosen" "$(by)" "$ID"
+chosen com.example.other; check "Home Chooser: another one chosen" "$(by)" "com.example.other"
+before=$(state)
+check "Home Chooser: no way goes on beside it" "$(way default) / $(way mount)" "failed default: Home Chooser decides what Home opens / failed mount: Home Chooser decides what Home opens"
+sh "$A/tools/homemode.sh" run default >/dev/null; said=$(cat "$T/tmp/launcher-homemode.result")
+sh "$A/tools/helper.sh" run >/dev/null; said="$said / $(cat "$T/tmp/launcher-homemode.result")"
+check "Home Chooser: nor from the launcher, the Helper either" "$said" "failed default: Home Chooser decides what Home opens / failed helper: Home Chooser decides what Home opens"
+check "Home Chooser: and nothing was changed on the TV" "$(state)" "$before"
+check "Home Chooser: the next switch is not held up" "$(ls "$T"/tmp/*.lock 2>/dev/null)" ""
+chosen com.webos.app.home; check "Home Chooser: LG Home in its file is no choice" "$(by)" ""
+printf 'a b"; reboot' > "$T/var/lib/webosbrew/homechooser/home"; check "Home Chooser: nor is what is no app's id" "$(by)" ""
+chosen com.example.gone; check "Home Chooser: nor an app that is not installed" "$(by)" ""
+chosen com.example.other; rm -rf "$A/../org.webosbrew.homechooser"; check "Home Chooser uninstalled: its file decides nothing" "$(by) $(way default)" " ok default"
+chosen com.example.other; check "Home Chooser came later: the way that is on can be switched off" "$(way none)$(sh "$A/tools/homemode.sh" status | grep '^mode=')" "ok nonemode=none"
 rm -rf "$R"
 exit $fail

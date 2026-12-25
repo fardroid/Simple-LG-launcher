@@ -682,5 +682,19 @@
 	"Dark tiles": "Sötét csempék",
 	"Light tiles": "Világos csempék",
 	"Theme colour": "A téma színe",
-	"Keep its own colours": "Saját színek megtartása"
+	"Keep its own colours": "Saját színek megtartása",
+	"Home Chooser decides": "A Home Chooser dönt",
+	"The Home Chooser app on this TV sets what the Home button opens.": "Hogy a Home gomb mit nyit meg, azt a tévén lévő Home Chooser alkalmazás állítja be.",
+	"Any launcher on the TV can be chosen there": "Ott a tévé bármelyik indítója kiválasztható",
+	"The launcher's own ways cannot be switched on meanwhile": "Az indító saját módjai addig nem kapcsolhatók be",
+	"Home opens {0}": "A Home ezt nyitja meg: {0}",
+	"On as well: the two can open different launchers": "Szintén be van kapcsolva: a kettő más-más indítót nyithat meg",
+	"Home Chooser decides now": "Most a Home Chooser dönt",
+	"Switch off": "Kikapcsolás",
+	"Two ways of opening on Home are on": "Két Home-megnyitási mód is be van kapcsolva",
+	"Switch this way off?": "Kikapcsolja ezt a módot?",
+	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Amit a tévén megváltoztatott, visszaáll. Arról, hogy a Home gomb mit nyit meg, továbbra is a Home Chooser dönt.",
+	"OK opens Home Chooser": "OK: a Home Chooser megnyitása",
+	"OK switches this way off": "OK: e mód kikapcsolása",
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Beállítások → Kezdőképernyő → Hogyan nyílik meg az indító"
 }

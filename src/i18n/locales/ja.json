@@ -783,5 +783,19 @@
 	"Dark tiles": "暗いタイル",
 	"Light tiles": "明るいタイル",
 	"Theme colour": "テーマの色",
-	"Keep its own colours": "元の色のままにする"
+	"Keep its own colours": "元の色のままにする",
+	"Home Chooser decides": "Home Chooser が決定",
+	"The Home Chooser app on this TV sets what the Home button opens.": "Home ボタンで何を開くかは、このテレビの Home Chooser アプリが設定します。",
+	"Any launcher on the TV can be chosen there": "テレビのどのランチャーでもそこで選べます",
+	"The launcher's own ways cannot be switched on meanwhile": "その間、ランチャー自身の方法はオンにできません",
+	"Home opens {0}": "Home で開くもの：{0}",
+	"On as well: the two can open different launchers": "これもオンです：2つが別々のランチャーを開くことがあります",
+	"Home Chooser decides now": "現在は Home Chooser が決定",
+	"Switch off": "オフにする",
+	"Two ways of opening on Home are on": "Home で開く方法が2つオンになっています",
+	"Switch this way off?": "この方法をオフにしますか？",
+	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "テレビに加えた変更は元に戻ります。Home ボタンで何を開くかは引き続き Home Chooser が決めます。",
+	"OK opens Home Chooser": "OK で Home Chooser を開く",
+	"OK switches this way off": "OK でこの方法をオフにする",
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. 設定 → ホーム画面 → ランチャーの開き方"
 }

@@ -682,5 +682,19 @@
 	"Dark tiles": "Donkere tegels",
 	"Light tiles": "Lichte tegels",
 	"Theme colour": "Themakleur",
-	"Keep its own colours": "Eigen kleuren behouden"
+	"Keep its own colours": "Eigen kleuren behouden",
+	"Home Chooser decides": "Home Chooser beslist",
+	"The Home Chooser app on this TV sets what the Home button opens.": "De app Home Chooser op deze tv bepaalt wat de Home-knop opent.",
+	"Any launcher on the TV can be chosen there": "Daar kan elke launcher op de tv worden gekozen",
+	"The launcher's own ways cannot be switched on meanwhile": "De eigen manieren van de launcher kunnen intussen niet worden ingeschakeld",
+	"Home opens {0}": "Home opent {0}",
+	"On as well: the two can open different launchers": "Ook ingeschakeld: de twee kunnen verschillende launchers openen",
+	"Home Chooser decides now": "Home Chooser beslist nu",
+	"Switch off": "Uitschakelen",
+	"Two ways of opening on Home are on": "Twee manieren om met Home te openen staan aan",
+	"Switch this way off?": "Deze manier uitschakelen?",
+	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Wat die op de tv heeft veranderd, wordt teruggezet. Home Chooser blijft bepalen wat de Home-knop opent.",
+	"OK opens Home Chooser": "OK opent Home Chooser",
+	"OK switches this way off": "OK schakelt deze manier uit",
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Instellingen → Startscherm → Hoe de launcher opent"
 }

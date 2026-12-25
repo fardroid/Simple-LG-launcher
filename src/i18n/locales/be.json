@@ -682,5 +682,19 @@
 	"Dark tiles": "Цёмныя пліткі",
 	"Light tiles": "Светлыя пліткі",
 	"Theme colour": "Колер тэмы",
-	"Keep its own colours": "Пакінуць свае колеры"
+	"Keep its own colours": "Пакінуць свае колеры",
+	"Home Chooser decides": "Вырашае Home Chooser",
+	"The Home Chooser app on this TV sets what the Home button opens.": "Што адкрывае кнопка Home, задае праграма Home Chooser на гэтым ТБ.",
+	"Any launcher on the TV can be chosen there": "Там можна выбраць любы лаўнчар на ТБ",
+	"The launcher's own ways cannot be switched on meanwhile": "Уласныя спосабы лаўнчара ў гэты час уключыць нельга",
+	"Home opens {0}": "Home адкрывае {0}",
+	"On as well: the two can open different launchers": "Таксама ўключаны: разам яны могуць адкрываць розныя лаўнчары",
+	"Home Chooser decides now": "Цяпер вырашае Home Chooser",
+	"Switch off": "Выключыць",
+	"Two ways of opening on Home are on": "Уключаны два спосабы адкрыцця па Home",
+	"Switch this way off?": "Выключыць гэты спосаб?",
+	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Усё, што ён змяніў на ТБ, вернецца. Што адкрывае кнопка Home, па-ранейшаму вырашае Home Chooser.",
+	"OK opens Home Chooser": "OK — адкрыць Home Chooser",
+	"OK switches this way off": "OK — выключыць гэты спосаб",
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Налады → Галоўны экран → Як адкрываецца лаўнчар"
 }

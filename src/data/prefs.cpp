@@ -30,7 +30,7 @@ std::vector<Pref> group (const std::string &heading, std::vector<Pref> rows) {
 Pref only (Get when, Pref p) { p.when = when; return p; }
 
 std::string mode_short (const std::string &mode) {
-	return mode.empty() ? tr("Unknown", "Неизвестно") : mode == "default" ? tr("Home app", "Штатно") : mode == "mount" ? tr("Swap", "Подмена") : mode == "helper" ? tr("Helper", "Помощник") : tr("Off", "Выкл.");
+	return mode.empty() ? tr("Unknown", "Неизвестно") : mode == "default" ? tr("Home app", "Штатно") : mode == "mount" ? tr("Swap", "Подмена") : mode == "helper" ? tr("Helper", "Помощник") : mode == "chooser" ? "Home Chooser" : tr("Off", "Выкл.");
 }
 
 Pref toggle (const char *id, const char *tab, std::string label, std::string description, Getter<bool> get, Setter<bool> set) {

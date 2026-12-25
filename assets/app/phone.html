@@ -536,7 +536,7 @@ const views = {
 		const H = S.home;
 		if (sub === 'language') return {body: [group(...H.languages.map((l) => h('button.row.tap', {onclick: async () => { if (!l.on) await change('home.language', {id: l.id}); }}, h('span.label', {}, l.label), l.on ? glyph('check') : null)))]};
 		if (sub === 'opens') return {body: H.ways.map((w) => h('div.group', {style: 'margin-bottom:16px'},
-			h('div.row', {}, h('span.label', {}, w.label, w.on || w.note ? h('small', {}, w.on ? T.onNow : w.note) : null), w.on ? h('span.check', {}, glyph('check')) : w.blocked ? null : h('button.btn.main', {style: 'flex:none;min-height:42px;padding:6px 18px', onclick: () => change('home.mode', {id: w.id})}, T.switch)),
+			h('div.row', {}, h('span.label', {}, w.label, w.on || w.note ? h('small', {}, w.on && w.id !== 'chooser' ? T.onNow : w.note) : null), w.on ? h('span.check', {}, glyph('check')) : w.blocked ? null : h('button.btn.main', {style: 'flex:none;min-height:42px;padding:6px 18px', onclick: () => change('home.mode', {id: w.beside ? 'none' : w.id})}, w.beside ? T.switchOff : T.switch)),
 			h('details', {}, h('summary', {}, T.more), h('p', {}, w.how), h('ul.points', {}, ...w.pros.map((p) => h('li', {}, p))), h('ul.points.minus', {}, ...w.cons.map((p) => h('li', {}, p))))))};
 		const groups = [];
 		for (const o of H.rows) (groups.length && groups[groups.length - 1].name === o.group && o.id !== 'restartTv' ? groups[groups.length - 1] : groups[groups.push({name: o.group, rows: []}) - 1]).rows.push(o);

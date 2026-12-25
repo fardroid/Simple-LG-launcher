@@ -5,7 +5,9 @@
 #
 #   sh homemode.sh status            prints mode=<none|helper|default|mount>, can_default=<yes|no>, can_mount=<yes|no>,
 #                                    release=<webOS release>,
-#                                    restart=<yes|no> (the TV needs a full restart to read the start-up rules there are now)
+#                                    restart=<yes|no> (the TV needs a full restart to read the start-up rules there are now),
+#                                    chooser=<app id> (what Home Chooser has the Home button open; empty: it decides nothing)
+#   sh homemode.sh chooser           that app's id alone, or nothing
 #   sh homemode.sh set <none|default|mount>
 #   sh homemode.sh run <none|default|mount>     what the launcher starts: set, in the background, with the result in $RESULT
 #
@@ -14,6 +16,10 @@
 #   mount    tools/takeover.sh: the launcher mounted in LG Home's place (webOS 6 to 24: its program; 25 and newer: its folder)
 #   helper   the Home key helper (src/homehook): the launcher installs and starts it itself, after "set none" here
 #   none     LG Home is Home; the launcher is an ordinary app
+#
+# Home Chooser (webosbrew/home-chooser) is an app of its own that decides what the Home button opens. While a launcher is chosen
+# there, this one or another, none of these ways is switched on: both write the same settings of the TV, and Home Chooser puts
+# its choice back whenever it changes. Switching a way off works as ever.
 #
 # The run takes the launcher away from the screen for a moment with "mount" (and when "mount" is switched off), so the
 # launcher does not wait for the answer: it reads $RESULT (one line: "ok <mode>" or "failed <mode>: <why>").
@@ -29,6 +35,9 @@ RULES=/var/luna/preferences/bootd.json
 RULES_MARK=/tmp/launcher-rules-loaded
 APP_ID=tld.my.simplelauncher
 IDLE=/var/webos-profile/override/$(echo "$APP_ID" | tr . _)_profile.json
+CHOOSER=org.webosbrew.homechooser
+CHOICE=/var/lib/webosbrew/homechooser/home
+APPS=/media/developer/apps/usr/palm/applications
 RESULT=/tmp/launcher-homemode.result
 LOCK=/tmp/launcher-homemode.lock
 LOG=/tmp/launcher-homehook.log
@@ -68,6 +77,17 @@ rules_loaded () {
 restart_needed () {
 	if rules_ours; then ! rules_loaded; else [ -f "$RULES_MARK" ]; fi
 }
+
+# The launcher chosen in Home Chooser: its file holds the app's id and nothing else (its docs/settings-app.md, "Persistence"),
+# and no file, or LG Home in it, is no choice. A file left after Home Chooser or the launcher itself went decides nothing.
+chooser () {
+	[ -f "$CHOICE" ] && [ -d "$APPS/$CHOOSER" ] || return 0
+	id=$(tr -d ' \t\r\n' < "$CHOICE" 2>/dev/null)
+	case "$id" in ''|*[!A-Za-z0-9._-]*|com.webos.app.home|com.webos.app.fullhome) return 0 ;; esac
+	[ -d "$APPS/$id" ] && echo "$id"
+	return 0
+}
+chooser_first () { [ "$1" != none ] && [ -n "$(chooser)" ] && echo "failed $1: Home Chooser decides what Home opens"; }
 
 mode () {
 	if [ -f "$TAKEOVER_DIR/enabled" ]; then echo mount
@@ -166,9 +186,12 @@ case "$1" in
 		echo "can_mount=$([ "$(sh "$HERE/takeover.sh" method)" = none ] && echo no || echo yes)"
 		echo "release=$(nyx-cmd OSInfo query webos_release 2>/dev/null)"
 		echo "restart=$(restart_needed && echo yes || echo no)"
+		echo "chooser=$(chooser)"
 		;;
+	chooser) chooser ;;
 	set)
 		case "$2" in none|default|mount) ;; *) echo "usage: sh $0 set none|default|mount"; exit 1 ;; esac
+		chooser_first "$2" && exit 1
 		set_mode "$2"; r=$?
 		guard_sync
 		exit $r
@@ -179,8 +202,9 @@ case "$1" in
 		if [ -f "$LOCK" ] && [ $(( $(date +%s) - $(cat "$LOCK" 2>/dev/null || echo 0) )) -lt 120 ]; then echo "busy"; exit 0; fi
 		date +%s > "$LOCK"
 		rm -f "$RESULT"
+		if chooser_first "$2" > "$RESULT.new"; then mv -f "$RESULT.new" "$RESULT"; rm -f "$LOCK"; echo started; exit 0; fi
 		( fdclean; set_mode "$2" > "$RESULT.new" 2>&1; guard_sync; tail -n 1 "$RESULT.new" > "$RESULT"; rm -f "$RESULT.new" "$LOCK"; log "result: $(cat "$RESULT")" ) </dev/null >/dev/null 2>&1 &
 		echo started
 		;;
-	*) echo "usage: sh $0 status | set <none|default|mount> | run <none|default|mount>"; exit 1 ;;
+	*) echo "usage: sh $0 status | chooser | set <none|default|mount> | run <none|default|mount>"; exit 1 ;;
 esac

@@ -682,5 +682,19 @@
 	"Dark tiles": "Tummat ruudut",
 	"Light tiles": "Vaaleat ruudut",
 	"Theme colour": "Teeman väri",
-	"Keep its own colours": "Säilytä omat värit"
+	"Keep its own colours": "Säilytä omat värit",
+	"Home Chooser decides": "Home Chooser päättää",
+	"The Home Chooser app on this TV sets what the Home button opens.": "Tämän television Home Chooser -sovellus määrää, mitä Home-painike avaa.",
+	"Any launcher on the TV can be chosen there": "Siellä voi valita minkä tahansa television käynnistimen",
+	"The launcher's own ways cannot be switched on meanwhile": "Käynnistimen omia tapoja ei voi ottaa sillä välin käyttöön",
+	"Home opens {0}": "Home avaa: {0}",
+	"On as well: the two can open different launchers": "Myös käytössä: nämä kaksi voivat avata eri käynnistimet",
+	"Home Chooser decides now": "Nyt Home Chooser päättää",
+	"Switch off": "Poista käytöstä",
+	"Two ways of opening on Home are on": "Käytössä on kaksi tapaa avata Home-painikkeella",
+	"Switch this way off?": "Poistetaanko tämä tapa käytöstä?",
+	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Sen televisioon tekemät muutokset palautetaan. Home Chooser päättää edelleen, mitä Home-painike avaa.",
+	"OK opens Home Chooser": "OK avaa Home Chooserin",
+	"OK switches this way off": "OK poistaa tämän tavan käytöstä",
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Asetukset → Aloitusnäyttö → Miten käynnistin avautuu"
 }

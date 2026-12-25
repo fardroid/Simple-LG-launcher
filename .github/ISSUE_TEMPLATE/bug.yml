@@ -1,0 +1,44 @@
+name: Something does not work
+description: A fault in the launcher.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Issues are public: please leave out your TV's IP address and serial number, and your calendar links."
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: What you did, what you expected, and what happened instead. A photo of the screen helps.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Launcher version
+      description: At the bottom of the launcher's Settings → Home screen.
+      placeholder: 2.7.1
+    validations:
+      required: true
+  - type: input
+    id: tv
+    attributes:
+      label: TV model and webOS version
+      description: On the TV, LG's own Settings → Support → TV Information.
+      placeholder: OLED55C3, webOS 25
+    validations:
+      required: true
+  - type: dropdown
+    id: root
+    attributes:
+      label: Is the TV rooted, with the Homebrew Channel?
+      options: ["Yes", "No", "I don't know"]
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: How the launcher opens (Settings → Home screen), when it began, whether it always happens.
+    validations:
+      required: false

@@ -682,5 +682,19 @@
 	"Dark tiles": "Tamne pločice",
 	"Light tiles": "Svijetle pločice",
 	"Theme colour": "Boja teme",
-	"Keep its own colours": "Zadrži vlastite boje"
+	"Keep its own colours": "Zadrži vlastite boje",
+	"Home Chooser decides": "Odlučuje Home Chooser",
+	"The Home Chooser app on this TV sets what the Home button opens.": "Što otvara tipka Home određuje aplikacija Home Chooser na ovom televizoru.",
+	"Any launcher on the TV can be chosen there": "Ondje se može odabrati bilo koji pokretač na televizoru",
+	"The launcher's own ways cannot be switched on meanwhile": "Vlastiti načini pokretača u međuvremenu se ne mogu uključiti",
+	"Home opens {0}": "Home otvara {0}",
+	"On as well: the two can open different launchers": "Također uključeno: oba mogu otvarati različite pokretače",
+	"Home Chooser decides now": "Sada odlučuje Home Chooser",
+	"Switch off": "Isključi",
+	"Two ways of opening on Home are on": "Uključena su dva načina otvaranja tipkom Home",
+	"Switch this way off?": "Isključiti ovaj način?",
+	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Ono što je promijenio na televizoru vraća se. O tome što otvara tipka Home i dalje odlučuje Home Chooser.",
+	"OK opens Home Chooser": "OK otvara Home Chooser",
+	"OK switches this way off": "OK isključuje ovaj način",
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Postavke → Početni zaslon → Kako se pokretač otvara"
 }

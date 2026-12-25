@@ -783,5 +783,19 @@
 	"Dark tiles": "Riquadri scuri",
 	"Light tiles": "Riquadri chiari",
 	"Theme colour": "Colore del tema",
-	"Keep its own colours": "Mantieni i suoi colori"
+	"Keep its own colours": "Mantieni i suoi colori",
+	"Home Chooser decides": "Decide Home Chooser",
+	"The Home Chooser app on this TV sets what the Home button opens.": "L'app Home Chooser su questo TV stabilisce cosa apre il tasto Home.",
+	"Any launcher on the TV can be chosen there": "Lì si può scegliere qualsiasi launcher del TV",
+	"The launcher's own ways cannot be switched on meanwhile": "Nel frattempo non si possono attivare i modi propri del launcher",
+	"Home opens {0}": "Home apre {0}",
+	"On as well: the two can open different launchers": "Attivo anche questo: i due possono aprire launcher diversi",
+	"Home Chooser decides now": "Ora decide Home Chooser",
+	"Switch off": "Disattiva",
+	"Two ways of opening on Home are on": "Sono attivi due modi di apertura con Home",
+	"Switch this way off?": "Disattivare questo modo?",
+	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Ciò che ha cambiato sul TV viene ripristinato. Home Chooser continua a decidere cosa apre il tasto Home.",
+	"OK opens Home Chooser": "OK apre Home Chooser",
+	"OK switches this way off": "OK disattiva questo modo",
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Impostazioni → Schermata Home → Come si apre il launcher"
 }

@@ -682,5 +682,19 @@
 	"Dark tiles": "Rajoles fosques",
 	"Light tiles": "Rajoles clares",
 	"Theme colour": "Color del tema",
-	"Keep its own colours": "Conserva els seus colors"
+	"Keep its own colours": "Conserva els seus colors",
+	"Home Chooser decides": "Decideix Home Chooser",
+	"The Home Chooser app on this TV sets what the Home button opens.": "L'aplicació Home Chooser d'aquest televisor estableix què obre el botó Home.",
+	"Any launcher on the TV can be chosen there": "Allà es pot triar qualsevol llançador del televisor",
+	"The launcher's own ways cannot be switched on meanwhile": "Mentrestant no es poden activar les maneres pròpies del llançador",
+	"Home opens {0}": "Home obre {0}",
+	"On as well: the two can open different launchers": "També activada: totes dues poden obrir llançadors diferents",
+	"Home Chooser decides now": "Ara decideix Home Chooser",
+	"Switch off": "Desactiva",
+	"Two ways of opening on Home are on": "Hi ha dues maneres d'obrir amb Home activades",
+	"Switch this way off?": "Voleu desactivar aquesta manera?",
+	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Es desfà el que va canviar al televisor. Home Chooser continua decidint què obre el botó Home.",
+	"OK opens Home Chooser": "OK obre Home Chooser",
+	"OK switches this way off": "OK desactiva aquesta manera",
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Configuració → Pantalla d’inici → Com s’obre el llançador"
 }

@@ -128,6 +128,8 @@ int main (int argc, char **argv) {
 	info.home_mode = "default";
 	static HomeModeInfo mode;
 	mode.mode = "default"; mode.can_default = true; mode.release = "10.3.2";
+	// as on a TV where Home Chooser opens another launcher: CHOOSER=Luma make phone-demo
+	if (const char *c = getenv("CHOOSER")) { mode.chooser = "com.example.launcher"; mode.chooser_title = c; info.home_mode = "chooser"; }
 	static PhoneNotice notice;
 	static std::optional<PhoneQuestion> asked;
 	static std::function<void()> agreed;
@@ -158,7 +160,7 @@ int main (int argc, char **argv) {
 	};
 	h.pick_mode = [] (const std::string &m) {
 		asked = PhoneQuestion{tr("Switch the way of opening?", "Переключить способ открытия?"), mode_text(m).name, tr("Switch", "Переключить"), "", {}, false};
-		agreed = [m] { wait_for(fmt(tr("Switching: {0}…", "Переключаю: {0}…"), mode_text(m).name), [m] { mode.mode = info.home_mode = m; tell("done", fmt(tr("Done: {0}", "Готово: {0}"), mode_text(m).name)); }); };
+		agreed = [m] { wait_for(fmt(tr("Switching: {0}…", "Переключаю: {0}…"), mode_text(m).name), [m] { mode.mode = m; info.home_mode = way_on(mode); tell("done", fmt(tr("Done: {0}", "Готово: {0}"), mode_text(m).name)); }); };
 	};
 	h.question = [] { return asked; };
 	h.answer = [] (bool yes) { asked.reset(); if (yes && agreed) agreed(); };

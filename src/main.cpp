@@ -107,6 +107,7 @@ struct App {
 	double phone_opened = 0, phone_checked = 0;
 	PhoneNotice notice;                        // the last banner, which the phone shows too
 	HomeMethod home_method;
+	bool told_chooser = false;                 // the banner about a way on beside Home Chooser has been shown
 	std::optional<HomeModeInfo> home_mode;     // how the launcher opens on Home (tools/homemode.sh), read when Settings opens
 	std::string mode_busy;                     // the way being switched to
 	double name_at = -1;                       // the Swap and the Helper: when to name it the last input (it came to the front)
@@ -780,12 +781,14 @@ SystemInfo system_info () {
 	info.update = app.update;
 	info.root = (int)app.root;
 	info.root_detail = app.root_detail;
-	if (app.home_mode) info.home_mode = app.home_mode->mode;
+	info.home_mode = way_on(app.home_mode);
 	// a photo of the collection goes by its title, not its file name (m246aac5f.jpg)
 	if (app.cfg.wallpaper.mode == "image")
 		if (const CollectionPhoto *p = app.collection.photo(app.collection.id_of(app.cfg.wallpaper.path))) info.picture_title = p->title;
 	return info;
 }
+
+std::string running_app_title (const std::string &id);
 
 void refresh_settings () {
 	if (app.screen == App::Screen::home) return;
@@ -1226,6 +1229,15 @@ void show_restart () {
 	app.dirty = true;
 }
 
+/** What was read of it, kept; with the name of the launcher chosen in Home Chooser. */
+void take_mode (std::optional<HomeModeInfo> info) {
+	if (info && !info->chooser.empty()) info->chooser_title = info->chooser_us ? "Simple LG launcher" : running_app_title(info->chooser);
+	app.home_mode = info;
+	if (!info) return;
+	app.default_home = info->mode == "default";
+	app.helper_on = info->mode == "helper";
+}
+
 /** How the launcher opens on Home, read from the TV (the Settings row and the screen of the ways show it). */
 void read_mode () {
 	run_background([] {
@@ -1236,11 +1248,16 @@ void read_mode () {
 			if (app.root != (root ? Root::yes : Root::no)) logf("root: %s%s%s", root ? "yes" : "no", why.empty() ? "" : ": ", why.c_str());
 			app.root = root ? Root::yes : Root::no;
 			app.root_detail = why;
-			app.home_mode = info;
-			if (info) { app.default_home = info->mode == "default"; app.helper_on = info->mode == "helper"; }
-			app.home_method.set_info(info, false);
+			take_mode(info);
+			app.home_method.set_info(app.home_mode, false);
 			refresh_settings();
 			show_restart();
+			// one of the launcher's ways on beside Home Chooser with another launcher chosen: said once, as Settings opens
+			if (info && !info->chooser_us && way_beside(info->mode, info) && !app.told_chooser && app.screen != App::Screen::home_method) {
+				app.told_chooser = true;
+				notify(NoticeKind::info, tr("Two ways of opening on Home are on", "Включены два способа открытия по Home"),
+					fmt(tr("Home Chooser + “{0}”. Settings → Home screen → How the launcher opens", "Home Chooser + «{0}». Настройки → Главный экран → Как открывается лаунчер"), mode_text(info->mode).name));
+			}
 		});
 	});
 }
@@ -1755,6 +1772,14 @@ void setup_home_method () {
 	app.home_method.on_close = [] { app.screen = App::Screen::settings; refresh_settings(); };
 	// OK on a way asks first, as Restart the TV does (the question starts on Cancel): a stray press never switches
 	app.home_method.on_pick = [] (const std::string &mode) {
+		if (mode == "chooser") { launch_app(HOME_CHOOSER_ID, [] (bool ok) { if (!ok) { notify(NoticeKind::error, tr("The command did not work", "Команда не выполнилась")); app.dirty = true; } }); return; }
+		if (app.home_mode && !app.home_mode->chooser.empty()) {
+			app.menu.open_question(tr("Switch this way off?", "Выключить этот способ?"),
+				tr("What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.", "Всё, что он изменил на ТВ, вернётся. Что открывает кнопка Home, по-прежнему решает Home Chooser."),
+				tr("Switch off", "Выключить"), [] { switch_home_way("none"); }, now_ms());
+			app.dirty = true;
+			return;
+		}
 		app.menu.open_question(tr("Switch the way of opening?", "Переключить способ открытия?"),
 			mode_text(mode).name + ". " + switch_wait_text(mode),
 			tr("Switch", "Переключить"), [mode] { switch_home_way(mode); }, now_ms());
@@ -1766,7 +1791,9 @@ void setup_home_method () {
 void switch_home_way (const std::string &mode) {
 	app.mode_busy = mode;
 	app.home_method.set_busy(mode);
-	app.menu.open_working(fmt(tr("Switching: {0}…", "Переключаю: {0}…"), mode_text(mode).name), switch_wait_text(mode), now_ms());
+	// (switched off with Home Chooser there, Home opens what is chosen in it, not LG Home)
+	std::string name = mode_text(mode == "none" && way_on(app.home_mode) == "chooser" ? "chooser" : mode).name;
+	app.menu.open_working(fmt(tr("Switching: {0}…", "Переключаю: {0}…"), name), switch_wait_text(mode), now_ms());
 	app.dirty = true;
 	logf("home mode: switching to %s", mode.c_str());
 	bool wipe = app.cfg.wipeOnUninstall;
@@ -1782,12 +1809,11 @@ void switch_home_way (const std::string &mode) {
 			app.mode_busy.clear();
 			app.home_method.set_busy("");
 			app.menu.close();
-			app.home_mode = info;
-			if (info) { app.default_home = info->mode == "default"; app.helper_on = info->mode == "helper"; }
-			app.home_method.set_info(info, false);
+			take_mode(info);
+			app.home_method.set_info(app.home_mode, false);
 			rebuild_items();          // LG Home's tile goes with the Swap
 			show_restart();
-			std::string name = mode_text(mode).name;
+			std::string name = mode_text(mode == "none" && way_on(info) == "chooser" ? "chooser" : mode).name;
 			notify(!r.ok ? NoticeKind::error : NoticeKind::done, r.ok ? fmt(tr("Done: {0}", "Готово: {0}"), name) : fmt(tr("Could not switch: {0}", "Не удалось переключить: {0}"), r.why));
 			// the Home app way on: the TV reads its start-up rules only at a full start (until then the red notice says so)
 			if (r.ok && mode == "default" && info && info->restart)
@@ -2566,7 +2592,7 @@ int main (int argc, char **argv) {
 				app.root = root ? Root::yes : Root::no;
 				app.root_detail = why;
 			}
-			if (info) { app.home_mode = info; show_restart(); }
+			if (info) { take_mode(info); show_restart(); }
 		});
 	});
 	// When the last app closes, the TV opens its "last input" through LG Home's own handler (last_input_handler), which opens

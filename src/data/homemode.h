@@ -14,10 +14,21 @@ struct HomeModeInfo {
 	std::string release;         // webOS release, such as 10.3.2 (webOS 25); empty when unknown
 	bool restart = false;        // the TV needs a full restart to read the start-up rules there are now (the Home app way)
 	bool can_mount = true;       // the Swap has a way on this webOS (tools/takeover.sh method)
+	std::string chooser;         // the launcher chosen in the Home Chooser app, which then decides what Home opens (empty: none)
+	bool chooser_us = false;     // it is this one
+	std::string chooser_title;   // its name
 };
 
 struct SwitchResult { bool ok; std::string mode, why; };
 
+/** The Home Chooser app (webosbrew/home-chooser), and its name among the ways: "chooser", on while a launcher is chosen there. */
+extern const char *HOME_CHOOSER_ID;
+/** The ways to list: the launcher's own; while Home Chooser decides, that instead of Off. */
+std::vector<std::string> home_ways (const std::optional<HomeModeInfo> &info);
+/** The one that opens what Home opens now (empty: not known). */
+std::string way_on (const std::optional<HomeModeInfo> &info);
+/** One of the launcher's own ways, on beside Home Chooser: it can only be switched off. */
+bool way_beside (const std::string &mode, const std::optional<HomeModeInfo> &info);
 std::optional<HomeModeInfo> parse_mode_status (const std::string &out);
 /** The result line of a switch, or none while it is still running. */
 std::optional<SwitchResult> parse_result (const std::string &out);

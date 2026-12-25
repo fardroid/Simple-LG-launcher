@@ -682,5 +682,19 @@
 	"Dark tiles": "Tumšas flīzes",
 	"Light tiles": "Gaišas flīzes",
 	"Theme colour": "Motīva krāsa",
-	"Keep its own colours": "Paturēt savas krāsas"
+	"Keep its own colours": "Paturēt savas krāsas",
+	"Home Chooser decides": "Izlemj Home Chooser",
+	"The Home Chooser app on this TV sets what the Home button opens.": "Ko atver poga Home, nosaka šī televizora lietotne Home Chooser.",
+	"Any launcher on the TV can be chosen there": "Tur var izvēlēties jebkuru televizora palaidēju",
+	"The launcher's own ways cannot be switched on meanwhile": "Palaidēja paša veidus tikmēr nevar ieslēgt",
+	"Home opens {0}": "Home atver: {0}",
+	"On as well: the two can open different launchers": "Arī ieslēgts: abi var atvērt dažādus palaidējus",
+	"Home Chooser decides now": "Tagad izlemj Home Chooser",
+	"Switch off": "Izslēgt",
+	"Two ways of opening on Home are on": "Ieslēgti divi atvēršanas veidi ar Home",
+	"Switch this way off?": "Vai izslēgt šo veidu?",
+	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Televizorā mainītais tiek atjaunots. Ko atver poga Home, joprojām izlemj Home Chooser.",
+	"OK opens Home Chooser": "OK atver Home Chooser",
+	"OK switches this way off": "OK izslēdz šo veidu",
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Iestatījumi → Sākuma ekrāns → Kā atveras palaidējs"
 }
