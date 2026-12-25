@@ -672,5 +672,9 @@
 	"The widgets go back to where the launcher puts them by itself.": "Die Widgets kehren dorthin zurück, wo der Launcher sie selbst platziert.",
 	"Your own": "Eigene",
 	"Row background": "Hintergrund der Reihe",
-	"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.": "Eine Fläche unter der App-Reihe, wie unter den Widgets. Sie ist so lang wie die Reihe und bewegt sich mit ihr."
+	"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.": "Eine Fläche unter der App-Reihe, wie unter den Widgets. Sie ist so lang wie die Reihe und bewegt sich mit ihr.",
+	"Magic Remote pointer": "Zeiger der Magic Remote",
+	"Off: the pointer does not show in the launcher, and OK always acts on the selected item. The wheel still scrolls. In other apps the pointer works as before.": "Aus: Im Launcher erscheint kein Zeiger, und OK wirkt immer auf das ausgewählte Element. Das Rad scrollt weiterhin. In anderen Apps funktioniert der Zeiger wie bisher.",
+	"Navigation sound": "Navigationston",
+	"A soft click when the arrows move the selection in the launcher.": "Ein leises Klicken, wenn die Pfeiltasten die Auswahl im Launcher bewegen."
 }

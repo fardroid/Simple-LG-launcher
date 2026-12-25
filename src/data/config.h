@@ -73,6 +73,8 @@ struct UserConfig {
 	bool replaceHome = false;
 	bool wipeOnUninstall = true; // when the launcher is uninstalled other than from Settings, its data and the person's files go too (tools/guard.sh)
 	bool checkUpdates = true;    // look for new versions on GitHub now and then (Settings → Home screen → About)
+	bool pointer = true;         // the Magic Remote's pointer in the launcher (Settings → Home screen); off: OK is always the focus's
+	bool navSound = false;       // a soft tick when the arrows move the focus (Settings → Home screen)
 	bool hookBoot = true;
 	std::string theme = "dusk";      // black grey dusk
 	int iconScale = ranges::iconScale.def;

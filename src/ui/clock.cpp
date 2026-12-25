@@ -77,7 +77,7 @@ Fit fit_clock (const BoardCard &card, const ClockConfig &cfg, Face face, const s
 
 Face clock_face (const std::string &font) { return font_info(font).face; }
 
-void draw_clock (const BoardCard &card, const std::tm &now, const ClockConfig &cfg, const std::string &lang, bool h24, bool narrow, bool fit) {
+void draw_clock (const BoardCard &card, const std::tm &now, const ClockConfig &cfg, const std::string &lang, bool h24, bool narrow, bool fit, bool moving) {
 	const FontInfo &fi = font_info(cfg.font);
 	// the same colour as the rest of the text on the cards: the colour theme's
 	Color color = current_theme().textPrimary;
@@ -95,13 +95,19 @@ void draw_clock (const BoardCard &card, const std::tm &now, const ClockConfig &c
 	Shadow time_sh[2] = {{2, 6, {0, 0, 0, 0.28f}}, {4, 44, {0, 0, 0, 0.5f}}};
 	Shadow date_sh[2] = {{2, 6, {0, 0, 0, 0.35f}}, {2, 24, {0, 0, 0, 0.5f}}};
 
-	TextStyle ts{fi.face, size, cfg.weight, (float)std::lround(size * 0.03)};
-	TextStyle ps{fi.face, (int)std::lround(size * 0.27), 300, 0};
+	// While the card changes size its digits are the picture of the size they last stood at, drawn bigger or smaller: a font, the
+	// digits and their two shadows made anew at every step took 30 ms of each frame on the TV. At rest they are made at their size.
+	static int made = 0;
+	if (!moving || made <= 0 || size < made * 0.6f || size > made * 1.5f) made = size;
+	const float z = size / (float)made;
+	TextStyle ts{fi.face, made, cfg.weight, (float)std::lround(made * 0.03)};
+	TextStyle ps{fi.face, (int)std::lround(made * 0.27), 300, 0};
 	ps.spacing = (float)std::lround(ps.size * 0.1);
-	const TextLine &tl = text::line(tp.time, ts);
-	int period_w = period ? (int)std::lround(size * 0.12) + text::width(tp.period, ps) : 0;
+	const TextLine &made_line = text::line(tp.time, ts);
+	struct { float w, h, ascent, ink_top, ink_bottom; } tl{made_line.w * z, made_line.h * z, made_line.ascent * z, made_line.ink_top * z, made_line.ink_bottom * z};
+	int period_w = period ? (int)std::lround(size * 0.12) + (int)std::lround(text::width(tp.period, ps) * z) : 0;
 	// CSS letter-spacing comes after every character, the last one too
-	int time_w = tl.w + (int)ts.spacing + period_w;
+	int time_w = (int)std::lround(tl.w + ts.spacing * z) + period_w;
 
 	std::string day = day_name(lang, now), date = date_year(lang, now);
 	TextStyle day_st{fi.face, date_size, 500, 0};      // (the 0.02em letter-spacing is under a pixel: left out)
@@ -120,7 +126,7 @@ void draw_clock (const BoardCard &card, const std::tm &now, const ClockConfig &c
 		time_x = card.x + (card.w - time_w) / 2.f;
 		date_y = top + size + 8;
 	}
-	float time_y = in_line(top, (float)size, tl);
+	float time_y = top + (size - tl.h) / 2;
 	// the digits centred in the card by what the font really draws, time and date moved together by whole pixels
 	bool date_taller = !narrow && cfg.showDate && (date_y - top) + 2 * date_line > size;
 	if (!narrow && !date_taller && tl.ink_bottom > tl.ink_top) {
@@ -130,13 +136,15 @@ void draw_clock (const BoardCard &card, const std::tm &now, const ClockConfig &c
 		date_y += shift;
 	}
 	time_y = std::round(time_y);
+	text::set_zoom(z);
 	with_shadows(tp.time, ts, time_x, time_y, time_sh, 2, color, opacity, to);
 	if (period) {
 		const TextLine &pl = text::line(tp.period, ps);
 		float px = time_x + tl.w + (float)std::lround(size * 0.12);
-		float py = std::round(time_y + tl.ascent - pl.ascent);
+		float py = std::round(time_y + tl.ascent - pl.ascent * z);
 		with_shadows(tp.period, ps, px, py, date_sh, 2, color, opacity * 0.75f, to);
 	}
+	text::set_zoom(1);
 	if (!cfg.showDate) return;
 	if (!narrow) {
 		const TextLine &dl = text::line(day, day_st), &yl = text::line(date, date_st);

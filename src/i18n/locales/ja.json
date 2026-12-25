@@ -672,5 +672,9 @@
 	"The widgets go back to where the launcher puts them by itself.": "ウィジェットはランチャーが自動で置く位置に戻ります。",
 	"Your own": "カスタム",
 	"Row background": "列の背景",
-	"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.": "ウィジェットと同じように、アプリの列の下に背景を敷きます。列と同じ長さで、列と一緒に動きます。"
+	"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.": "ウィジェットと同じように、アプリの列の下に背景を敷きます。列と同じ長さで、列と一緒に動きます。",
+	"Magic Remote pointer": "マジックリモコンのポインター",
+	"Off: the pointer does not show in the launcher, and OK always acts on the selected item. The wheel still scrolls. In other apps the pointer works as before.": "オフにすると、ランチャーにポインターは表示されず、OK は常に選択中の項目に働きます。ホイールでのスクロールは使えます。ほかのアプリではこれまでどおり使えます。",
+	"Navigation sound": "操作音",
+	"A soft click when the arrows move the selection in the launcher.": "ランチャーで矢印キーで選択を動かすと、小さなクリック音が鳴ります。"
 }

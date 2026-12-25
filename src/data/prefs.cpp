@@ -237,6 +237,13 @@ std::vector<Pref> base_prefs () {
 	// ----- Home screen -----
 	out.push_back(choice<std::string>("language", "home", tr("Language", "Язык"), tr("The language of the launcher. \"Same as the TV\" follows the TV's own language.", "Язык лаунчера. «Как на ТВ» следует языку самого телевизора."),
 		LANG_SETTINGS, [] (const UserConfig &c) { return c.language; }, [] (UserConfig c, std::string v) { c.language = v; return c; }, lang_name));
+	out.push_back(toggle("pointer", "home", tr("Magic Remote pointer", "Курсор Magic Remote"),
+		tr("Off: the pointer does not show in the launcher, and OK always acts on the selected item. The wheel still scrolls. In other apps the pointer works as before.",
+			"Если выключено, курсора в лаунчере нет, а OK всегда нажимает выбранный элемент. Колесо продолжает листать. В других приложениях курсор работает как обычно."),
+		[] (const UserConfig &c) { return c.pointer; }, [] (UserConfig c, bool v) { c.pointer = v; return c; }));
+	out.push_back(toggle("navSound", "home", tr("Navigation sound", "Звук навигации"),
+		tr("A soft click when the arrows move the selection in the launcher.", "Тихий щелчок, когда стрелки двигают выделение в лаунчере."),
+		[] (const UserConfig &c) { return c.navSound; }, [] (UserConfig c, bool v) { c.navSound = v; return c; }));
 	out.push_back(action("resetLook", "home", tr("Reset look and clock", "Сбросить вид и часы"), tr("Sizes, margins, cards and the clock go back to how they were at first. Apps, wallpaper, weather and calendars stay.", "Размеры, поля, карточки и часы вернутся к начальным. Приложения, обои, погода и календари останутся."),
 		[] (const UserConfig &, const SystemInfo &) { return std::string(); }, false));
 	append(out, group(tr("Opening the launcher", "Запуск лаунчера"), {

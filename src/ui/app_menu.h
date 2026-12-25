@@ -56,6 +56,9 @@ public:
 	/** `cfg`: the cards' look, for the glass made of what is under the dialog; none: a plain box (drawn off the screen). */
 	void draw (const std::string &theme, double now, const UserConfig *cfg = nullptr);
 
+	/** Where the focus is, as text: compared before and after a key, to know whether it moved (the navigation sound). */
+	std::string focus_mark () const { return std::to_string(index_) + ' ' + std::to_string(first_visible_); }
+
 private:
 	std::vector<Row> rows () const;
 	int first_enabled () const;

@@ -672,5 +672,9 @@
 	"The widgets go back to where the launcher puts them by itself.": "小组件回到启动器自己安排的位置。",
 	"Your own": "自定义",
 	"Row background": "行背景",
-	"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.": "在应用行下方加一层背景，和小组件一样。它和整行一样长，并随行一起滚动。"
+	"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.": "在应用行下方加一层背景，和小组件一样。它和整行一样长，并随行一起滚动。",
+	"Magic Remote pointer": "Magic Remote 光标",
+	"Off: the pointer does not show in the launcher, and OK always acts on the selected item. The wheel still scrolls. In other apps the pointer works as before.": "关闭后，启动器中不显示光标，OK 始终作用于所选项目。滚轮仍可滚动。在其他应用中光标照常使用。",
+	"Navigation sound": "导航音效",
+	"A soft click when the arrows move the selection in the launcher.": "在启动器中用方向键移动选择时发出轻微的咔嗒声。"
 }

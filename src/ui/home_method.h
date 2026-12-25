@@ -28,6 +28,9 @@ public:
 	bool animating (double now) const;
 	void draw (double now);
 
+	/** Where the focus is, as text: compared before and after a key, to know whether it moved (the navigation sound). */
+	std::string focus_mark () const { return std::to_string(index_); }
+
 private:
 	void activate (int i);
 	int row_at (float x, float y) const;

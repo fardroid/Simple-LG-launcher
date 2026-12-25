@@ -61,6 +61,13 @@ Moves moves_for (const std::vector<std::string> &keys, const std::string &key);
 std::vector<std::string> move_key (const std::vector<std::string> &keys, const std::string &key, MoveAction action);
 std::vector<std::string> reslot (const std::vector<std::string> &current, const std::vector<std::string> &subset);
 
+// The launcher's own tiles that are moved and hidden as the apps are
+constexpr const char *LG_HOME_TILE = "lg-home", *TV_SETTINGS_TILE = "system-settings";
+bool own_tile (const std::string &key);
+/** The row's order to save: without LG Home and the TV's settings while they end the row as at first, so that an app installed later
+ *  still comes before them. */
+std::vector<std::string> saved_order (std::vector<std::string> keys);
+
 struct OrderUpdate {
 	std::vector<std::string> tileOrder;
 	std::optional<std::vector<std::string>> appIds;

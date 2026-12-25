@@ -33,6 +33,9 @@ public:
 	/** A list of values is (still) showing over a setting. */
 	bool list_showing (double now) const { return list_shown_.at(now) > 0; }
 
+	/** Where the focus is, as text: compared before and after a key, to know whether it moved (the navigation sound). */
+	std::string focus_mark () const { return std::to_string(open_) + ' ' + std::to_string(index_) + ' ' + std::to_string(list_open_) + ' ' + std::to_string(list_index_); }
+
 private:
 	bool open_ = false, ok_armed_ = false;
 	int index_ = 0;

@@ -672,5 +672,9 @@
 	"The widgets go back to where the launcher puts them by itself.": "Віджети повернуться туди, де їх ставить сам лаунчер.",
 	"Your own": "Своя",
 	"Row background": "Підкладка ряду",
-	"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.": "Підкладка під рядом застосунків, як у віджетів. Вона завдовжки з ряд і прокручується разом із ним."
+	"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.": "Підкладка під рядом застосунків, як у віджетів. Вона завдовжки з ряд і прокручується разом із ним.",
+	"Magic Remote pointer": "Курсор Magic Remote",
+	"Off: the pointer does not show in the launcher, and OK always acts on the selected item. The wheel still scrolls. In other apps the pointer works as before.": "Якщо вимкнено, курсора в лаунчері немає, а OK завжди натискає вибраний елемент. Коліщатко й далі гортає. В інших застосунках курсор працює як раніше.",
+	"Navigation sound": "Звук навігації",
+	"A soft click when the arrows move the selection in the launcher.": "Тихе клацання, коли стрілки рухають виділення в лаунчері."
 }

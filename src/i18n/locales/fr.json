@@ -672,5 +672,9 @@
 	"The widgets go back to where the launcher puts them by itself.": "Les widgets reviennent là où le launcher les place lui-même.",
 	"Your own": "Personnalisée",
 	"Row background": "Fond de la rangée",
-	"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.": "Un fond sous la rangée d’applis, comme sous les widgets. Il est aussi long que la rangée et défile avec elle."
+	"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.": "Un fond sous la rangée d’applis, comme sous les widgets. Il est aussi long que la rangée et défile avec elle.",
+	"Magic Remote pointer": "Pointeur de la Magic Remote",
+	"Off: the pointer does not show in the launcher, and OK always acts on the selected item. The wheel still scrolls. In other apps the pointer works as before.": "Désactivé : le pointeur n’apparaît pas dans le lanceur et OK agit toujours sur l’élément sélectionné. La molette fait toujours défiler. Dans les autres apps, le pointeur fonctionne comme avant.",
+	"Navigation sound": "Son de navigation",
+	"A soft click when the arrows move the selection in the launcher.": "Un clic discret quand les flèches déplacent la sélection dans le lanceur."
 }

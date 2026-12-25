@@ -38,6 +38,15 @@ std::vector<std::string> reslot (const std::vector<std::string> &current, const 
 	return out;
 }
 
+bool own_tile (const std::string &key) { return key == LG_HOME_TILE || key == TV_SETTINGS_TILE; }
+
+std::vector<std::string> saved_order (std::vector<std::string> keys) {
+	if (!keys.empty() && keys.back() == TV_SETTINGS_TILE) keys.pop_back();
+	else if (std::find(keys.begin(), keys.end(), TV_SETTINGS_TILE) != keys.end()) return keys;      // moved: the places are all kept
+	if (!keys.empty() && keys.back() == LG_HOME_TILE) keys.pop_back();
+	return keys;
+}
+
 OrderUpdate order_update (const std::vector<std::string> &keys, const std::vector<std::string> &shown_apps, const std::vector<std::string> &shown_inputs,
 		const std::optional<std::vector<std::string>> &old_app_ids, const std::vector<std::string> &old_source_ids) {
 	std::unordered_set<std::string> is_app(shown_apps.begin(), shown_apps.end()), is_input(shown_inputs.begin(), shown_inputs.end());

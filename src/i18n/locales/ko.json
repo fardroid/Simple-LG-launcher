@@ -672,5 +672,9 @@
 	"The widgets go back to where the launcher puts them by itself.": "위젯이 런처가 스스로 두는 자리로 돌아갑니다.",
 	"Your own": "사용자 지정",
 	"Row background": "줄 배경",
-	"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.": "위젯처럼 앱 줄 아래에 배경을 깝니다. 줄 길이만큼 길고 줄과 함께 움직입니다."
+	"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.": "위젯처럼 앱 줄 아래에 배경을 깝니다. 줄 길이만큼 길고 줄과 함께 움직입니다.",
+	"Magic Remote pointer": "매직 리모컨 포인터",
+	"Off: the pointer does not show in the launcher, and OK always acts on the selected item. The wheel still scrolls. In other apps the pointer works as before.": "끄면 런처에 포인터가 표시되지 않고 OK는 항상 선택한 항목에 적용됩니다. 휠 스크롤은 계속 됩니다. 다른 앱에서는 포인터가 이전처럼 작동합니다.",
+	"Navigation sound": "탐색 소리",
+	"A soft click when the arrows move the selection in the launcher.": "런처에서 화살표로 선택을 옮길 때 작은 클릭 소리가 납니다."
 }

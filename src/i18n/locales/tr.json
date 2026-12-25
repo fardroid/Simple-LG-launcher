@@ -672,5 +672,9 @@
 	"The widgets go back to where the launcher puts them by itself.": "Widget'lar başlatıcının kendisinin koyduğu yere döner.",
 	"Your own": "Kendi",
 	"Row background": "Sıra arka planı",
-	"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.": "Widget’larda olduğu gibi uygulama sırasının altında bir arka plan. Sıra kadar uzundur ve onunla birlikte kayar."
+	"A plate under the row of apps, as under the widgets. It is as long as the row and moves with it.": "Widget’larda olduğu gibi uygulama sırasının altında bir arka plan. Sıra kadar uzundur ve onunla birlikte kayar.",
+	"Magic Remote pointer": "Magic Remote imleci",
+	"Off: the pointer does not show in the launcher, and OK always acts on the selected item. The wheel still scrolls. In other apps the pointer works as before.": "Kapalı: imleç başlatıcıda görünmez ve OK her zaman seçili öğeye etki eder. Tekerlek kaydırmaya devam eder. Diğer uygulamalarda imleç eskisi gibi çalışır.",
+	"Navigation sound": "Gezinme sesi",
+	"A soft click when the arrows move the selection in the launcher.": "Oklar başlatıcıda seçimi hareket ettirdiğinde hafif bir tık sesi."
 }

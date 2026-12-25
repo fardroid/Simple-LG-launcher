@@ -40,6 +40,9 @@ public:
 	/** Lets the previews go (the gallery closed). */
 	void release ();
 
+	/** Where the focus is, as text: compared before and after a key, to know whether it moved (the navigation sound). */
+	std::string focus_mark () const { return path_ + ' ' + std::to_string(index_); }
+
 private:
 	struct Row { std::string key, kind, label, detail, path; };    // kind: gradient collection root folder picture cphoto callgroup slideshow info retry
 

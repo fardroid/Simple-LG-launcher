@@ -1,4 +1,18 @@
 {
+	"2.7.0": {
+		"en": [
+			"The TV settings tile and LG Home can be moved and hidden, like any app",
+			"The Magic Remote's pointer can be switched off (Settings → Home screen)",
+			"Navigation sound: a soft click when the selection moves; off until you turn it on (Settings → Home screen)",
+			"Resizing the widgets is much smoother: about 60 frames a second, where the weather went at 5"
+		],
+		"ru": [
+			"Плитки настроек ТВ и LG Home можно двигать и скрывать, как любые приложения",
+			"Курсор Magic Remote можно отключить (Настройки → Главный экран)",
+			"Звук навигации: мягкий щелчок при перемещении выделения; включается в Настройки → Главный экран",
+			"Изменение размера виджетов стало намного плавнее: около 60 кадров в секунду, а у погоды было 5"
+		]
+	},
 	"2.6.1": {
 		"en": [
 			"A plate under the app row, in the widgets' look, as long as the row and scrolling with it",

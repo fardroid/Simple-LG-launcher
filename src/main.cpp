@@ -32,6 +32,7 @@
 #include "core/sha256.h"
 #include "sys/http.h"
 #include "sys/luna.h"
+#include "sys/sound.h"
 #include "ui/anim.h"
 #include "ui/home.h"
 #include "ui/app_menu.h"
@@ -209,6 +210,17 @@ TileModel input_tile (const InputSource &in) {
 	return m;
 }
 
+/** LG Home and the TV's settings: tiles of the launcher's own that are moved and hidden as the apps are (the last ones in Settings →
+ *  Apps), each on its own colour. They end the row until they are moved. */
+std::vector<TileModel> own_tiles () {
+	std::vector<TileModel> out;
+	// with the Swap on, LG Home's id opens the launcher itself: no tile for it then
+	// (on webOS 6 to 24 the launcher runs under its own id then too: the Swap's file says it is on)
+	if (!AS_HOME && !file_exists(takeover_flag_file(APP_ID))) out.push_back({LG_HOME_TILE, "LG Home", "", "", "sys-home", "#A50034", false, ""});
+	out.push_back({TV_SETTINGS_TILE, tr("TV settings", "Настройки ТВ"), "", "", "sys-gear", "#636366", false, ""});
+	return out;
+}
+
 /** The hide-list in use: settings from an older version listed the apps to show instead. */
 std::vector<std::string> hidden_ids () {
 	std::function<std::string(const AppEntry &)> app_id = [] (const AppEntry &a) { return a.id; };
@@ -271,11 +283,13 @@ void set_input_shown (UserConfig &next, const std::string &id, bool shown) {
 	next.hiddenIds = hidden;
 }
 
-/** Apps and inputs share one order (Move to start / left / right / end). */
+/** Apps, inputs, LG Home and the TV's settings share one order (Move to start / left / right / end). */
 std::vector<TileModel> ordered_tiles () {
 	std::vector<TileModel> tiles;
 	for (auto &a : shown_apps()) tiles.push_back(app_tile(a));
 	for (auto &in : shown_inputs()) tiles.push_back(input_tile(in));
+	std::vector<std::string> hidden = hidden_ids();
+	for (auto &t : own_tiles()) if (std::find(hidden.begin(), hidden.end(), t.key) == hidden.end()) tiles.push_back(t);
 	std::function<std::string(const TileModel &)> key = [] (const TileModel &t) { return t.key; };
 	return order_tiles(tiles, key, app.cfg.tileOrder);
 }
@@ -286,13 +300,9 @@ void rebuild_items ();
 void rebuild_items () {
 	std::vector<TileModel> tiles = ordered_tiles();
 	// the fixed tiles at the end: each on its own colour, as the sections of Settings
-	// with the Swap on, LG Home's id opens the launcher itself: no tile for it then
-	// (on webOS 6 to 24 the launcher runs under its own id then too: the Swap's file says it is on)
-	if (!AS_HOME && !file_exists(takeover_flag_file(APP_ID))) tiles.push_back({"lg-home", "LG Home", "", "", "sys-home", "#A50034", false, ""});
 	// a new version of the launcher: its tile opens Settings on the update row (and starts the download)
 	// (not on a TV that cannot install it: the row says to update in the Homebrew Channel)
 	if (app.cfg.checkUpdates && app.update.step != UpdateState::Step::none && app.root != Root::no) tiles.push_back({"update", tr("Update the launcher", "Обновить лаунчер"), "", "", "sys-update", "#248A3D", false, ""});
-	tiles.push_back({"system-settings", tr("TV settings", "Настройки ТВ"), "", "", "sys-gear", "#636366", false, ""});
 	tiles.push_back({"settings", tr("Launcher settings", "Настройки лаунчера"), "", "", "sys-launcher", "#5245D0", false, ""});      // the app icon's colour
 	app.home.set_items(tiles);
 	refresh_settings();
@@ -732,7 +742,10 @@ void refresh_settings () {
 	std::vector<SettingsTab> tabs(6);
 	tabs[0].id = "apps"; tabs[0].icon = "apps"; tabs[0].label = tr("Apps", "Приложения"); tabs[0].arrange = tr("Arrange", "Порядок"); tabs[0].refresh = true;
 	for (auto &a : listed_apps()) tabs[0].items.push_back(app_tile(a));
-	for (auto &a : shown_apps()) tabs[0].shown.push_back(app_tile(a));
+	for (auto &t : own_tiles()) tabs[0].items.push_back(t);
+	// in the order of the row, where LG Home and the TV's settings may stand among the apps
+	for (auto &t : ordered_tiles())
+		if (std::any_of(tabs[0].items.begin(), tabs[0].items.end(), [&] (const TileModel &i) { return i.key == t.key; })) tabs[0].shown.push_back(t);
 	tabs[1].id = "sources"; tabs[1].icon = "inputs"; tabs[1].label = tr("Inputs", "Входы"); tabs[1].arrange = tr("Arrange", "Порядок");
 	for (auto &in : app.inputs) tabs[1].items.push_back(input_tile(in));
 	for (auto &in : shown_inputs()) tabs[1].shown.push_back(input_tile(in));
@@ -1045,6 +1058,48 @@ void save_config (const UserConfig &cfg) {
 		: tr("The setting could not be saved", "Не удалось сохранить настройку"));
 }
 
+// ---------- the Magic Remote's pointer (Settings → Home screen → Magic Remote pointer) ----------
+
+/** Off: asks the TV to put the pointer away. It wakes it again whenever the remote moves, so this is asked again then. Not every SDL
+ *  finds the TV's request for it (ours does not on webOS 10.3.2): the empty picture of apply_pointer hides it there. */
+void hide_pointer () {
+	static bool told = false;
+	if (!SDL_webOSCursorVisibility(SDL_FALSE) && !told) { told = true; logf("pointer: SDL could not ask the TV to hide it"); }
+}
+
+void apply_pointer () {
+	logf("pointer: %s", app.cfg.pointer ? "on" : "off");
+	// off, its picture over this window is an empty one too, so it does not flash when the TV wakes it
+	SDL_ShowCursor(app.cfg.pointer ? SDL_ENABLE : SDL_DISABLE);
+	if (!app.cfg.pointer) { app.home.pointer_left(); hide_pointer(); }
+}
+
+/** With the pointer off: its waking and moving do nothing (true: used up), and its button, which is how the remote's OK comes while
+ *  the TV thinks the pointer is up, becomes the OK key. */
+bool pointer_off_event (SDL_Event &ev, double now) {
+	if (app.cfg.pointer) return false;
+	static double asked = -1e9;
+	if (ev.type == SDL_KEYDOWN || ev.type == SDL_KEYUP) {
+		if (ev.key.keysym.scancode == SDL_SCANCODE_WEBOS_CURSOR_SHOW && ev.type == SDL_KEYDOWN) { hide_pointer(); asked = now; }
+		return ev.key.keysym.scancode == SDL_SCANCODE_WEBOS_CURSOR_SHOW || ev.key.keysym.scancode == SDL_SCANCODE_WEBOS_CURSOR_HIDE;
+	}
+	if (ev.type == SDL_MOUSEMOTION) {
+		if (now - asked >= 500) { hide_pointer(); asked = now; }
+		return true;
+	}
+	if (ev.type != SDL_MOUSEBUTTONDOWN && ev.type != SDL_MOUSEBUTTONUP) return false;
+	if (ev.button.button != SDL_BUTTON_LEFT) return true;
+	bool down = ev.type == SDL_MOUSEBUTTONDOWN;
+	SDL_Event ok;
+	SDL_zero(ok);
+	ok.type = down ? SDL_KEYDOWN : SDL_KEYUP;
+	ok.key.state = down ? SDL_PRESSED : SDL_RELEASED;
+	ok.key.keysym.scancode = SDL_SCANCODE_RETURN;
+	ok.key.keysym.sym = SDLK_RETURN;
+	ev = ok;
+	return false;
+}
+
 /** New settings: kept on disk and put to use (the screens, the wallpaper, the language, and the widgets read again when what they
  *  show changed). */
 void update_config (const UserConfig &next) {
@@ -1052,6 +1107,8 @@ void update_config (const UserConfig &next) {
 	app.cfg = next;
 	save_config(next);
 	app.home.set_config(next);
+	if (old.pointer != next.pointer) apply_pointer();
+	if (old.navSound != next.navSound) { if (next.navSound) sound::tick(); else sound::release(); }      // switched on: heard at once
 	const auto &a = old.wallpaper, &b = next.wallpaper;
 	if (a.mode != b.mode || a.path != b.path || a.paths != b.paths || a.intervalSec != b.intervalSec || a.shuffle != b.shuffle || old.theme != next.theme || old.frost != next.frost)
 		app.wallpaper.configure(next.wallpaper, next.theme, next.frost);
@@ -1235,10 +1292,11 @@ void setup_settings () {
 		for (auto &in : shown_inputs()) inputs_shown.push_back(in.appId);
 		auto update = order_update(reslot(row, keys), apps_shown, inputs_shown, app.cfg.appIds, app.cfg.sourceIds);
 		UserConfig next = app.cfg;
-		next.tileOrder = update.tileOrder;
+		next.tileOrder = saved_order(update.tileOrder);
 		next.hiddenIds = hidden_ids();
 		if (tab == "apps") {
-			std::vector<std::string> ids = keys;
+			std::vector<std::string> ids;
+			for (auto &k : keys) if (!own_tile(k)) ids.push_back(k);
 			if (app.cfg.appIds) for (auto &id : *app.cfg.appIds) if (std::find(keys.begin(), keys.end(), id) == keys.end()) ids.push_back(id);
 			next.appIds = ids;
 		} else next.appIds = update.appIds;
@@ -1459,7 +1517,7 @@ void setup_gallery_and_menu () {
 	};
 	// Holding OK lifts a tile and shows the actions available for it.
 	app.home.on_long_press = [] (const TileModel &t) {
-		if (t.key == "lg-home" || t.key == "settings" || t.key == "system-settings" || t.key == "update") return;        // they stay in place
+		if (t.key == "settings" || t.key == "update") return;        // they stay in place
 		bool removable = false;
 		bool can_close = false;
 		for (auto &a : app.apps) if (a.id == t.key && !input_twin(a.id)) {      // an input's twin is the input: Hide only
@@ -1472,14 +1530,14 @@ void setup_gallery_and_menu () {
 	app.home.on_reorder = [] (const std::vector<std::string> &all) {
 		// the row as the home screen shows it now: the apps and inputs in their new order (the fixed tiles are left out)
 		std::vector<std::string> keys, apps_shown, inputs_shown;
-		for (auto &k : all) if (k != "lg-home" && k != "settings" && k != "system-settings" && k != "update") keys.push_back(k);
+		for (auto &k : all) if (k != "settings" && k != "update") keys.push_back(k);
 		for (auto &a : shown_apps()) apps_shown.push_back(a.id);
 		for (auto &in : shown_inputs()) inputs_shown.push_back(in.appId);
 		std::optional<std::vector<std::string>> old_ids;
 		if (app.cfg.hiddenIds) old_ids = app.cfg.appIds ? *app.cfg.appIds : std::vector<std::string>();
 		auto update = order_update(keys, apps_shown, inputs_shown, old_ids, app.cfg.sourceIds);
 		UserConfig next = app.cfg;
-		next.tileOrder = update.tileOrder;
+		next.tileOrder = saved_order(update.tileOrder);
 		if (update.appIds) next.appIds = update.appIds;
 		next.sourceIds = update.sourceIds;
 		update_config(next);
@@ -1500,6 +1558,7 @@ void setup_gallery_and_menu () {
 		bool is_app = false;
 		for (auto &a : app.apps) if (a.id == key) { is_app = true; title = a.title; }
 		for (auto &in : app.inputs) if (in.appId == key) { is_app = false; title = in.label; }     // an input wins over its twin
+		for (auto &t : own_tiles()) if (t.key == key) { is_app = true; title = t.label; }         // hidden, and brought back, as an app
 		UserConfig next = app.cfg;
 		if (is_app) next.hiddenIds = with_hidden(key);
 		else set_input_shown(next, key, false);
@@ -1806,9 +1865,9 @@ bool updated_on_disk () {
 
 void on_activate (const TileModel &t) {
 	if (t.key == "settings") { open_settings(); return; }
-	if (t.key == "system-settings") { launch_system_settings(); return; }
+	if (t.key == TV_SETTINGS_TILE) { launch_system_settings(); return; }
 	if (t.key == "update") { open_settings(); app.settings.focus_option("home", "update", now_ms()); update_pressed(); return; }
-	if (t.key == "lg-home") {
+	if (t.key == LG_HOME_TILE) {
 		app.lg_home_by_us = now_ms();
 		// the helper would open the launcher over it at once: it stands back first, until LG Home is left
 		if (app.helper_on) run_background([] { hbc_exec(stock_command(APP_ID), 6000); post_main([] { launch_app("com.webos.app.home"); }); });
@@ -1916,6 +1975,7 @@ bool saver_allowed () {
 }
 
 void start_saver (double now) {
+	sound::release();
 	if (app.saver.on()) return;
 	logf("screen saver: on");
 	app.saver.start(now);
@@ -1938,9 +1998,23 @@ bool saver_input (double now, int key = -1) {
 	app.last_input = now;
 	if (!app.saver.showing(now)) return false;
 	end_saver(now, false);
+	if (app.cfg.navSound) sound::prepare();
 	if (key >= 0) app.swallowed.insert(key);
 	return true;
 }
+
+/** Where the focus is on what is open now: the same before and after a key that moved nothing. */
+std::string focus_mark () {
+	if (auto menu = active_menu()) return "menu " + menu->focus_mark();
+	std::string m = std::to_string((int)app.screen) + ' ';
+	if (app.screen == App::Screen::settings) return m + app.settings.focus_mark();
+	if (app.screen == App::Screen::picker) return m + app.picker.focus_mark();
+	if (app.screen == App::Screen::gallery) return m + app.gallery.focus_mark();
+	if (app.screen == App::Screen::home_method) return m + app.home_method.focus_mark();
+	return m + app.quick.focus_mark() + ' ' + app.home.focus_mark();
+}
+
+bool arrow_key (int sc) { return sc == SDL_SCANCODE_LEFT || sc == SDL_SCANCODE_RIGHT || sc == SDL_SCANCODE_UP || sc == SDL_SCANCODE_DOWN; }
 
 bool screen_moving (double now) {
 	if (app.saver.animating(now)) return true;
@@ -2130,6 +2204,7 @@ int main (int argc, char **argv) {
 		app.dirty = true;
 	};
 	load_config();
+	if (!app.cfg.pointer) apply_pointer();
 	forget_splash();
 	load_weather();
 	load_banners();
@@ -2291,9 +2366,10 @@ int main (int argc, char **argv) {
 		while (got) {
 			now = now_ms();
 			float sx = 1920.f / ww, sy = 1080.f / wh;
+			if (pointer_off_event(ev, now)) { got = SDL_PollEvent(&ev); continue; }
 			switch (ev.type) {
 				case SDL_QUIT: app.running = false; break;
-				case SDL_KEYDOWN:
+				case SDL_KEYDOWN: {
 					if (app.swallowed.count(ev.key.keysym.scancode) && ev.key.repeat) break;     // held from waking the saver
 					if (saver_input(now, ev.key.keysym.scancode)) break;
 					if (AS_HOME && ev.key.keysym.scancode == SDL_SCANCODE_WEBOS_HOME) {
@@ -2302,6 +2378,8 @@ int main (int argc, char **argv) {
 						app.dirty = true;
 						break;
 					}
+					bool ticks = app.cfg.navSound && arrow_key(ev.key.keysym.scancode);
+					std::string focus = ticks ? focus_mark() : std::string();
 					if (auto menu = active_menu()) menu->key_down(ev.key.keysym.scancode, ev.key.repeat != 0, now);      // over any screen
 					else if (app.screen == App::Screen::home_method) app.home_method.key_down(ev.key.keysym.scancode, now);
 					else if (app.quick.is_open()) app.quick.key_down(ev.key.keysym.scancode, ev.key.repeat != 0, now);
@@ -2309,8 +2387,11 @@ int main (int argc, char **argv) {
 					else if (app.screen == App::Screen::settings) app.settings.key_down(ev.key.keysym.scancode, ev.key.repeat != 0, now);
 					else if (app.screen == App::Screen::picker) app.picker.key_down(ev.key.keysym.scancode, ev.key.repeat != 0, now);
 					else app.home.key(ev.key.keysym.scancode, ev.key.repeat != 0, now);
+					if (ticks && focus_mark() != focus) sound::tick();
+					else if (ticks) sound::prepare();
 					app.dirty = true;
 					break;
+				}
 				case SDL_KEYUP:
 					if (app.swallowed.erase(ev.key.keysym.scancode)) break;
 					if (auto menu = active_menu()) { if (menu->key_up(ev.key.keysym.scancode, now)) app.dirty = true; }
@@ -2374,10 +2455,13 @@ int main (int argc, char **argv) {
 						if (!app.front) refresh_apps();
 						if (!app.front) app.last_input = now;
 						app.front = true;
+						if (app.cfg.navSound) sound::prepare();
+						if (!app.cfg.pointer) hide_pointer();      // the app before may have left it up
 						app.home.set_front(true);
 						app.wallpaper.set_paused(false, now);
 					} else if (ev.window.event == SDL_WINDOWEVENT_FOCUS_LOST || ev.window.event == SDL_WINDOWEVENT_HIDDEN) {
 						app.front = false;
+						sound::release();
 						end_saver(now, true);
 						app.home.set_front(false);
 						app.home.end_arrange(now, false);      // what was in hand goes back; what was put down stays

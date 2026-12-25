@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.7.0
+
+The first three come from [issue 39](https://github.com/fardroid/Simple-LG-launcher/issues/39), thank you Adorald.
+
+- **The TV settings tile and LG Home are tiles like any other.** Hold OK on one to move or hide it. Both are at the end of the list in Settings → Apps, where a hidden one is turned back on. With its tile hidden, the TV's settings still open from Quick settings (↓ from the app row). An app installed later still takes its place before these two, unless you moved them.
+- **The Magic Remote's pointer can be switched off** (Settings → Home screen → *Magic Remote pointer*, on by default). There is then no cursor anywhere in the launcher, its settings too, and moving the remote selects nothing: OK acts on the selected item, and the wheel still scrolls. Other apps keep the pointer.
+- **Navigation sound** (Settings → Home screen, off by default): a soft click, like a small button, when the arrows move the selection, softer while an arrow is held. No sound when there is nowhere to go. It is made by the launcher itself, there is no sound file. While it is on, the launcher keeps the TV's sound output open as long as it is on the screen, so that the first click after a pause is as loud as the others; it lets go of it when another app opens, with the screen saver, and after 10 minutes without a key. How it is played follows [Home+](https://github.com/pbalazaar/home-plus).
+- **Resizing the widgets is much smoother**: the animation now runs at about 60 frames a second on the TV. The weather went at 4 to 5 before (its curve was drawn anew, slowly, at every width) and the clock at 15 (a new font at every size), and every widget was drawn again when one changed. Now only the widgets that change are drawn.
+
 ## 2.6.1
 
 - **A plate under the app row** (Settings → Appearance → *Row background*, on by default), in the widgets' look: their colour, glass and shadow. One plate round all the rows, as tall as the tiles with their names and the room for the selected one to grow, and as long as the row: when the row is longer than the screen, it goes on past the edges and scrolls with the tiles, so its end comes into sight only at the end of the row. It does not depend on *Card background*: with that set to *Off*, the row keeps its plate, in *Auto*. *Glass* and *Frost* now show while either has a plate. The widgets keep their 40 px from the plate's top, so they stand a little higher with it.

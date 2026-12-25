@@ -14,6 +14,12 @@ void Canvas::blend (int x, int y, Paint p, float cover) {
 	if (x < 0 || y < 0 || x >= px_.w || y >= px_.h || cover <= 0) return;
 	unsigned char *o = &px_.rgba[((size_t)y * px_.w + x) * 4];
 	float sa = p.a * std::min(1.f, cover), da = o[3] / 255.f;
+	if (!o[3]) {
+		// nothing there yet (most of a fill): the colour as it is
+		o[0] = (unsigned char)(p.r * 255 + 0.5f); o[1] = (unsigned char)(p.g * 255 + 0.5f); o[2] = (unsigned char)(p.b * 255 + 0.5f);
+		o[3] = (unsigned char)(sa * 255 + 0.5f);
+		return;
+	}
 	float oa = sa + da * (1 - sa);
 	if (oa <= 0) return;
 	float src[3] = {p.r, p.g, p.b};
@@ -31,14 +37,23 @@ static float seg_dist (Pt p, Pt a, Pt b) {
 void Canvas::stroke (const std::vector<Pt> &pts, float width, Paint p) {
 	if (pts.size() < 2) return;
 	float half = width / 2;
-	float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f;
-	for (auto &q : pts) { x0 = std::min(x0, q.x); y0 = std::min(y0, q.y); x1 = std::max(x1, q.x); y1 = std::max(y1, q.y); }
-	for (int y = std::max(0, (int)(y0 - half - 2)); y <= std::min(px_.h - 1, (int)(y1 + half + 2)); y++)
-		for (int x = std::max(0, (int)(x0 - half - 2)); x <= std::min(px_.w - 1, (int)(x1 + half + 2)); x++) {
-			Pt c{x + 0.5f, y + 0.5f};
-			float d = 1e9f;
-			for (size_t i = 1; i < pts.size(); i++) d = std::min(d, seg_dist(c, pts[i - 1], pts[i]));
-			blend(x, y, p, std::max(0.f, std::min(1.f, half + 0.5f - d)));
+	// how far each pixel is from the line: each piece of it is measured only round itself (every pixel against every piece took
+	// 200 ms on the TV, at every width of a card being resized)
+	std::vector<float> dist((size_t)px_.w * px_.h, 1e9f);
+	for (size_t i = 1; i < pts.size(); i++) {
+		Pt a = pts[i - 1], b = pts[i];
+		int x0 = std::max(0, (int)(std::min(a.x, b.x) - half - 2)), x1 = std::min(px_.w - 1, (int)(std::max(a.x, b.x) + half + 2));
+		int y0 = std::max(0, (int)(std::min(a.y, b.y) - half - 2)), y1 = std::min(px_.h - 1, (int)(std::max(a.y, b.y) + half + 2));
+		for (int y = y0; y <= y1; y++)
+			for (int x = x0; x <= x1; x++) {
+				float &d = dist[(size_t)y * px_.w + x];
+				d = std::min(d, seg_dist({x + 0.5f, y + 0.5f}, a, b));
+			}
+	}
+	for (int y = 0; y < px_.h; y++)
+		for (int x = 0; x < px_.w; x++) {
+			float d = dist[(size_t)y * px_.w + x];
+			if (d < half + 0.5f) blend(x, y, p, std::min(1.f, half + 0.5f - d));
 		}
 }
 
