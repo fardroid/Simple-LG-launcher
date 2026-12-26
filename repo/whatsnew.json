@@ -1,4 +1,14 @@
 {
+	"2.8.1": {
+		"en": [
+			"With Home Chooser, Home in the launcher's Settings goes back to the home screen from the first press",
+			"Glass icons are the same colour as the widgets, and clear glass when the widgets' background is off"
+		],
+		"ru": [
+			"С Home Chooser кнопка Home в настройках лаунчера возвращает на главный экран с первого нажатия",
+			"Стеклянные иконки того же цвета, что и виджеты, а без фона виджетов — прозрачное стекло"
+		]
+	},
 	"2.8.0": {
 		"en": [
 			"Set up from a phone: Settings → Home screen → Set up from a phone, no app needed",

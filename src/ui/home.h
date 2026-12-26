@@ -228,7 +228,7 @@ private:
 	Tween card_grow_[5];     // and their growth by 1.02
 	BoardLayout board_;
 	PlateLook look_{}, old_look_{};
-	PlateLook row_look_{}, row_old_look_{};      // the row's plate: the cards' look; with theirs off, Auto over what is behind it
+	PlateLook row_look_{}, row_old_look_{};      // the row's plate and its glass tiles: the cards' look, or their own with the cards' plates off
 	int drawn_live_ = 0;
 	PlateLook drawn_look_{}, drawn_old_look_{};      // the plates and the fade in the picture of the board
 	float drawn_fade_ = 0;
