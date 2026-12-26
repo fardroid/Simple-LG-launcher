@@ -300,7 +300,10 @@ void AppMenu::draw (const std::string &theme, double now, const UserConfig *cfg)
 		Color ink = red ? mix(RED, RED_ON_PILL, pill) : mix(t.textPrimary, ON_PILL, pill);
 		float tx = x + 28;
 		if (!r[i].art.key.empty()) {
-			draw_tile_art(r[i].art, {x + 18, y + 16, 52, 52}, 12, 0, 52, 100, t, one_colour(r[i].art) ? tile_box(r[i].art, t, false) : Color{1, 1, 1, 0.12f});
+			// (a glass tile is almost clear: under the white pill of the chosen row it turns into a dark one, or its white logo is lost)
+			Color box = one_colour(r[i].art) ? tile_box(r[i].art, t, false) : Color{1, 1, 1, 0.12f};
+			if (glass_tile(r[i].art)) box = mix(box, t.tileBg.with_alpha(1), pill);
+			draw_tile_art(r[i].art, {x + 18, y + 16, 52, 52}, 12, 0, 52, 100, t, box);
 			tx = x + 90;
 		} else if (!r[i].glyph.empty()) {
 			if (TexturePtr g = icons::get(join_path(package_dir(), "glyphs/" + r[i].glyph + ".png"), 36))

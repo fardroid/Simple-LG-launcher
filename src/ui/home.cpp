@@ -60,7 +60,9 @@ void Home::set_items (const std::vector<TileModel> &items) {
 	auto off = row_offsets(s);
 	if (!items_.empty() && at.row < (int)off.size()) {
 		int i = off[at.row] + at.cols[at.row];
-		if (i < (int)items_.size()) selected = items_[i].key;
+		// (nothing pressed since the start: on the first tile whatever it is now. At the very first start the launcher's own
+		// tiles are there before the apps, and the row would open at its end)
+		if (i < (int)items_.size() && (used_ || i > 0)) selected = items_[i].key;
 	}
 	items_ = items;
 	anim_.assign(items_.size(), TileAnim());
@@ -502,6 +504,7 @@ bool Home::key_up (int sc, double now) {
 }
 
 bool Home::key (int sc, bool repeat, double now) {
+	used_ = true;
 	if (ar_.on) return arrange_key(sc, repeat, now);
 	auto s = sizes();
 	if (s.empty() || items_.empty()) return false;
@@ -659,6 +662,7 @@ int Home::lift_button_at (float x, float y) const {
 }
 
 void Home::pointer (float x, float y, double now) {
+	used_ = true;
 	if (ar_.on) return;
 	if (lifting_) {
 		lift_btn_ = lift_button_at(x, y);
@@ -757,6 +761,7 @@ bool Home::click_card (float x, float y, double now) {
 }
 
 void Home::click (float x, float y, double now) {
+	used_ = true;
 	// with the pointer up the remote's OK comes as this button: in the edit mode it is OK there too
 	if (ar_.on) { arrange_key(SDL_SCANCODE_RETURN, false, now); return; }
 	if (lifting_) {
@@ -808,6 +813,7 @@ bool Home::release (float x, float y, double now) {
 }
 
 void Home::wheel (int dy, double now) {
+	used_ = true;
 	if (lifting_) return;
 	auto s = sizes();
 	if (s.empty()) return;

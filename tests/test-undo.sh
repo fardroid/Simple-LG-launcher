@@ -29,7 +29,9 @@ home () {
 }
 case "$*" in
 	*setPreloadPolicy*) echo "$*" | sed 's/.*"isEnabled":\([a-z]*\).*/\1/' > "$st/preload"; echo "$ok" ;;
-	*listApps*) printf '{"returnValue":true,"apps":[{"id":"com.webos.app.home"}'; [ -f "$T/media/developer/apps/usr/palm/applications/tld.my.simplelauncher/appinfo.json" ] && printf ',{"id":"tld.my.simplelauncher"}'; echo ']}' ;;
+	*listApps*) printf '{"returnValue":true,"apps":[{"id":"com.webos.app.home"}'; late=$(cat "$st/late" 2>/dev/null || echo 0); [ "$late" -gt 0 ] && echo $((late - 1)) > "$st/late"
+		{ [ -f "$T/media/developer/apps/usr/palm/applications/tld.my.simplelauncher/appinfo.json" ] || [ "$late" -gt 0 ]; } && printf ',{"id":"tld.my.simplelauncher"}'; echo ']}' ;;
+	*/dev/remove*) rm -rf "$T/media/developer/apps/usr/palm/applications/tld.my.simplelauncher"; echo "$ok" ;;
 	*/running*) echo '{"returnValue":true,"running":[]}' ;;
 	*getForegroundAppInfo*) printf '{"returnValue":true,"appId":"%s"}\n' "$(cat "$st/front")" ;;
 	*launchDefaultApp*) a=$(sed -n 's/.*"home":"\([^"]*\)".*/\1/p' "$st/record"); echo "${a:-com.webos.app.home}" > "$st/front"; echo "$ok" ;;
@@ -130,6 +132,13 @@ tv 10.3.2-33; said=$(for m in default mount default none mount default; do way $
 check "webOS 25: one way after another: each is taken" "$said" "ok default ok mount ok default ok none ok mount ok default "
 uninstall
 check "webOS 25: one way after another, then uninstalled: the TV as before, no file left" "$(state)" "$before"
+# Settings → Uninstall the launcher. The TV's list of apps names it for some seconds more (seen on webOS 10.3.2)
+for m in none default mount; do
+	tv 10.3.2-33; way $m >/dev/null; sh "$A/tools/guard.sh" sync on >/dev/null 2>&1; echo 4 > "$T/st/late"; sh "$A/tools/guard.sh" uninstall >/dev/null 2>&1
+	n=0; while { [ -d "$T/media/developer/simplelauncher" ] || [ -d "$T/media/developer/launcher-guard" ]; } && [ "$n" -lt 40 ]; do /bin/sleep 0.2; n=$((n + 1)); done; settled
+	check "webOS 25, $m: uninstalled from Settings, the TV's list late: its data deleted" "$(ls -d "$T/media/developer/simplelauncher" "$T/media/developer/launcher-guard" 2>/dev/null)" ""
+	check "webOS 25, $m: uninstalled from Settings: the TV as before, no file left" "$(state)" "$before"
+done
 tv 7.6.0-1; for m in mount none mount mount; do way $m >/dev/null; done; uninstall
 check "webOS 22: the Swap off and on again, then uninstalled: the TV as before, no file left" "$(state)" "$before"
 tv 7.6.0-1; way mount >/dev/null; rm -rf "$A"; home_opens >/dev/null

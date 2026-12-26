@@ -228,7 +228,11 @@ json dialog_json (const PhoneHost &h) {
 json state_json (const PhoneHost &h) {
 	UserConfig c = h.config();
 	json calendars = json::array(), feeds = json::array();
-	for (auto &s : c.calendar.sources) calendars.push_back({{"id", tag(s)}, {"label", short_url(s)}});
+	for (auto &s : c.calendar.sources) {
+		// the name the calendar gives itself: the links of two Google calendars look the same when shortened
+		std::string name = h.calendar_name ? h.calendar_name(s) : "";
+		calendars.push_back({{"id", tag(s)}, {"label", name.empty() ? short_url(s) : name}});
+	}
 	for (auto &s : c.news.feeds) feeds.push_back({{"id", tag(s)}, {"label", short_url(s)}});
 	PhoneNotice n = h.notice();
 	return {{"lang", lang_tag()}, {"home", home_json(h, c)}, {"question", dialog_json(h)}, {"notice", {{"n", n.n}, {"kind", n.kind}, {"title", n.title}, {"text", n.text}}},

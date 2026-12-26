@@ -67,6 +67,8 @@ std::string interval_text (int seconds);
 /** The name of an icon style (ICON_STYLES). */
 std::string icon_style_text (std::string style);
 std::string font_label (const std::string &id);
+/** A way of opening on Home in a word or two (HOME_MODES, "chooser"; empty: not known). */
+std::string mode_short (const std::string &mode);
 extern const std::vector<std::string> CLOCK_FONT_IDS;
 
 /** The look, margins and clock back to their defaults (apps, sources and wallpaper are left alone). */

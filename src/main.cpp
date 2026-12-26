@@ -1792,7 +1792,7 @@ void switch_home_way (const std::string &mode) {
 	app.mode_busy = mode;
 	app.home_method.set_busy(mode);
 	// (switched off with Home Chooser there, Home opens what is chosen in it, not LG Home)
-	std::string name = mode_text(mode == "none" && way_on(app.home_mode) == "chooser" ? "chooser" : mode).name;
+	std::string name = mode_short(mode == "none" && way_on(app.home_mode) == "chooser" ? "chooser" : mode);      // (the long one does not fit)
 	app.menu.open_working(fmt(tr("Switching: {0}…", "Переключаю: {0}…"), name), switch_wait_text(mode), now_ms());
 	app.dirty = true;
 	logf("home mode: switching to %s", mode.c_str());
@@ -2016,6 +2016,10 @@ void start_phone () {
 	h.icon = icons::bytes;
 	h.logo = icons::logo_png;
 	h.link_added = fetch_link_icon;
+	h.calendar_name = [] (const std::string &src) -> std::string {
+		if (app.calendar) for (auto &s : app.calendar->sources) if (s.src == src) return s.name;
+		return "";
+	};
 	h.system = system_info;
 	h.press = [] (const std::string &id) { change_option(id, Press::ok); };
 	h.languages = [] { return languages_for(app.tv_lang, !app.tv_country.empty() ? app.tv_country : region_of(app.tv_tag)); };

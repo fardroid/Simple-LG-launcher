@@ -15,8 +15,8 @@ struct TileModel {
 	std::string color;           // the monogram's background when there is no artwork
 	bool dimmed = false;         // an input with nothing plugged in: drawn faded
 	std::string note;            // a second line under the name, in the muted colour (the device on an input)
-	bool plain = false;          // it keeps its own icon and colour in any icon style
 	bool smallArt = false;       // the artwork may be a site's small icon: then it stands in the middle, on the tile's colour
+	bool plain = false;          // it keeps its own icon and colour in any icon style (last: tiles are made field by field)
 };
 
 /** Settings → Appearance → Icon style, for all the tiles drawn from now on (the home screen sets it, as it does the theme). */

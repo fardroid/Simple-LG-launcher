@@ -51,6 +51,7 @@ const Theme &theme_named (const std::string &) { static Theme t; return t; }
 float frost_blur (int) { return 0; }
 float Wallpaper::change (double) const { return 1; }
 bool one_colour (const TileModel &) { return false; }
+bool glass_tile (const TileModel &) { return false; }
 Color tile_box (const TileModel &, const Theme &, bool) { return {}; }
 void draw_tile_art (const TileModel &, Rect, float, float, int, int, const Theme &, Color) {}
 TexturePtr popup_glass (Rect, const UserConfig &) { return std::make_shared<Texture>(); }

@@ -158,6 +158,7 @@ private:
 	std::vector<TileModel> items_;
 	std::vector<TileAnim> anim_;
 	RowsPosition pos_;
+	bool used_ = false;          // a key or the pointer since the start
 	RowView rows_[2];
 	std::string open_;
 	TexturePtr open_picture_;

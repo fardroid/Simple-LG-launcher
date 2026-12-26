@@ -29,10 +29,6 @@ std::vector<Pref> group (const std::string &heading, std::vector<Pref> rows) {
 }
 Pref only (Get when, Pref p) { p.when = when; return p; }
 
-std::string mode_short (const std::string &mode) {
-	return mode.empty() ? tr("Unknown", "Неизвестно") : mode == "default" ? tr("Home app", "Штатно") : mode == "mount" ? tr("Swap", "Подмена") : mode == "helper" ? tr("Helper", "Помощник") : mode == "chooser" ? "Home Chooser" : tr("Off", "Выкл.");
-}
-
 Pref toggle (const char *id, const char *tab, std::string label, std::string description, Getter<bool> get, Setter<bool> set) {
 	Pref p;
 	p.id = id; p.tab = tab; p.label = label; p.description = description; p.kind = "toggle";
@@ -327,6 +323,10 @@ std::string built_lang;
 std::vector<Pref> built;
 
 }  // namespace
+
+std::string mode_short (const std::string &mode) {
+	return mode.empty() ? tr("Unknown", "Неизвестно") : mode == "default" ? tr("Home app", "Штатно") : mode == "mount" ? tr("Swap", "Подмена") : mode == "helper" ? tr("Helper", "Помощник") : mode == "chooser" ? "Home Chooser" : tr("Off", "Выкл.");
+}
 
 std::string interval_text (int seconds) {
 	if (seconds < 60) return count(seconds, "second", "seconds", "секунда", "секунды", "секунд");
