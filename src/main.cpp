@@ -112,9 +112,6 @@ struct App {
 	std::string mode_busy;                     // the way being switched to
 	double name_at = -1;                       // the Swap and the Helper: when to name it the last input (it came to the front)
 	bool default_home = false;                 // the official way is on (defaulthome.sh refresh said so, or a switch to it)
-	bool ways_read = false;                    // default_home is known (some seconds after the start)
-	bool by_home_key = false;                  // the TV's Home key opened the launcher ("launchType":"homeKey")
-	bool home_key = false;                     // the Home key comes to the launcher's window while it is in front (ask_home_key)
 	bool helper_on = false;                    // the helper is on (helper.sh refresh said so, or a switch to it)
 	UpdateState update;                        // a new version of the launcher (data/update.h)
 	// the banner at the top is shown once: for each new version, and once each time the TV comes to need a restart (file "banners")
@@ -1232,18 +1229,6 @@ void show_restart () {
 	app.dirty = true;
 }
 
-/** Whether the Home key comes to the launcher's window as a key while it is in front. Home Chooser names the launcher as Home in
- *  the TV's system profile too, and the TV does not launch again a Home that is in front already: it hands the key to its window,
- *  if the window asks for it (webOS 10.3.2). The Swap is the same. The launcher's own Home app way names it in the settings only:
- *  each press is a launch then, and nothing is asked for. */
-void ask_home_key () {
-	bool on = AS_HOME || (app.home_mode && app.home_mode->chooser_us) || (app.by_home_key && app.ways_read && !app.default_home);
-	if (on == app.home_key) return;
-	app.home_key = on;
-	SDL_SetHint(SDL_HINT_WEBOS_ACCESS_POLICY_KEYS_HOME, on ? "true" : "false");
-	logf("the Home key in front: %s", on ? "asked for" : "left to the TV");
-}
-
 /** What was read of it, kept; with the name of the launcher chosen in Home Chooser. */
 void take_mode (std::optional<HomeModeInfo> info) {
 	if (info && !info->chooser.empty()) info->chooser_title = info->chooser_us ? "Simple LG launcher" : running_app_title(info->chooser);
@@ -1251,9 +1236,6 @@ void take_mode (std::optional<HomeModeInfo> info) {
 	if (!info) return;
 	app.default_home = info->mode == "default";
 	app.helper_on = info->mode == "helper";
-	app.ways_read = true;
-	if (!info->chooser_us) app.by_home_key = false;      // chosen there before, and not now
-	ask_home_key();
 }
 
 /** How the launcher opens on Home, read from the TV (the Settings row and the screen of the ways show it). */
@@ -2271,7 +2253,6 @@ void lifecycle (const std::string &msg) {
 		// Home (as the TV's Home app it comes as this relaunch, not as a key): the widget in hand glides back, the edit mode ends
 		if (!keys) { app.home.end_arrange(now_ms(), true); close_screens(); }
 		app.home.wake();
-		if (j["parameters"].is_object() && j["parameters"].value("launchType", std::string()) == "homeKey") { app.by_home_key = true; ask_home_key(); }
 		bool card = false;
 		if (app.passage.away()) { card = aim_card(); app.passage.aim(card); }      // what was open over the home screen is closed now
 		// Home over an app: its last screen is taken first, the card is drawn with it, and only then the window comes to the front
@@ -2493,17 +2474,19 @@ int main (int argc, char **argv) {
 		// SDL-webOS names its window from APPID (and WMCLASS): the compositor shows it as Home's. Before SDL and any thread.
 		setenv("APPID", RUN_ID.c_str(), 1);
 		setenv("SDL_VIDEO_WAYLAND_WMCLASS", RUN_ID.c_str(), 1);
-		// the app manager may not relaunch a Home that is in front already: the Home key is ours then
-		SDL_SetHint(SDL_HINT_WEBOS_ACCESS_POLICY_KEYS_HOME, "true");
-		app.home_key = true;
 	}
-	app.by_home_key = argc > 1 && strstr(argv[1], "\"launchType\":\"homeKey\"");
 	make_dirs(DATA_DIR);
 	icons::set_cache_dir(join_path(DATA_DIR, "icons"));
 	pictures::set_dirs(join_path(DATA_DIR, "splashes"), "/tmp/" + std::string(APP_ID) + "-" + std::to_string(geteuid()));
 
 	// Back is ours (it goes to the first tile); we register with the app manager ourselves, to get Home's relaunch with its params
 	SDL_SetHint(SDL_HINT_WEBOS_ACCESS_POLICY_KEYS_BACK, "true");
+	// The Home key too, while the launcher is in front. Where the TV itself takes the launcher for Home (chosen in Home Chooser, or
+	// the Swap), it does not launch it again: it hands the key to the window, if the window asks for it. Where it does not (the
+	// Home app way, the Helper, LG Home), it launches what is Home as ever, and the key comes here besides, which does no harm.
+	// Always, and before the window is made: the TV reads what a window asks for only as it comes to the screen. Asked for some
+	// seconds after the start, once the way was known, it did nothing until another app had been in front (webOS 10.3.2).
+	SDL_SetHint(SDL_HINT_WEBOS_ACCESS_POLICY_KEYS_HOME, "true");
 	SDL_SetHint(SDL_HINT_WEBOS_REGISTER_APP, "false");
 	if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS) != 0) { logf("SDL_Init: %s", SDL_GetError()); return 1; }
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
@@ -2593,7 +2576,7 @@ int main (int argc, char **argv) {
 		while (!out.empty() && isspace((unsigned char)out.back())) out.pop_back();
 		logf("defaulthome refresh: %s", ok ? out.c_str() : "the Homebrew Channel did not answer");
 		bool on = ok && out.size() >= 2 && out.compare(out.size() - 2, 2, "ok") == 0;
-		post_main([on] { app.default_home = on; app.ways_read = true; ask_home_key(); });
+		post_main([on] { app.default_home = on; });
 		// the Swap's copy too, while it is on (takeover.sh refresh)
 		std::string t = hbc_exec(takeover_refresh_command(APP_ID), 15000, &ok);
 		while (!t.empty() && isspace((unsigned char)t.back())) t.pop_back();
@@ -2754,7 +2737,7 @@ int main (int argc, char **argv) {
 					if (app.swallowed.count(ev.key.keysym.scancode) && ev.key.repeat) break;     // held from waking the saver
 					if (saver_input(now, ev.key.keysym.scancode)) break;
 					if (ev.key.keysym.scancode == SDL_SCANCODE_WEBOS_HOME) {
-						// the Home key while the launcher is Home and in front (ask_home_key): back to the home screen
+						// the Home key while the launcher is in front (asked for before the window was made): back to the home screen
 						if (!ev.key.repeat) { app.home.end_arrange(now, true); app.menu.close(); app.quick.close(now); close_screens(); app.home.wake(); }
 						app.dirty = true;
 						break;

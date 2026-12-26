@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.8.1
+
+- **Home in the launcher's Settings goes back to the home screen with Home Chooser** from the first press. In 2.8.0 it did nothing until another app had been opened: the TV reads which keys a window wants only as the window comes to the screen, and the launcher asked for the Home key a few seconds later. It now asks before its window is made.
+- **Glass icons look like the widgets** (Settings → Appearance → *Icon style*: Glass). They were lighter: they had a layer of white the widgets have not, and lacked the shade under the widgets' glass. Now only the chosen one is lit up; with *Row background* on, all are a little lighter than it, so that they stand out.
+- **Glass icons are clear glass when *Card background* is off**, with no colour, as with *Neutral*. They took a light or a dark colour by the strip of the wallpaper behind them, and could turn whitish beside widgets with no background. With *Row background* on they keep that background's colour.
+
 ## 2.8.0
 
 - **Set up from a phone** (Settings → Home screen → *Set up from a phone*). The TV shows a QR code, and the phone's browser opens a page that looks like the TV's Settings. Paste calendar links and news feeds, find the city, choose the wallpaper collections, send your own photos, reorder, hide and rename the apps and inputs, give them your own icons, save or restore a copy of the settings, and do what Settings → Home screen does on the TV. There is no app to install and no PIN: the TV serves the page itself, on the home network, and only while that screen is open. Your calendar links are not shown on it, except in the copy of the settings you save.

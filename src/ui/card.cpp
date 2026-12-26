@@ -67,9 +67,12 @@ void draw_glass_tile (Rect tile, float radius, const Wallpaper &wp, const UserCo
 	bool liquid = liquid_on(cfg);
 	// the cards' lens, as much smaller as the corners are
 	const gfx::LiquidGlass lens{radius, LIQUID.thickness * radius / LIQUID.bevel, LIQUID.dispersion, LIQUID.ior};
-	if (f < 1) layer(tile, radius, old_frost, old_look, frost || old_frost ? 1 : 1 - f, wp.dim(), liquid, false, lens);
-	layer(tile, radius, frost, look, f < 1 ? f : 1, wp.dim(), liquid, false, lens);
-	gfx::rect(tile, radius, {1, 1, 1, 0.1f + 0.12f * focus});
+	// what a card is made of, the shade under the glass too, or the tiles are lighter than the cards
+	if (f < 1) layer(tile, radius, old_frost, old_look, frost || old_frost ? 1 : 1 - f, wp.dim(), liquid, cfg.shadows, lens);
+	layer(tile, radius, frost, look, f < 1 ? f : 1, wp.dim(), liquid, cfg.shadows, lens);
+	// lit up: the chosen one, and a little all of them on the row's own plate, which is the same glass
+	float rest = cfg.rowPlate ? 0.1f : 0, light = rest + (0.22f - rest) * focus;
+	if (light > 0) gfx::rect(tile, radius, {1, 1, 1, light});
 	rim(tile, liquid, radius);
 }
 

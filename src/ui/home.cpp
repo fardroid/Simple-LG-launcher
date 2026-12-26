@@ -959,8 +959,9 @@ void Home::prepare_board (double now) {
 	auto seen = [this] (BrightnessMap map) { if (wp_) for (auto &v : map) v *= 1 - wp_->dim(); return map; };
 	look_ = plate_look(cfg_.plates, cfg_.theme, wp_ ? seen(wp_->glass().map) : BrightnessMap(), rects);
 	old_look_ = plate_look(cfg_.plates, cfg_.theme, wp_ ? seen(wp_->old_glass().map) : BrightnessMap(), rects);
-	// with no plates on the cards the row's own is Auto, by what is behind it alone
-	std::string row_mode = plate_mode_for_popups(cfg_.plates);
+	// with no plates on the cards the row's own is Auto, by what is behind it alone. Glass tiles on no plate
+	// have no colour then either, only the glass (Neutral): dark ones looked heavy beside cards with no plate
+	std::string row_mode = cfg_.iconStyle == "glass" && !row_plate_on() ? "neutral" : plate_mode_for_popups(cfg_.plates);
 	row_look_ = cfg_.plates != "none" ? look_ : plate_look(row_mode, cfg_.theme, wp_ ? seen(wp_->glass().map) : BrightnessMap(), row_rects);
 	row_old_look_ = cfg_.plates != "none" ? old_look_ : plate_look(row_mode, cfg_.theme, wp_ ? seen(wp_->old_glass().map) : BrightnessMap(), row_rects);
 	// each change of the plates' colour goes to the log, with what it was chosen from
