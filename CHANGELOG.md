@@ -2,9 +2,13 @@
 
 ## 2.8.1
 
-- **Home in the launcher's Settings goes back to the home screen with Home Chooser** from the first press. In 2.8.0 it did nothing until another app had been opened: the TV reads which keys a window wants only as the window comes to the screen, and the launcher asked for the Home key a few seconds later. It now asks before its window is made.
-- **Glass icons look like the widgets** (Settings → Appearance → *Icon style*: Glass). They were lighter: they had a layer of white the widgets have not, and lacked the shade under the widgets' glass. Now only the chosen one is lit up; with *Row background* on, all are a little lighter than it, so that they stand out.
-- **Glass icons are clear glass when *Card background* is off**, with no colour, as with *Neutral*. They took a light or a dark colour by the strip of the wallpaper behind them, and could turn whitish beside widgets with no background. With *Row background* on they keep that background's colour.
+**Glass icons, now a perfect match for your widgets.**
+
+- **One look for the whole screen.** Glass icons share the widgets' colour and depth, so the app row and the cards read as one. The icon you are on lights up softly.
+- **Clear glass.** Turn *Card background* off, and the icons become pure transparent glass with your wallpaper showing through.
+- **Home always takes you home.** Press Home anywhere in the launcher's Settings to return to the home screen, with [Home Chooser](https://github.com/webosbrew/home-chooser) too.
+
+Try it: Settings → Appearance → *Icon style* → Glass.
 
 ## 2.8.0
 
