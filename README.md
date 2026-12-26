@@ -49,7 +49,7 @@ I use it every day on an LG 43QNED84A6C (2025, webOS 25, internal release 10.3).
 
 | TV | webOS | How it opens | Tried by |
 | --- | --- | --- | --- |
-| 43QNED84A6C | 25 (10.3) | Home app, Swap | me |
+| 43QNED84A6C | 25 (10.3) | Home app, Swap, Home Chooser | me |
 
 Another TV? [Tell me how it works there](https://github.com/fardroid/Simple-LG-launcher/issues/new?template=compatibility.yml), also when all is well: a few questions, about two minutes, and it goes into this table.
 
@@ -136,7 +136,7 @@ On webOS 6, 22, 23 and 24 the Swap works in another way, because the TV cannot r
 
 **4. Off.** The launcher is an ordinary app with its own tile; Home opens LG Home.
 
-**With [Home Chooser](https://github.com/webosbrew/home-chooser)**, webosbrew's app for choosing what the Home button opens: this launcher is in its list, nothing to set up. While a launcher is chosen there, this one or another, *How the launcher opens* says so and which one, and OK on that row opens Home Chooser. The launcher's own ways cannot be switched on meanwhile, as both would write the same settings of the TV. One that was on already is marked, and can be switched off there. (Checked by tests only, not yet on a TV with Home Chooser.)
+**With [Home Chooser](https://github.com/webosbrew/home-chooser)**, webosbrew's app for choosing what the Home button opens: this launcher is in its list, nothing to set up. While a launcher is chosen there, this one or another, *How the launcher opens* says so and which one, and OK on that row opens Home Chooser. The launcher's own ways cannot be switched on meanwhile, as both would write the same settings of the TV. One that was on already is marked, and can be switched off there. (Tried on webOS 25 with Home Chooser 0.3.0.)
 
 **Reset and removal** (Settings → Home screen):
 

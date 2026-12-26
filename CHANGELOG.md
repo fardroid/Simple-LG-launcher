@@ -10,7 +10,7 @@
 - **Dialogs close smoothly**, the way they came, and one banner leaves before the next takes its place.
 - **Close all apps** takes the list away with the question, and a banner says how it went. The list goes too when its last app was closed.
 - **Screen saver**: its pictures are always in random order. On a key the wallpaper comes back first, then the widgets and the row fade in.
-- **[Home Chooser](https://github.com/webosbrew/home-chooser)**: while a launcher is chosen there, *How the launcher opens* says so and which one, and the launcher's own ways are not switched on beside it. Not tried yet with the real Home Chooser on a TV.
+- **[Home Chooser](https://github.com/webosbrew/home-chooser)**: while a launcher is chosen there, *How the launcher opens* says so and which one, and the launcher's own ways are not switched on beside it. Home pressed in the launcher's Settings goes back to the home screen there too.
 - **Calendar**: events from Outlook are at the right hour; its names of time zones are known now.
 - **News**: a site's address is enough, its feed is found on its page.
 - **The very first start** shows the app row from its beginning; it opened at its end, on LG Home.
