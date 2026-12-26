@@ -122,7 +122,7 @@ int main (int argc, char **argv) {
 	h.icon = [] (const std::string &p, std::string &d) { return read_file(p, d); };
 	h.logo = logo;
 	static SystemInfo info;
-	info.version = "2.7.1";
+	info.version = "2.8.0";
 	info.tv_tag = "ru-RU";
 	info.root = (int)Root::yes;
 	info.home_mode = "default";
@@ -149,10 +149,10 @@ int main (int argc, char **argv) {
 		if (id == "resetLook") { cfg = reset_look(cfg); tell("done", tr("Look and clock reset", "Вид и часы сброшены")); }
 		else if (id == "update" && info.update.step == Step::none) {
 			info.update.checking = true;
-			std::thread([] { std::this_thread::sleep_for(std::chrono::seconds(2)); post_main([] { info.update.checking = false; info.update.step = Step::available; info.update.info.version = "2.8.0"; info.update.info.size = 8 << 20; }); }).detach();
+			std::thread([] { std::this_thread::sleep_for(std::chrono::seconds(2)); post_main([] { info.update.checking = false; info.update.step = Step::available; info.update.info.version = "2.9.0"; info.update.info.size = 8 << 20; }); }).detach();
 		} else if (id == "update") {
-			asked = PhoneQuestion{fmt(tr("Version {0}", "Версия {0}"), "2.8.0"), fmt(tr("You have {0}", "У вас {0}"), info.version), tr("Update", "Обновить"), tr("What is new", "Что нового"), {"Settings from a phone", "Web pages as tiles"}, false};
-			agreed = [] { wait_for(tr("Installing the update…", "Ставлю обновление…"), [] { info.update = {}; info.update.latest = true; info.version = "2.8.0"; }); };
+			asked = PhoneQuestion{fmt(tr("Version {0}", "Версия {0}"), "2.9.0"), fmt(tr("You have {0}", "У вас {0}"), info.version), tr("Update", "Обновить"), tr("What is new", "Что нового"), {"Settings from a phone", "Web pages as tiles"}, false};
+			agreed = [] { wait_for(tr("Installing the update…", "Ставлю обновление…"), [] { info.update = {}; info.update.latest = true; info.version = "2.9.0"; }); };
 		} else {
 			for (auto &o : options_for("home", cfg, info)) if (o.id == id) asked = PhoneQuestion{o.label + "?", o.description, o.label, "", {}, o.danger};
 			agreed = [] { wait_for(tr("Please wait, this can take a few seconds.", "Подождите, это может занять несколько секунд."), [] { tell("error", "demo: nothing was done"); }); };

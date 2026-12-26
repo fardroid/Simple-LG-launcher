@@ -268,7 +268,7 @@ namespace {
 const double PEEK_MS = 2200;          // how long the home screen stays after the last change
 // The settings that show on the home screen as soon as they change
 bool shows_on_home (const std::string &id) {
-	static const char *ids[] = {"iconScale", "showLabels", "sideMargin", "bottomMargin", "cardSize", "plates", "rowPlate", "glass", "frost", "shadows",
+	static const char *ids[] = {"iconScale", "iconStyle", "showLabels", "sideMargin", "bottomMargin", "cardSize", "plates", "rowPlate", "glass", "frost", "shadows",
 		"clockFont", "clockFormat", "clockSize", "clockWeight", "showDate", "dateSize", "theme", "weatherUnit", "weatherDetail", "dim", "dimStrength"};
 	for (const char *i : ids) if (id == i) return true;
 	return false;

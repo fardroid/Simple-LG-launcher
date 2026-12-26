@@ -28,7 +28,7 @@ body:
     attributes:
       label: Launcher version
       description: At the bottom of the launcher's Settings → Home screen.
-      placeholder: 2.7.1
+      placeholder: 2.8.0
     validations:
       required: true
   - type: dropdown

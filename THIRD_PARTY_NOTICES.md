@@ -19,7 +19,7 @@ is **not** covered by that licence.
 | libatomic, libstdc++ and libgcc (GCC) | GPL 3 with the GCC Runtime Library Exception | `libatomic` bundled; the C++ runtime is linked into the program |
 | [nlohmann/json](https://github.com/nlohmann/json) | MIT, © Niels Lohmann | [third_party/nlohmann](third_party/nlohmann/LICENSE.MIT), compiled in |
 | [pugixml](https://pugixml.org) | MIT, © Arseny Kapoulkine | [third_party/pugixml](third_party/pugixml/LICENSE.md), compiled in (reads RSS and Atom) |
-| [QR Code generator](https://www.nayuki.io/page/qr-code-generator-library) | MIT, © Project Nayuki | [third_party/qrcodegen](third_party/qrcodegen/LICENSE.txt), compiled in (the QR code of a news headline) |
+| [QR Code generator](https://www.nayuki.io/page/qr-code-generator-library) | MIT, © Project Nayuki | [third_party/qrcodegen](third_party/qrcodegen/LICENSE.txt), compiled in (the QR codes of a news headline and of the phone page) |
 | [Inter](https://rsms.me/inter/) typeface | SIL Open Font License 1.1, © The Inter Project Authors | `fonts/inter-*.ttf`; licence text in [fonts/OFL-inter.txt](fonts/OFL-inter.txt) |
 | Poppins typeface | SIL Open Font License 1.1, © The Poppins Project Authors | `fonts/poppins-*.ttf`; licence text in [fonts/OFL-poppins.txt](fonts/OFL-poppins.txt) |
 | Oswald typeface | SIL Open Font License 1.1, © The Oswald Project Authors | `fonts/oswald-*.ttf`; licence text in [fonts/OFL-oswald.txt](fonts/OFL-oswald.txt) |

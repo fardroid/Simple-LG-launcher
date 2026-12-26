@@ -143,7 +143,7 @@ tv 7.6.0-1; for m in mount none mount mount; do way $m >/dev/null; done; uninsta
 check "webOS 22: the Swap off and on again, then uninstalled: the TV as before, no file left" "$(state)" "$before"
 tv 7.6.0-1; way mount >/dev/null; rm -rf "$A"; home_opens >/dev/null
 check "webOS 22: the Home button before the check has run: LG Home all the same" "$(home_opens)" "com.webos.app.home"
-WAIT_ROUNDS=2 sh "$T/media/developer/launcher-guard/guard.sh" check >/dev/null 2>&1
+WAIT_ROUNDS=2 sh "$T/media/developer/launcher-guard/guard.sh" check >/dev/null 2>&1; settled
 check "webOS 22: and then the check: the TV as before, no file left" "$(state)" "$before"
 for r in 5.6.1-1 10.3.2-33; do
 	tv $r; way default >/dev/null

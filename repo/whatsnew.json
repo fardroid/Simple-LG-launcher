@@ -1,4 +1,18 @@
 {
+	"2.8.0": {
+		"en": [
+			"Set up from a phone: Settings → Home screen → Set up from a phone, no app needed",
+			"Icon style: the logos alone in one colour, on dark, light or glass tiles (Settings → Appearance)",
+			"Websites as tiles, your own photos and your own icons, sent from the phone",
+			"Dialogs, banners and the way back from the screen saver are smooth"
+		],
+		"ru": [
+			"Настройка с телефона: Настройки → Главный экран → «Настроить с телефона», приложение не нужно",
+			"Стиль иконок: одни логотипы в один цвет на тёмных, светлых или стеклянных плитках (Настройки → Оформление)",
+			"Сайты плитками, свои фото и свои иконки: всё отправляется с телефона",
+			"Диалоги, уведомления и выход из заставки стали плавными"
+		]
+	},
 	"2.7.1": {
 		"en": [
 			"22 more languages, 35 in all, Lithuanian and its neighbours among them",
