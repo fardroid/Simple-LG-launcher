@@ -10,11 +10,13 @@
 #include <algorithm>
 #include <cctype>
 #include <chrono>
+#include <cmath>
 #include <unistd.h>
 
 namespace {
 
-const double RETRY_MS = 10 * 60 * 1000.0;
+/** How long to wait after so many failures in a row: 1, 2, 4, 8, then 10 minutes (a little less, as the ticks are a minute apart). */
+double retry_ms (int failures) { return std::min(10.0, std::pow(2.0, std::max(0, failures - 1))) * 60 * 1000 - 5000; }
 
 double now_ms_ () {
 	using namespace std::chrono;
@@ -63,6 +65,7 @@ void CollectionStore::read_list (std::function<void()> done) {
 			listing_ = false;
 			photos_ = photos;
 			list_failed_at_ = photos.empty() ? now_ms_() : -1;
+			list_tries_ = photos.empty() ? list_tries_ + 1 : 0;
 			logf("collection: %d pictures listed", (int)photos.size());
 			drop_outdated();
 			auto waiters = std::move(list_waiters_);
@@ -149,7 +152,7 @@ void CollectionStore::pump () {
 	}
 	if (photos_.empty()) { if (list_failed_at_ < 0) read_list(); return; }     // the list comes first (pump runs again when it has)
 	const CollectionPhoto *p = photo(next);
-	if (!p) { failed_at_[next] = now_ms_(); pump(); return; }   // not in the list (any more)
+	if (!p) { failed_at_[next] = now_ms_(); tries_[next]++; pump(); return; }   // not in the list (any more)
 	CollectionPhoto ph = *p;
 	active_ = next;
 	active_fraction_ = 0;
@@ -180,9 +183,11 @@ void CollectionStore::pump () {
 			else if (!why.empty()) {
 				logf("collection: %s: %s", ph.id.c_str(), why.c_str());
 				failed_at_[ph.id] = now_ms_();
+				tries_[ph.id]++;
 				if (no_room && !told_no_room_ && on_no_room) { told_no_room_ = true; on_no_room(); }
 			} else {
 				logf("collection: %s downloaded", ph.id.c_str());
+				tries_.erase(ph.id);
 				on_tv_.insert(file);
 				if (on_arrived) on_arrived(file);
 			}
@@ -205,12 +210,12 @@ void CollectionStore::prune () {
 	});
 }
 
-void CollectionStore::tick () {
-	double now = now_ms_();
+void CollectionStore::tick (double ahead) {
+	double now = now_ms_() + ahead;
 	bool again = false;
-	if (list_failed_at_ >= 0 && now - list_failed_at_ >= RETRY_MS) { list_failed_at_ = -1; again = true; }
+	if (list_failed_at_ >= 0 && now - list_failed_at_ >= retry_ms(list_tries_)) { list_failed_at_ = -1; again = true; }
 	for (auto it = failed_at_.begin(); it != failed_at_.end();)
-		if (now - it->second >= RETRY_MS) { it = failed_at_.erase(it); again = true; }
+		if (now - it->second >= retry_ms(tries_[it->first])) { it = failed_at_.erase(it); again = true; }
 		else ++it;
 	if (again) { told_no_room_ = false; pump(); }
 }

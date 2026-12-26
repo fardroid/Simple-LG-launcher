@@ -11,6 +11,8 @@
 
 const std::vector<std::string> HOME_MODES = {"default", "mount", "helper", "none"};
 
+const char *HOME_CHOOSER_ID = "org.webosbrew.homechooser";
+
 namespace {
 const char *WEB_ID = "tld.my.simplelauncher";
 bool is_web (const std::string &id) { return id == WEB_ID; }
@@ -34,7 +36,20 @@ std::optional<HomeModeInfo> parse_mode_status (const std::string &out) {
 		size_t a = r.find_first_not_of(" \t\r"), b = r.find_last_not_of(" \t\r");
 		info.release = a == std::string::npos ? "" : r.substr(a, b - a + 1);
 	}
+	static const std::regex chooser_re(R"((^|\n)chooser=([A-Za-z0-9._-]+)\r?(\n|$))");
+	if (std::regex_search(out, m, chooser_re)) info.chooser = info.chooser_title = m[2];
 	return info;
+}
+
+std::vector<std::string> home_ways (const std::optional<HomeModeInfo> &info) {
+	if (!info || info->chooser.empty()) return HOME_MODES;
+	return {"chooser", "default", "mount", "helper"};
+}
+
+std::string way_on (const std::optional<HomeModeInfo> &info) { return !info ? "" : info->chooser.empty() ? info->mode : "chooser"; }
+
+bool way_beside (const std::string &mode, const std::optional<HomeModeInfo> &info) {
+	return info && !info->chooser.empty() && mode == info->mode && mode != "none";
 }
 
 std::optional<SwitchResult> parse_result (const std::string &out) {
@@ -51,6 +66,11 @@ std::optional<SwitchResult> parse_result (const std::string &out) {
 int release_major (const std::string &release) { return atoi(release.c_str()); }
 
 ModeText mode_text (const std::string &mode) {
+	if (mode == "chooser") return {
+		tr("Home Chooser decides", "Решает Home Chooser"),
+		tr("The Home Chooser app on this TV sets what the Home button opens.", "Что открывает кнопка Home, задаёт приложение Home Chooser на этом ТВ."),
+		{tr("Any launcher on the TV can be chosen there", "Там можно выбрать любой лаунчер на ТВ")},
+		{tr("The launcher's own ways cannot be switched on meanwhile", "Собственные способы лаунчера в это время включить нельзя")}};
 	if (mode == "default") return {
 		tr("Home app: the TV opens the launcher", "Штатно: ТВ сам открывает лаунчер"),
 		tr("The launcher becomes the TV's Home app, and the TV opens it when switched on: the TV's start-up rules name it.", "Лаунчер становится домашним приложением ТВ, и ТВ открывает его при включении: его называют правила запуска ТВ."),
@@ -81,6 +101,11 @@ ModeText mode_text (const std::string &mode) {
 }
 
 ModeNote mode_note (const std::string &mode, const std::optional<HomeModeInfo> &info) {
+	if (info && !info->chooser.empty()) {
+		if (mode == "chooser") return {false, fmt(tr("Home opens {0}", "Home открывает {0}"), info->chooser_title)};
+		if (way_beside(mode, info)) return {false, info->chooser_us ? tr("On now", "Включено сейчас") : tr("On as well: the two can open different launchers", "Тоже включён: вместе они могут открывать разные лаунчеры")};
+		return {mode != "none", mode != "none" ? tr("Home Chooser decides now", "Сейчас решает Home Chooser") : ""};
+	}
 	if (mode == "default" && info && !info->can_default) return {true, tr("This TV does not let you choose a Home app", "Этот ТВ не даёт выбрать домашнее приложение")};
 	// on webOS 4.5 and 5 only the Home key's app is chosen (tools/defaulthome.sh)
 	if (mode == "default" && info && !info->release.empty() && release_major(info->release) < 10)
@@ -117,7 +142,9 @@ std::optional<HomeModeInfo> read_home_mode (const std::string &app_id, bool *roo
 	bool ok = false;
 	std::string out = hbc_exec(status_command(app_id), 10000, &ok, why);
 	if (root) *root = ok;
-	return ok ? parse_mode_status(out) : std::nullopt;
+	auto info = ok ? parse_mode_status(out) : std::nullopt;
+	if (info) info->chooser_us = info->chooser == app_id;
+	return info;
 }
 
 const std::vector<std::string> ROOT_OPTIONS = {"homeMethod", "wipeOnUninstall", "uninstallLauncher", "restartTv"};

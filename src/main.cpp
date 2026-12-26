@@ -8,6 +8,7 @@
 #include "data/apps.h"
 #include "data/config.h"
 #include "data/order.h"
+#include "data/phone.h"
 #include "data/prefs.h"
 #include "data/homemode.h"
 #include "data/inputs.h"
@@ -32,6 +33,7 @@
 #include "core/sha256.h"
 #include "sys/http.h"
 #include "sys/luna.h"
+#include "sys/web_server.h"
 #include "sys/sound.h"
 #include "ui/anim.h"
 #include "ui/home.h"
@@ -40,6 +42,7 @@
 #include "ui/home_method.h"
 #include "ui/quick_panel.h"
 #include "ui/icons.h"
+#include "ui/phone_screen.h"
 #include "ui/pickers.h"
 #include "ui/settings.h"
 #include "ui/notices.h"
@@ -60,6 +63,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <condition_variable>
 #include <cmath>
 #include <map>
 #include <set>
@@ -96,12 +100,21 @@ struct App {
 	Home home;
 	Wallpaper wallpaper;
 	// what is on the screen: the home screen, Settings, or a sheet opened from Settings over it
-	enum class Screen { home, settings, picker, gallery, home_method } screen = Screen::home;
+	enum class Screen { home, settings, picker, gallery, home_method, phone } screen = Screen::home;
+	PhoneScreen phone_screen;
+	PhoneApi *phone = nullptr;                 // the page for a phone: made when its screen first opens, and kept (its server runs on)
+	int phone_port = 0;
+	double phone_opened = 0, phone_checked = 0;
+	PhoneNotice notice;                        // the last banner, which the phone shows too
 	HomeMethod home_method;
+	bool told_chooser = false;                 // the banner about a way on beside Home Chooser has been shown
 	std::optional<HomeModeInfo> home_mode;     // how the launcher opens on Home (tools/homemode.sh), read when Settings opens
 	std::string mode_busy;                     // the way being switched to
 	double name_at = -1;                       // the Swap and the Helper: when to name it the last input (it came to the front)
 	bool default_home = false;                 // the official way is on (defaulthome.sh refresh said so, or a switch to it)
+	bool ways_read = false;                    // default_home is known (some seconds after the start)
+	bool by_home_key = false;                  // the TV's Home key opened the launcher ("launchType":"homeKey")
+	bool home_key = false;                     // the Home key comes to the launcher's window while it is in front (ask_home_key)
 	bool helper_on = false;                    // the helper is on (helper.sh refresh said so, or a switch to it)
 	UpdateState update;                        // a new version of the launcher (data/update.h)
 	// the banner at the top is shown once: for each new version, and once each time the TV comes to need a restart (file "banners")
@@ -129,10 +142,12 @@ struct App {
 	std::set<int> swallowed;         // keys that woke the screen saver: their repeats and release do nothing else
 	std::string version;
 	bool closing_app = false;
+	bool first_start = false;        // just installed: never started before
 	bool manual_refresh = false;     // the "Refresh list" button: say what was found
 	bool dirty = true, running = true, front = true;
 	Passage passage;             // the motion of opening an app and of coming back
 	std::string behind;          // the app that is, or was last, over the launcher: it closes into its tile
+	std::string opened_app, opened_tile;      // the app opened last from a tile, and that tile's key (a pinned web page's is not its app's)
 	std::string over;            // what the TV says is in front now (empty: nothing)
 	double raise_at = -1;        // Home was pressed and the app's last screen is being taken: the window comes to the front by then
 	bool raise_next = false;     // ... after the next frame, which has it
@@ -179,6 +194,7 @@ AppMenu *active_menu () {
 /** A banner at the top of the screen (ui/notices.h), over whatever screen is open. */
 void notify (NoticeKind kind, const std::string &title, const std::string &text = "") {
 	app.notices.show(kind, title, text, now_ms());
+	app.notice = {app.notice.n + 1, kind == NoticeKind::done ? "done" : kind == NoticeKind::error || kind == NoticeKind::restart ? "error" : "info", title, text};
 	app.dirty = true;
 }
 
@@ -197,7 +213,20 @@ void apply_lang () {
 	app.home.set_lang(app.lang, app.h24);
 }
 
-TileModel app_tile (const AppEntry &a) { return {a.id, a.title, a.iconPath, "", "", a.color, false, ""}; }
+/** A tile with the name and the icon given to it on the phone, if any. */
+TileModel dressed (TileModel m) {
+	if (auto n = app.cfg.names.find(m.key); n != app.cfg.names.end()) m.label = n->second;
+	if (auto i = app.cfg.icons.find(m.key); i != app.cfg.icons.end()) {
+		m.imagePath = join_path(own_icons_dir(DATA_DIR), i->second);
+		m.glyph.clear();
+		m.glyphPath.clear();
+		m.smallArt = false;
+	}
+	if (std::find(app.cfg.plainIcons.begin(), app.cfg.plainIcons.end(), m.key) != app.cfg.plainIcons.end()) m.plain = true;
+	return m;
+}
+
+TileModel app_tile (const AppEntry &a) { return dressed({a.id, a.title, a.iconPath, "", "", a.color, false, "", a.bookmark()}); }
 // An input's picture from the kind of device the TV names for it (the name of LG's own icon file): the native version's own line
 // icons on one colour for all the inputs
 std::string input_glyph (const std::string &lg_icon) {
@@ -215,7 +244,8 @@ TileModel input_tile (const InputSource &in) {
 	TileModel m{in.appId, in.label, "", "", input_glyph(in.icon), INPUT_COLOR, false, ""};
 	m.dimmed = !in.connected;
 	// the device's own name, unless the TV's label for the input already says it
-	if (in.connected && !in.device.empty() && in.device != in.label) m.note = in.device;
+	m = dressed(m);
+	if (in.connected && !in.device.empty() && in.device != m.label) m.note = in.device;
 	return m;
 }
 
@@ -227,6 +257,7 @@ std::vector<TileModel> own_tiles () {
 	// (on webOS 6 to 24 the launcher runs under its own id then too: the Swap's file says it is on)
 	if (!AS_HOME && !file_exists(takeover_flag_file(APP_ID))) out.push_back({LG_HOME_TILE, "LG Home", "", "", "sys-home", "#A50034", false, ""});
 	out.push_back({TV_SETTINGS_TILE, tr("TV settings", "Настройки ТВ"), "", "", "sys-gear", "#636366", false, ""});
+	for (auto &t : out) t = dressed(t);
 	return out;
 }
 
@@ -365,9 +396,22 @@ void load_config () {
 	if (read_file(join_path(DATA_DIR, "config.json"), raw)) logf("config: own");
 	else if (read_file(WEB_CONFIG, raw)) logf("config: from the web version");
 	else logf("config: defaults");
+	// never started before: no settings, and no list of apps kept from an earlier start (it is kept at the first one)
+	app.first_start = raw.empty() && !file_exists(join_path(DATA_DIR, "apps.json"));
 	// config.json is written only when the person changes something (a setting, the row, the city...): without it the
 	// launcher has the defaults, the new look included, whether it is new or was never changed
 	app.cfg = raw.empty() ? fresh_config() : parse_config(raw);
+	if (app.first_start) {
+		// just installed: the collection's mountains, one of them from the package at once and the others downloaded in the background.
+		// Kept as settings now, as the next start is not the first. A launcher that was there before keeps its background.
+		WallpaperConfig &w = app.cfg.wallpaper;
+		w.mode = "pictures";
+		w.paths = first_wallpaper(DATA_DIR);
+		w.path = w.paths[0];
+		bool placed = place_first_photo(join_path(package_dir(), "first-wallpaper.jpg"), DATA_DIR);
+		bool saved = write_file(join_path(DATA_DIR, "config.json"), config_json(app.cfg));
+		logf("first start: the mountains are the wallpaper (the first photo %s, settings %s)", placed ? "in place" : "NOT in place", saved ? "saved" : "NOT saved");
+	}
 	// taken over from the web version: kept as this version's own at once (that file is the web version's, and stays as it was)
 	if (!file_exists(join_path(DATA_DIR, "config.json")) && !raw.empty() && !write_file(join_path(DATA_DIR, "config.json"), config_json(app.cfg)))
 		logf("config: could not save");
@@ -433,6 +477,7 @@ void refresh_inputs () {
 
 void refresh_apps () {
 	list_apps([] (std::vector<AppEntry> apps) {
+		if (!apps.empty()) apps = with_links(apps, app.cfg.links);
 		bool manual = app.manual_refresh;
 		app.manual_refresh = false;
 		if (apps.empty()) {
@@ -450,7 +495,7 @@ void refresh_apps () {
 			notify(NoticeKind::done, added > 0 ? fmt(tr("Found: {0}", "Найдено: {0}"), count(added, "new app", "new apps", "новое приложение", "новых приложения", "новых приложений")) : tr("The app list is up to date", "Список приложений актуален"));
 		}
 		// read again each time the launcher comes back to the front: the row is built again only when the list changed
-		auto same = [] (const AppEntry &a, const AppEntry &b) { return a.id == b.id && a.title == b.title && a.iconPath == b.iconPath && a.removable == b.removable; };
+		auto same = [] (const AppEntry &a, const AppEntry &b) { return a.id == b.id && a.title == b.title && a.iconPath == b.iconPath && a.removable == b.removable && a.appId == b.appId && a.params == b.params; };
 		if (!manual && std::equal(apps.begin(), apps.end(), app.apps.begin(), app.apps.end(), same)) return;
 		if (!manual) logf("apps: %d (the list changed)", (int)apps.size());
 		app.apps = apps;
@@ -739,12 +784,14 @@ SystemInfo system_info () {
 	info.update = app.update;
 	info.root = (int)app.root;
 	info.root_detail = app.root_detail;
-	if (app.home_mode) info.home_mode = app.home_mode->mode;
+	info.home_mode = way_on(app.home_mode);
 	// a photo of the collection goes by its title, not its file name (m246aac5f.jpg)
 	if (app.cfg.wallpaper.mode == "image")
 		if (const CollectionPhoto *p = app.collection.photo(app.collection.id_of(app.cfg.wallpaper.path))) info.picture_title = p->title;
 	return info;
 }
+
+std::string running_app_title (const std::string &id);
 
 void refresh_settings () {
 	if (app.screen == App::Screen::home) return;
@@ -772,6 +819,7 @@ void refresh_settings () {
 	app.picker.set_theme(app.cfg.theme);
 	app.gallery.set_theme(app.cfg.theme);
 	app.home_method.set_theme(app.cfg.theme);
+	app.phone_screen.set_theme(app.cfg.theme);
 	app.dirty = true;
 }
 
@@ -1118,13 +1166,16 @@ void update_config (const UserConfig &next) {
 	UserConfig old = app.cfg;
 	app.cfg = next;
 	save_config(next);
+	if (old.links != next.links) app.apps = with_links(app.apps, next.links);
+	if (app.screen == App::Screen::phone) app.wallpaper.keep_shown();
 	app.home.set_config(next);
 	if (old.pointer != next.pointer) apply_pointer();
 	if (old.navSound != next.navSound) { if (next.navSound) sound::tick(); else sound::release(); }      // switched on: heard at once
 	const auto &a = old.wallpaper, &b = next.wallpaper;
 	if (a.mode != b.mode || a.path != b.path || a.paths != b.paths || a.intervalSec != b.intervalSec || a.shuffle != b.shuffle || old.theme != next.theme || old.frost != next.frost)
 		app.wallpaper.configure(next.wallpaper, next.theme, next.frost);
-	if (a.mode != b.mode || a.path != b.path || a.paths != b.paths) sync_collection(app.screen != App::Screen::gallery);
+	// (on the phone's page too, what is no longer chosen is deleted only as it closes: a slip of the finger would download it all again)
+	if (a.mode != b.mode || a.path != b.path || a.paths != b.paths) sync_collection(app.screen != App::Screen::gallery && app.screen != App::Screen::phone);
 	apply_dim();
 	if (old.language != next.language || old.clockFormat != next.clockFormat) apply_lang();
 	if (old.wipeOnUninstall != next.wipeOnUninstall) {
@@ -1181,6 +1232,30 @@ void show_restart () {
 	app.dirty = true;
 }
 
+/** Whether the Home key comes to the launcher's window as a key while it is in front. Home Chooser names the launcher as Home in
+ *  the TV's system profile too, and the TV does not launch again a Home that is in front already: it hands the key to its window,
+ *  if the window asks for it (webOS 10.3.2). The Swap is the same. The launcher's own Home app way names it in the settings only:
+ *  each press is a launch then, and nothing is asked for. */
+void ask_home_key () {
+	bool on = AS_HOME || (app.home_mode && app.home_mode->chooser_us) || (app.by_home_key && app.ways_read && !app.default_home);
+	if (on == app.home_key) return;
+	app.home_key = on;
+	SDL_SetHint(SDL_HINT_WEBOS_ACCESS_POLICY_KEYS_HOME, on ? "true" : "false");
+	logf("the Home key in front: %s", on ? "asked for" : "left to the TV");
+}
+
+/** What was read of it, kept; with the name of the launcher chosen in Home Chooser. */
+void take_mode (std::optional<HomeModeInfo> info) {
+	if (info && !info->chooser.empty()) info->chooser_title = info->chooser_us ? "Simple LG launcher" : running_app_title(info->chooser);
+	app.home_mode = info;
+	if (!info) return;
+	app.default_home = info->mode == "default";
+	app.helper_on = info->mode == "helper";
+	app.ways_read = true;
+	if (!info->chooser_us) app.by_home_key = false;      // chosen there before, and not now
+	ask_home_key();
+}
+
 /** How the launcher opens on Home, read from the TV (the Settings row and the screen of the ways show it). */
 void read_mode () {
 	run_background([] {
@@ -1191,15 +1266,22 @@ void read_mode () {
 			if (app.root != (root ? Root::yes : Root::no)) logf("root: %s%s%s", root ? "yes" : "no", why.empty() ? "" : ": ", why.c_str());
 			app.root = root ? Root::yes : Root::no;
 			app.root_detail = why;
-			app.home_mode = info;
-			if (info) { app.default_home = info->mode == "default"; app.helper_on = info->mode == "helper"; }
-			app.home_method.set_info(info, false);
+			take_mode(info);
+			app.home_method.set_info(app.home_mode, false);
 			refresh_settings();
 			show_restart();
+			// one of the launcher's ways on beside Home Chooser with another launcher chosen: said once, as Settings opens
+			if (info && !info->chooser_us && way_beside(info->mode, info) && !app.told_chooser && app.screen != App::Screen::home_method) {
+				app.told_chooser = true;
+				notify(NoticeKind::info, tr("Two ways of opening on Home are on", "Включены два способа открытия по Home"),
+					fmt(tr("Home Chooser + “{0}”. Settings → Home screen → How the launcher opens", "Home Chooser + «{0}». Настройки → Главный экран → Как открывается лаунчер"), mode_text(info->mode).name));
+			}
 		});
 	});
 }
 
+void open_phone ();
+void close_phone ();
 void reset_launcher ();
 void restart_tv ();
 /** Does the TV keep the Home app way's start-up rules in memory (it read them at its last full start)? */
@@ -1220,6 +1302,7 @@ void change_option (const std::string &id, Press press) {
 		else if (id == "newsFeeds") open_picker(Picker::Kind::feeds);
 		else if (id == "newsCountry") open_picker(Picker::Kind::country);
 		else if (id == "language") open_picker(Picker::Kind::language);
+		else if (id == "phone") open_phone();
 		else if (id == "restartTv") {
 			app.menu.open_question(tr("Restart the TV?", "Перезагрузить ТВ?"), tr("The TV switches off and starts again, which takes about a minute.", "Телевизор выключится и запустится снова, это займёт около минуты."),
 				tr("Restart", "Перезагрузить"), [] { restart_tv(); }, now);
@@ -1371,7 +1454,7 @@ std::string running_app_title (const std::string &id) {
 // The launcher's own list of apps (hidden ones too): Running Apps shows and closes only these, never the TV's own parts.
 std::set<std::string> known_app_ids () {
 	std::set<std::string> ids;
-	for (const auto &a : app.apps) ids.insert(a.id);
+	for (const auto &a : app.apps) if (!a.bookmark()) ids.insert(a.id);
 	return ids;
 }
 
@@ -1402,14 +1485,16 @@ void render_running_apps () {
 	app.dirty = true;
 }
 
-void refresh_running_apps () {
+// `closed_one`: after an app was closed; with none left the list goes
+void refresh_running_apps (bool closed_one = false) {
 	if (app.reading_running_apps || app.closing_app) { render_running_apps(); return; }
 	app.reading_running_apps = true;
 	render_running_apps();
-	run_background([known = known_app_ids()] {
+	run_background([known = known_app_ids(), closed_one] {
 		auto apps = list_running_apps(APP_ID, known);
-		post_main([apps = std::move(apps)] () mutable {
+		post_main([apps = std::move(apps), closed_one] () mutable {
 			app.reading_running_apps = false;
+			if (closed_one && apps && apps->empty()) { app.running_menu.close(); app.dirty = true; return; }
 			app.running_apps = std::move(apps);
 			render_running_apps();
 		});
@@ -1417,8 +1502,9 @@ void refresh_running_apps () {
 }
 
 std::string closing_text () { return tr("Closing app…", "Приложение закрывается…"); }
+std::string closing_all_text () { return tr("Closing apps…", "Приложения закрываются…"); }
 
-// in the place of the "Closing app…" banner, so that one banner says it all
+// after the "Closing app…" banner, which goes for it
 void notify_closed (const std::string &title, CloseAppResult result) {
 	using Result = CloseAppResult;
 	auto say = [&] (NoticeKind kind, const std::string &text) { app.notices.show_instead(kind, title, text, closing_text(), now_ms()); app.dirty = true; };
@@ -1441,7 +1527,7 @@ void close_app_now (const std::string &id, const std::string &title) {
 		post_main([title, result] {
 			app.closing_app = false;
 			notify_closed(title, result);
-			if (app.running_menu.open()) refresh_running_apps();
+			if (app.running_menu.open()) refresh_running_apps(true);
 		});
 	});
 }
@@ -1461,7 +1547,9 @@ void ask_close_all_apps () {
 		tr("Close all apps", "Закрыть все приложения"), [] {
 		if (app.closing_app) return;
 		app.closing_app = true;
-		render_running_apps();
+		// nothing is left to choose from: the list goes with the question, and the banner says the rest
+		app.running_menu.close();
+		notify(NoticeKind::info, tr("Running Apps", "Запущенные приложения"), closing_all_text());
 		run_background([known = known_app_ids()] {
 			auto result = close_all_running_apps(APP_ID, known);
 			post_main([result] {
@@ -1471,8 +1559,9 @@ void ask_close_all_apps () {
 					std::string detail = fmt(tr("Closed: {0}", "Закрыто: {0}"), std::to_string(result->closed));
 					if (result->reopened) detail += " · " + fmt(tr("Reopened: {0}", "Запустилось снова: {0}"), std::to_string(result->reopened));
 					if (result->failed) detail += " · " + fmt(tr("Not closed: {0}", "Не закрылось: {0}"), std::to_string(result->failed));
-					notify(result->failed ? NoticeKind::error : NoticeKind::done, title, detail);
-				} else notify(NoticeKind::error, title, tr("Could not read the app list", "Не удалось прочитать список приложений"));
+					app.notices.show_instead(result->failed ? NoticeKind::error : NoticeKind::done, title, detail, closing_all_text(), now_ms());
+				} else app.notices.show_instead(NoticeKind::error, title, tr("Could not read the app list", "Не удалось прочитать список приложений"), closing_all_text(), now_ms());
+				app.dirty = true;
 				if (app.running_menu.open()) refresh_running_apps();
 			});
 		});
@@ -1542,7 +1631,7 @@ void setup_gallery_and_menu () {
 		bool can_close = false;
 		for (auto &a : app.apps) if (a.id == t.key && !input_twin(a.id)) {      // an input's twin is the input: Hide only
 			removable = uninstall_verdict(a.id, a.iconPath, a.removable).ok;
-			can_close = app.root != Root::no && can_target_running_app(a.id, APP_ID);
+			can_close = !a.bookmark() && app.root != Root::no && can_target_running_app(a.id, APP_ID);
 		}
 		app.home.lift(removable, can_close, now_ms());
 		app.dirty = true;
@@ -1697,9 +1786,18 @@ std::string switch_wait_text (const std::string &mode) {
 void switch_home_way (const std::string &mode);
 
 void setup_home_method () {
+	app.phone_screen.on_close = close_phone;
 	app.home_method.on_close = [] { app.screen = App::Screen::settings; refresh_settings(); };
 	// OK on a way asks first, as Restart the TV does (the question starts on Cancel): a stray press never switches
 	app.home_method.on_pick = [] (const std::string &mode) {
+		if (mode == "chooser") { launch_app(HOME_CHOOSER_ID, [] (bool ok) { if (!ok) { notify(NoticeKind::error, tr("The command did not work", "Команда не выполнилась")); app.dirty = true; } }); return; }
+		if (app.home_mode && !app.home_mode->chooser.empty()) {
+			app.menu.open_question(tr("Switch this way off?", "Выключить этот способ?"),
+				tr("What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.", "Всё, что он изменил на ТВ, вернётся. Что открывает кнопка Home, по-прежнему решает Home Chooser."),
+				tr("Switch off", "Выключить"), [] { switch_home_way("none"); }, now_ms());
+			app.dirty = true;
+			return;
+		}
 		app.menu.open_question(tr("Switch the way of opening?", "Переключить способ открытия?"),
 			mode_text(mode).name + ". " + switch_wait_text(mode),
 			tr("Switch", "Переключить"), [mode] { switch_home_way(mode); }, now_ms());
@@ -1711,7 +1809,9 @@ void setup_home_method () {
 void switch_home_way (const std::string &mode) {
 	app.mode_busy = mode;
 	app.home_method.set_busy(mode);
-	app.menu.open_working(fmt(tr("Switching: {0}…", "Переключаю: {0}…"), mode_text(mode).name), switch_wait_text(mode), now_ms());
+	// (switched off with Home Chooser there, Home opens what is chosen in it, not LG Home)
+	std::string name = mode_short(mode == "none" && way_on(app.home_mode) == "chooser" ? "chooser" : mode);      // (the long one does not fit)
+	app.menu.open_working(fmt(tr("Switching: {0}…", "Переключаю: {0}…"), name), switch_wait_text(mode), now_ms());
 	app.dirty = true;
 	logf("home mode: switching to %s", mode.c_str());
 	bool wipe = app.cfg.wipeOnUninstall;
@@ -1727,12 +1827,11 @@ void switch_home_way (const std::string &mode) {
 			app.mode_busy.clear();
 			app.home_method.set_busy("");
 			app.menu.close();
-			app.home_mode = info;
-			if (info) { app.default_home = info->mode == "default"; app.helper_on = info->mode == "helper"; }
-			app.home_method.set_info(info, false);
+			take_mode(info);
+			app.home_method.set_info(app.home_mode, false);
 			rebuild_items();          // LG Home's tile goes with the Swap
 			show_restart();
-			std::string name = mode_text(mode).name;
+			std::string name = mode_text(mode == "none" && way_on(info) == "chooser" ? "chooser" : mode).name;
 			notify(!r.ok ? NoticeKind::error : NoticeKind::done, r.ok ? fmt(tr("Done: {0}", "Готово: {0}"), name) : fmt(tr("Could not switch: {0}", "Не удалось переключить: {0}"), r.why));
 			// the Home app way on: the TV reads its start-up rules only at a full start (until then the red notice says so)
 			if (r.ok && mode == "default" && info && info->restart)
@@ -1835,6 +1934,168 @@ void open_settings () {
 	app.dirty = true;
 }
 
+// ---------- the page for a phone (data/phone.h) ----------
+
+const int PHONE_PORT = 8788;
+const double PHONE_IDLE_MS = 15 * 60000, PHONE_HERE_MS = 9000;      // no phone for so long: the screen closes; asked within: it is there
+
+/** Runs on the main thread for one of the server's threads, which waits for it (12 s at most: the main thread may be at its end). */
+bool on_main_thread (std::function<void()> fn) {
+	struct Wait { std::mutex lock; std::condition_variable woken; bool started = false, done = false, given_up = false; };
+	auto w = std::make_shared<Wait>();
+	// what `fn` works on is on the waiting thread's stack: once given up, it must not run
+	post_main([w, fn] {
+		{ std::lock_guard<std::mutex> l(w->lock); if (w->given_up) return; w->started = true; }
+		fn();
+		std::lock_guard<std::mutex> l(w->lock);
+		w->done = true;
+		w->woken.notify_all();
+	});
+	std::unique_lock<std::mutex> l(w->lock);
+	if (w->woken.wait_for(l, std::chrono::seconds(12), [&] { return w->done; })) return true;
+	if (w->started) { w->woken.wait(l, [&] { return w->done; }); return true; }
+	w->given_up = true;
+	return false;
+}
+
+std::vector<PhoneTile> phone_tiles () {
+	std::vector<PhoneTile> out;
+	auto add = [&] (const TileModel &t, const std::string &original, const char *kind, bool shown) {
+		if (std::any_of(out.begin(), out.end(), [&] (const PhoneTile &o) { return o.key == t.key; })) return;
+		out.push_back({t.key, t.label, original, kind, t.imagePath, t.glyph, t.color, t.smallArt, shown});
+	};
+	auto apps = listed_apps();
+	auto own = own_tiles();
+	// in the row's order those on it, then the rest
+	std::vector<TileModel> row = ordered_tiles();
+	for (auto &t : row) {
+		std::string original = t.label;
+		const char *kind = "own";
+		for (auto &a : apps) if (a.id == t.key) { original = a.title; kind = a.link() ? "link" : "app"; }
+		for (auto &in : app.inputs) if (in.appId == t.key) { original = in.label; kind = "input"; }
+		if (t.key == LG_HOME_TILE) original = "LG Home";
+		if (t.key == TV_SETTINGS_TILE) original = tr("TV settings", "Настройки ТВ");
+		add(t, original, kind, true);
+	}
+	for (auto &a : apps) add(app_tile(a), a.title, a.link() ? "link" : "app", false);
+	for (auto &in : app.inputs) add(input_tile(in), in.label, "input", false);
+	for (auto &t : own) add(t, t.key == LG_HOME_TILE ? "LG Home" : tr("TV settings", "Настройки ТВ"), "own", false);
+	return out;
+}
+
+/** The site's own icon for a page just added, where sites keep the one for a phone's home screen. None: the tile shows its letter. */
+void fetch_link_icon (const WebLink &link) {
+	size_t host = link.url.find("://"), end = host == std::string::npos ? host : link.url.find_first_of("/?#", host + 3);
+	std::string site = link.url.substr(0, end), id = link.id;
+	run_background([site, id] {
+		for (const char *file : {"/apple-touch-icon.png", "/apple-touch-icon-precomposed.png"}) {
+			HttpResult r = http_get(site + file, 10, 1 << 20);
+			if (!r.ok || r.body.compare(0, 4, "\x89PNG") != 0) continue;
+			auto px = decode_memory(r.body, 0, 0);
+			if (!px || px->w < 100 || px->w != px->h) continue;
+			std::string name = sha256_hex(r.body).substr(0, 16) + ".png", dir = own_icons_dir(DATA_DIR);
+			if (!make_dirs(dir) || !write_file(join_path(dir, name), r.body)) return;
+			post_main([id, name] {
+				bool there = std::any_of(app.cfg.links.begin(), app.cfg.links.end(), [&] (const WebLink &l) { return l.id == id; });
+				if (!there || app.cfg.icons.count(id)) return;
+				UserConfig next = app.cfg;
+				next.icons[id] = name;
+				update_config(next);
+			});
+			return;
+		}
+	});
+}
+
+void start_phone () {
+	PhoneHost h;
+	h.data_dir = DATA_DIR;
+	h.package_dir = package_dir();
+	h.version = app.version;
+	h.store = &app.collection;
+	h.config = [] { return app.cfg; };
+	h.save = [] (const UserConfig &c) { update_config(c); };
+	h.tiles = phone_tiles;
+	h.order = [] (const std::vector<std::string> &keys) { app.home.on_reorder(keys); };
+	h.show = [] (const std::string &key, bool shown) {
+		UserConfig next = app.cfg;
+		if (std::any_of(app.inputs.begin(), app.inputs.end(), [&] (const InputSource &in) { return in.appId == key; })) set_input_shown(next, key, shown);
+		else if (!shown) next.hiddenIds = with_hidden(key);
+		else {
+			auto ids = hidden_ids();
+			ids.erase(std::remove(ids.begin(), ids.end(), key), ids.end());
+			next.hiddenIds = ids;
+		}
+		update_config(next);
+	};
+	h.picture = [] { return app.wallpaper.shown(); };
+	h.dim = [] { return app.wallpaper.dim(); };
+	h.show_picture = [] (const std::string &path) { app.wallpaper.show(path, now_ms()); app.dirty = true; };
+	h.icon = icons::bytes;
+	h.logo = icons::logo_png;
+	h.link_added = fetch_link_icon;
+	h.calendar_name = [] (const std::string &src) -> std::string {
+		if (app.calendar) for (auto &s : app.calendar->sources) if (s.src == src) return s.name;
+		return "";
+	};
+	h.system = system_info;
+	h.press = [] (const std::string &id) { change_option(id, Press::ok); };
+	h.languages = [] { return languages_for(app.tv_lang, !app.tv_country.empty() ? app.tv_country : region_of(app.tv_tag)); };
+	h.home_mode = [] { return app.home_mode; };
+	h.pick_mode = [] (const std::string &mode) { app.home_method.on_pick(mode); };
+	h.question = [] () -> std::optional<PhoneQuestion> {
+		const AppMenu &m = app.menu;
+		if (!m.asking() && !m.working()) return std::nullopt;
+		return PhoneQuestion{m.title(), m.text(), m.asking() ? m.yes() : "", m.points_heading(), m.points(), m.asking() && m.danger()};
+	};
+	h.answer = [] (bool yes) { app.menu.answer(yes); app.dirty = true; };
+	h.notice = [] { return app.notice; };
+	h.on_main = on_main_thread;
+	app.phone = new PhoneApi(h);
+	PhoneApi *api = app.phone;
+	app.phone_port = web_server_start(PHONE_PORT, [api] (const WebRequest &r) { return api->handle(r); });
+	logf("phone: the page is on port %d", app.phone_port);
+}
+
+void phone_address () {
+	std::string ip = local_address();
+	app.phone_screen.set_address(ip.empty() || !app.phone_port ? "" : "http://" + ip + ":" + std::to_string(app.phone_port),
+		ip.empty() ? tr("The TV is not connected to a home network. Connect it to Wi-Fi or by cable, and the code will show here.", "ТВ не подключён к домашней сети. Подключите его к Wi-Fi или кабелем, и здесь появится код.")
+			: tr("The page could not be opened on the TV. Restart the TV and try again.", "Не удалось открыть страницу на ТВ. Перезагрузите ТВ и попробуйте снова."));
+}
+
+void open_phone () {
+	if (!app.phone || !app.phone_port) { delete app.phone; app.phone = nullptr; start_phone(); }
+	app.phone->set_open(true);
+	app.phone_opened = app.phone_checked = now_ms();
+	app.phone_screen.set_connected(false);
+	phone_address();
+	app.screen = App::Screen::phone;
+	app.dirty = true;
+}
+
+/** The page stops working; what is no longer in the wallpaper is deleted now. */
+void close_phone () {
+	if (app.phone) app.phone->set_open(false);
+	app.screen = App::Screen::settings;
+	refresh_settings();
+	sync_collection(true);
+	app.dirty = true;
+}
+
+/** Once a second while the screen is open: is a phone there, has the TV's address changed; and no phone for long closes it. */
+void phone_tick (double now) {
+	if (app.screen != App::Screen::phone || now - app.phone_checked < 1000) return;
+	app.phone_checked = now;
+	using namespace std::chrono;
+	double clock = (double)duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count(), seen = app.phone->seen();
+	bool here = seen > 0 && clock - seen < PHONE_HERE_MS;
+	if (app.phone_screen.set_connected(here)) app.dirty = true;
+	if (here) { app.phone_opened = now; app.last_input = now; }           // the screen saver waits while the phone is in use
+	else if (now - app.phone_opened > PHONE_IDLE_MS) { logf("phone: nobody for 15 minutes: closed"); close_phone(); return; }
+	phone_address();
+}
+
 /** Back to the home screen (Home pressed, or the launcher went to the background). */
 void close_screens () {
 	if (app.menu.open()) { app.menu.close(); app.dirty = true; }
@@ -1844,6 +2105,7 @@ void close_screens () {
 	// the gallery is left as by Back: what was ticked is the wallpaper (Home used to drop it, though the photos downloaded)
 	if (app.screen == App::Screen::gallery) app.gallery.leave();
 	if (app.picker.typing()) SDL_StopTextInput();
+	if (app.screen == App::Screen::phone) close_phone();
 	app.screen = App::Screen::home;
 	app.home.mark_board();
 	app.dirty = true;
@@ -1894,16 +2156,22 @@ void raise_window () {
 /** The tile the app over the launcher closes into, given to the home screen with the app's picture (its screen as `shot`, else its
  *  start-up picture); false when it has none in sight. */
 bool aim_card (TexturePtr shot = nullptr) {
-	std::string key = app.behind == "com.webos.app.home" ? LG_HOME_TILE : app.behind;
+	// a pinned web page goes back into its own tile, not the browser's
+	std::string key = app.behind == "com.webos.app.home" ? LG_HOME_TILE : app.behind == app.opened_app ? app.opened_tile : app.behind;
 	bool card = app.screen == App::Screen::home && !active_menu() && !app.quick.is_open() && app.home.in_sight(key, now_ms());
 	app.home.set_open(card ? key : "", !card ? nullptr : shot ? shot : pictures::splash(app.behind));
 	return card;
 }
 
 /** Opens the tile's app: the launch goes out at once, the tile's growth and the dimming run beside it. */
-void open_tile (const TileModel &t, const std::string &id) {
-	launch_app(id, [] (bool ok) { if (!ok && app.passage.failed(now_ms())) app.dirty = true; });
+void open_tile (const TileModel &t, std::string id) {
+	auto done = [] (bool ok) { if (!ok && app.passage.failed(now_ms())) app.dirty = true; };
+	const AppEntry *page = running_entry(t.key);
+	if (page && page->bookmark()) { id = page->appId; launch_entry(*page, done); }
+	else launch_app(id, done);
 	if (opens_over(id)) return;
+	app.opened_app = id;
+	app.opened_tile = t.key;
 	app.passage.leave(now_ms());
 	app.home.set_open(t.key);
 	app.behind = id;
@@ -2003,6 +2271,7 @@ void lifecycle (const std::string &msg) {
 		// Home (as the TV's Home app it comes as this relaunch, not as a key): the widget in hand glides back, the edit mode ends
 		if (!keys) { app.home.end_arrange(now_ms(), true); close_screens(); }
 		app.home.wake();
+		if (j["parameters"].is_object() && j["parameters"].value("launchType", std::string()) == "homeKey") { app.by_home_key = true; ask_home_key(); }
 		bool card = false;
 		if (app.passage.away()) { card = aim_card(); app.passage.aim(card); }      // what was open over the home screen is closed now
 		// Home over an app: its last screen is taken first, the card is drawn with it, and only then the window comes to the front
@@ -2073,6 +2342,7 @@ std::string focus_mark () {
 	if (app.screen == App::Screen::picker) return m + app.picker.focus_mark();
 	if (app.screen == App::Screen::gallery) return m + app.gallery.focus_mark();
 	if (app.screen == App::Screen::home_method) return m + app.home_method.focus_mark();
+	if (app.screen == App::Screen::phone) return m;
 	return m + app.quick.focus_mark() + ' ' + app.home.focus_mark();
 }
 
@@ -2082,11 +2352,12 @@ bool screen_moving (double now) {
 	if (app.saver.animating(now)) return true;
 	if (app.passage.moving(now)) return true;
 	if (app.notices.animating(now)) return true;         // a banner comes, goes or moves, over any screen
-	if (auto menu = active_menu(); menu && menu->animating(now)) return true;      // over any screen (Restart the TV is asked over Settings)
+	if (app.menu.animating(now) || app.running_menu.animating(now)) return true;      // over any screen (Restart the TV is asked over Settings)
 	if (app.screen == App::Screen::settings) return app.settings.animating(now);
 	if (app.screen == App::Screen::picker) return app.picker.animating(now);
 	if (app.screen == App::Screen::gallery) return app.gallery.animating(now);
 	if (app.screen == App::Screen::home_method) return app.home_method.animating(now);
+	if (app.screen == App::Screen::phone) return false;
 	return app.home.animating(now) || app.quick.animating(now);
 }
 }  // namespace
@@ -2224,7 +2495,9 @@ int main (int argc, char **argv) {
 		setenv("SDL_VIDEO_WAYLAND_WMCLASS", RUN_ID.c_str(), 1);
 		// the app manager may not relaunch a Home that is in front already: the Home key is ours then
 		SDL_SetHint(SDL_HINT_WEBOS_ACCESS_POLICY_KEYS_HOME, "true");
+		app.home_key = true;
 	}
+	app.by_home_key = argc > 1 && strstr(argv[1], "\"launchType\":\"homeKey\"");
 	make_dirs(DATA_DIR);
 	icons::set_cache_dir(join_path(DATA_DIR, "icons"));
 	pictures::set_dirs(join_path(DATA_DIR, "splashes"), "/tmp/" + std::string(APP_ID) + "-" + std::to_string(geteuid()));
@@ -2267,7 +2540,16 @@ int main (int argc, char **argv) {
 	// the collection is set up before the settings are read: they say which of its pictures to download (what a restart left)
 	app.collection.set_data_dir(DATA_DIR);
 	// a picture of the collection came: the wallpaper takes it in (a slideshow grows as they come)
-	app.collection.on_arrived = [] (const std::string &path) { app.wallpaper.files_changed(path); app.dirty = true; };
+	app.collection.on_arrived = [] (const std::string &path) {
+		app.wallpaper.files_changed(path);
+		app.dirty = true;
+		// just installed: said once, as the first photo comes (the TV's language is known by then), that more are on their way
+		int coming = app.collection.missing();
+		if (!app.first_start || coming == 0) return;
+		app.first_start = false;
+		notify(NoticeKind::download, fmt(tr("The wallpaper downloads in the background: {0}", "Обои скачиваются в фоне: {0}"),
+			count(coming, "picture", "pictures", "картинка", "картинки", "картинок")));
+	};
 	app.collection.on_no_room = [] {
 		notify(NoticeKind::error, tr("Not enough room on the TV for the wallpaper collection", "На ТВ не хватает места для обоев из коллекции"));
 		app.dirty = true;
@@ -2293,7 +2575,7 @@ int main (int argc, char **argv) {
 		if (app.cfg.checkUpdates) app.update_next = now_ms() + 20000;
 	}
 	app.home.set_wallpaper(&app.wallpaper);
-	app.apps = cached_apps(join_path(DATA_DIR, "apps.json"));
+	app.apps = with_links(cached_apps(join_path(DATA_DIR, "apps.json")), app.cfg.links);
 	rebuild_items();
 	ask_tv();
 	refresh_apps();
@@ -2311,7 +2593,7 @@ int main (int argc, char **argv) {
 		while (!out.empty() && isspace((unsigned char)out.back())) out.pop_back();
 		logf("defaulthome refresh: %s", ok ? out.c_str() : "the Homebrew Channel did not answer");
 		bool on = ok && out.size() >= 2 && out.compare(out.size() - 2, 2, "ok") == 0;
-		post_main([on] { app.default_home = on; });
+		post_main([on] { app.default_home = on; app.ways_read = true; ask_home_key(); });
 		// the Swap's copy too, while it is on (takeover.sh refresh)
 		std::string t = hbc_exec(takeover_refresh_command(APP_ID), 15000, &ok);
 		while (!t.empty() && isspace((unsigned char)t.back())) t.pop_back();
@@ -2335,7 +2617,7 @@ int main (int argc, char **argv) {
 				app.root = root ? Root::yes : Root::no;
 				app.root_detail = why;
 			}
-			if (info) { app.home_mode = info; show_restart(); }
+			if (info) { take_mode(info); show_restart(); }
 		});
 	});
 	// When the last app closes, the TV opens its "last input" through LG Home's own handler (last_input_handler), which opens
@@ -2399,17 +2681,21 @@ int main (int argc, char **argv) {
 		if (app.pictures_at >= 0 && now >= app.pictures_at) {
 			app.pictures_at = -1;
 			std::vector<std::string> ids;
-			for (auto &a : shown_apps()) ids.push_back(a.id);
+			for (auto &a : shown_apps()) ids.push_back(a.bookmark() ? a.appId : a.id);
 			for (auto &in : shown_inputs()) ids.push_back(in.appId);
 			pictures::prepare(ids);
 			app.wanted.clear();
 		}
 		if (std::string key = app.home.selected_key(); app.pictures_at < 0 && key != app.wanted) {
 			app.wanted = key;
-			if (key != "settings" && key != "update" && key != TV_SETTINGS_TILE && key != LG_HOME_TILE) pictures::want(key);
+			if (key != "settings" && key != "update" && key != TV_SETTINGS_TILE && key != LG_HOME_TILE) {
+				const AppEntry *e = running_entry(key);
+				pictures::want(e && e->bookmark() ? e->appId : key);
+			}
 		}
 		if (app.passage.tick(now)) { logf("the screen comes back by itself"); app.dirty = true; }
 		if (app.screen == App::Screen::settings && app.settings.tick(now)) app.dirty = true;
+		phone_tick(now);
 		if (app.update_next >= 0 && now >= app.update_next && !app.update_busy) check_update();
 		if (app.name_at >= 0 && now >= app.name_at) {
 			// the Swap or the Helper on, and the launcher in front: Home is the TV's last input now, so a full start opens Home, as it
@@ -2446,7 +2732,8 @@ int main (int argc, char **argv) {
 			double passage = app.passage.next_event(now);
 			if (passage >= 0) until = std::min(until, passage + 1);
 			for (double at : {app.raise_at, app.pictures_at}) if (at >= 0) until = std::min(until, std::max(1.0, at - now + 1));
-			for (double t : {app.screen == App::Screen::settings ? app.settings.next_event(now) : -1.0, app.name_at >= 0 ? std::max(0.0, app.name_at - now) : -1.0})
+			for (double t : {app.screen == App::Screen::settings ? app.settings.next_event(now) : -1.0, app.name_at >= 0 ? std::max(0.0, app.name_at - now) : -1.0,
+					app.screen == App::Screen::phone ? std::max(0.0, app.phone_checked + 1000 - now) : -1.0})
 				if (t >= 0) until = std::min(until, t + 1);
 			if (demo && demo_step < demo_keys.size()) until = std::min(until, std::max(1.0, demo_next - now));
 			if (!test_keys.empty()) until = std::min(until, std::max(1.0, test_keys.front().first - now));
@@ -2466,8 +2753,8 @@ int main (int argc, char **argv) {
 					app.passage.back(now);
 					if (app.swallowed.count(ev.key.keysym.scancode) && ev.key.repeat) break;     // held from waking the saver
 					if (saver_input(now, ev.key.keysym.scancode)) break;
-					if (AS_HOME && ev.key.keysym.scancode == SDL_SCANCODE_WEBOS_HOME) {
-						// the Home key while the launcher is Home and in front: back to the home screen
+					if (ev.key.keysym.scancode == SDL_SCANCODE_WEBOS_HOME) {
+						// the Home key while the launcher is Home and in front (ask_home_key): back to the home screen
 						if (!ev.key.repeat) { app.home.end_arrange(now, true); app.menu.close(); app.quick.close(now); close_screens(); app.home.wake(); }
 						app.dirty = true;
 						break;
@@ -2476,6 +2763,7 @@ int main (int argc, char **argv) {
 					std::string focus = ticks ? focus_mark() : std::string();
 					if (auto menu = active_menu()) menu->key_down(ev.key.keysym.scancode, ev.key.repeat != 0, now);      // over any screen
 					else if (app.screen == App::Screen::home_method) app.home_method.key_down(ev.key.keysym.scancode, now);
+					else if (app.screen == App::Screen::phone) app.phone_screen.key_down(ev.key.keysym.scancode);
 					else if (app.quick.is_open()) app.quick.key_down(ev.key.keysym.scancode, ev.key.repeat != 0, now);
 					else if (app.screen == App::Screen::gallery) app.gallery.key_down(ev.key.keysym.scancode, now);
 					else if (app.screen == App::Screen::settings) app.settings.key_down(ev.key.keysym.scancode, ev.key.repeat != 0, now);
@@ -2636,14 +2924,15 @@ int main (int argc, char **argv) {
 			else if (app.screen == App::Screen::picker) app.picker.draw(now);
 			else if (app.screen == App::Screen::gallery) app.gallery.draw(now);
 			else if (app.screen == App::Screen::home_method) app.home_method.draw(now);
+			else if (app.screen == App::Screen::phone) app.phone_screen.draw();
 			if (app.screen == App::Screen::home) app.quick.draw(app.cfg.theme, now);
 			app.running_menu.draw(app.cfg.theme, now);
 			app.menu.draw(app.cfg.theme, now);
 		};
 		float saver_fade = 0;
 		if (saver) {
-			if (!have_cards) whole = app.screen != App::Screen::home || active_menu() || app.quick.is_open();
-			saver_fade = whole ? app.saver.progress(now) : app.saver.cards(now);
+			if (!have_cards) whole = app.screen != App::Screen::home || app.menu.showing(now) || app.running_menu.showing(now) || app.quick.is_open();
+			saver_fade = whole ? app.saver.row(now) : app.saver.cards(now);
 			if (saver_fade < 1 && (!have_cards || (!whole && app.home.board_needed(now)))) {
 				gfx::begin_frame({0, 0, 0, 0}, cards.get());
 				if (whole) draw_screen();
@@ -2702,12 +2991,13 @@ int main (int argc, char **argv) {
 			else if (app.screen == App::Screen::picker) app.picker.draw(now);
 			else if (app.screen == App::Screen::gallery) app.gallery.draw(now);
 			else if (app.screen == App::Screen::home_method) app.home_method.draw(now);
+			else if (app.screen == App::Screen::phone) app.phone_screen.draw();
 			if (app.screen == App::Screen::home) app.quick.draw(app.cfg.theme, now, &app.cfg);
 			app.running_menu.draw(app.cfg.theme, now, &app.cfg);
 			app.menu.draw(app.cfg.theme, now, &app.cfg);
 		}
 		gfx::set_view(1);
-		bool popup = !saver && (active_menu() || (app.screen == App::Screen::home && app.quick.list_showing(now)));
+		bool popup = !saver && (app.menu.showing(now) || app.running_menu.showing(now) || (app.screen == App::Screen::home && app.quick.list_showing(now)));
 		app.notices.draw(now, &app.wallpaper, app.cfg, app.home.plates_for(app.wallpaper.glass().map), app.home.plates_for(app.wallpaper.old_glass().map), popup);
 		// opening an app: the screen darker, the pressed tile over it; coming back: the app's screen on its way into its tile
 		if (float veil = app.passage.veil(now); veil > 0) gfx::rect({0, 0, 1920, 1080}, 0, {0, 0, 0, veil});

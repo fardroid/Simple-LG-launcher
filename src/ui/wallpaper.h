@@ -4,6 +4,7 @@
 
 #include "data/config.h"
 #include "gfx/gfx.h"
+#include "ui/deck.h"
 #include "ui/plates.h"
 #include "ui/theme.h"
 
@@ -29,12 +30,19 @@ public:
 	 *  is shown, and a slideshow takes the new ones in. `arrived`: the file that came; when it is the one on screen (a newer
 	 *  version of it), it is shown again. */
 	void files_changed (const std::string &arrived = "");
+	/** The file on the screen now; empty: the gradient. */
+	std::string shown () const { return cur_.tex ? shown_ : ""; }
+	/** The next configure() leaves the picture on the screen where it is, when the new wallpaper has it too (each tick on the
+	 *  phone would change the picture otherwise). */
+	void keep_shown () { keep_ = true; }
+	/** This picture (one of the wallpaper's) comes on the screen now. */
+	void show (const std::string &path, double now);
 	/** Moves the slideshow on when its time came. Returns true while something on it is changing (a fade). */
 	bool update (double now);
 	/** `shade`: how much of the soft shade at the top and bottom is drawn (1: all; the screen saver fades it out). */
 	void draw (double now, float shade = 1);
 	/** The screen saver is on: a slideshow changes its picture every 30 s, whatever its own time (the next change counts
-	 *  from now, both ways). */
+	 *  from now, both ways), and in random order. */
 	void set_saver (bool on, double now);
 	/** ms until the next slideshow step (-1: none). */
 	double next_event (double now) const;
@@ -68,7 +76,8 @@ private:
 	WallpaperConfig cfg_;
 	std::string theme_ = "dusk", key_;
 	Layer cur_, prev_;
-	std::vector<std::string> files_, deck_;
+	std::vector<std::string> files_;
+	Deck deck_;
 	std::string last_, shown_;       // the picture asked for last, and the one on screen
 	double next_at_ = -1, paused_at_ = -1;
 	int generation_ = 0, frost_ = 100, frost_seq_ = 0;
@@ -81,7 +90,7 @@ private:
 	int glass_frost_ = -1;                 // the step cur_.glass is of
 	void own_cache ();
 	void make_ahead (int frost);
-	bool loading_ = false, settled_ = false, saver_ = false;
+	bool loading_ = false, settled_ = false, saver_ = false, keep_ = false;
 	double step_ms () const;
 	float dim_ = 0;
 };

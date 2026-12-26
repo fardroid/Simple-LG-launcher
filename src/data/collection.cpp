@@ -72,6 +72,24 @@ std::vector<CollectionPhoto> parse_collection (const std::string &json_text, boo
 	return out;
 }
 
+std::vector<std::string> first_wallpaper (const std::string &data_dir) {
+	// the first is assets/app/first-wallpaper.jpg; tests.cpp holds them against repo/wallpapers.json
+	static const char *MOUNTAINS[] = {
+		"mfc774a30", "m246aac5f", "m2a8ce012", "mdb7ce702", "m8650a136", "mfc3b2b10", "m7b082403", "ma089c85f",
+		"m75ac97fb", "m916f9bfd", "m4f0fe3ef", "m6d75c6c7", "medd01559", "m06b99a1d", "m06c9deb4", "m0aaf7f13",
+		"m52baa9f9", "m7591f993", "mcdc7f412", "m527a9dca", "maec6cba2", "ma0a02cb2", "m99c9693d", "m926f1975",
+		"me7f6c0d4", "m9e62c262", "m31e582a0", "me303016c", "mfa500ec3"
+	};
+	std::vector<std::string> out;
+	for (const char *id : MOUNTAINS) out.push_back(collection_file(data_dir, id));
+	return out;
+}
+
+bool place_first_photo (const std::string &packed, const std::string &data_dir) {
+	std::string data;
+	return read_file(packed, data, 8u << 20) && make_dirs(collection_dir(data_dir)) && write_file(first_wallpaper(data_dir)[0], data);
+}
+
 std::string collection_dir (const std::string &data_dir) { return join_path(data_dir, "collection"); }
 std::string collection_thumbs_dir (const std::string &data_dir) { return join_path(data_dir, "collection-thumbs"); }
 std::string collection_file (const std::string &data_dir, const std::string &id) { return join_path(collection_dir(data_dir), id + ".jpg"); }

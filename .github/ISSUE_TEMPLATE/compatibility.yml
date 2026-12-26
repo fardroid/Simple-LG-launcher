@@ -1,0 +1,67 @@
+name: How it works on my TV
+description: A short report for the list of tried TVs, whether all is well or not. About two minutes.
+title: "TV report: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! I have one TV myself, so a report from another one helps, a good one too.
+        Issues are public: please leave out your TV's IP address and serial number, and your calendar links.
+  - type: input
+    id: tv
+    attributes:
+      label: TV model
+      description: On the TV, LG's own Settings → Support → TV Information.
+      placeholder: OLED55C3
+    validations:
+      required: true
+  - type: input
+    id: webos
+    attributes:
+      label: webOS version
+      description: On the same screen. The year's name (webOS 25) or the number (10.3.2), whichever you find.
+      placeholder: webOS 25, 10.3.2
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Launcher version
+      description: At the bottom of the launcher's Settings → Home screen.
+      placeholder: 2.8.0
+    validations:
+      required: true
+  - type: dropdown
+    id: way
+    attributes:
+      label: How the launcher opens
+      description: In the launcher's Settings → Home screen → How the launcher opens.
+      options:
+        - Home app
+        - Swap
+        - Helper
+        - Home Chooser (webosbrew's app)
+        - "Off: from its own tile"
+    validations:
+      required: true
+  - type: checkboxes
+    id: works
+    attributes:
+      label: What works
+      description: Tick what you tried and what worked. Leave out what you have not tried.
+      options:
+        - label: The apps and inputs are listed and open
+        - label: The Home button opens the launcher
+        - label: It is still so after the TV was unplugged and plugged in again
+        - label: Switching the TV on opens the launcher
+        - label: Closing the last app opens the launcher
+        - label: HDMI and Live TV show their picture
+        - label: Moving along the row is smooth
+        - label: Updating from the launcher's Settings
+  - type: textarea
+    id: notes
+    attributes:
+      label: What does not work, or anything else
+      description: What you did, and what happened. A photo of the screen helps.
+    validations:
+      required: false

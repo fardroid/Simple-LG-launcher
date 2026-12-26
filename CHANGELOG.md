@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.8.0
+
+- **Set up from a phone** (Settings → Home screen → *Set up from a phone*). The TV shows a QR code, and the phone's browser opens a page that looks like the TV's Settings. Paste calendar links and news feeds, find the city, choose the wallpaper collections, send your own photos, reorder, hide and rename the apps and inputs, give them your own icons, save or restore a copy of the settings, and do what Settings → Home screen does on the TV. There is no app to install and no PIN: the TV serves the page itself, on the home network, and only while that screen is open. Your calendar links are not shown on it, except in the copy of the settings you save.
+- **Websites as tiles.** Add one by its address on the phone page, or pin a page in the TV's browser: it gets a tile of its own and opens at its address.
+- **Icon style** (Settings → Appearance → *Icon style*): as they are, or only the logos in one colour on dark, light or glass tiles, or in the theme's colour. The home screen shows for a moment with each choice, as with the other settings of the look. The glass is the widgets' own, frosted or liquid. The launcher works the logo out of the app's icon; an icon with none stays as it is, and on the phone page a tile can keep its own colours.
+- **A new installation starts with the mountains** of the wallpaper collection as a slideshow. One picture comes in the package and shows at once, the other 28 (about 30 MB) download in the background. An installation you already have keeps its wallpaper.
+- **Downloads that failed are tried again** by themselves, after 1, 2, 4 and 8 minutes and then every 10.
+- **Dialogs close smoothly**, the way they came, and one banner leaves before the next takes its place.
+- **Close all apps** takes the list away with the question, and a banner says how it went. The list goes too when its last app was closed.
+- **Screen saver**: its pictures are always in random order. On a key the wallpaper comes back first, then the widgets and the row fade in.
+- **[Home Chooser](https://github.com/webosbrew/home-chooser)**: while a launcher is chosen there, *How the launcher opens* says so and which one, and the launcher's own ways are not switched on beside it. Home pressed in the launcher's Settings goes back to the home screen there too.
+- **Calendar**: events from Outlook are at the right hour; its names of time zones are known now.
+- **News**: a site's address is enough, its feed is found on its page.
+- **The very first start** shows the app row from its beginning; it opened at its end, on LG Home.
+- **Uninstall the launcher** deletes the launcher's data and the calendar links every time. When the TV was slow to take the app off its list, they stayed behind.
+
 ## 2.7.1
 
 Lithuanian was asked for in [issue 41](https://github.com/fardroid/Simple-LG-launcher/issues/41), thank you RobertSemashko.

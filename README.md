@@ -37,6 +37,8 @@ Give the link to this repository to Claude Code or Codex and ask it to set the l
 - **Running Apps.** Press ↓ from the app row and choose *Running Apps* in Quick settings: the apps of your app row that are running, with their icons. OK closes one at once; *Close all apps* asks first, then closes them all together. The TV's own parts (Live TV, the inputs, LG Home, AirPlay, its settings) are never listed. Holding OK on an app's tile offers *Close app* too. LG's TVs keep some apps (YouTube, Netflix, LG Channels) loaded in the background by themselves, so these can come back a little later. Needs root access through the Homebrew Channel.
 - **Wallpaper.** One picture or a slideshow, from a USB stick, the TV's own storage or a collection of 97 pictures to download (mountains, nature, space and abstract), with shuffle and an interval from 10 seconds to an hour.
 - **Pixel shift for OLED.** Everything moves a few pixels once a minute, so nothing stays on the same pixels for hours. On by itself when the TV's model name says OLED.
+- **Icon style** (Settings → Appearance → *Icon style*, or on the phone page). *As they are*, or only the logos in one colour on tiles that are all the same: *Dark tiles*, *Light tiles*, *Theme colour* (the logos in the theme's colour) and *Glass*, tiles of the widgets' own glass, frosted or liquid, as *Glass* and *Frost* are set. The inputs, LG Home and the TV's settings follow the style too. The launcher works the logo out of the app's icon by itself; an icon with no logo in it (a photo, say) stays as it is, and on the phone page any tile can keep its own colours or be given another icon.
+- **Set up from a phone** (Settings → Home screen → *Set up from a phone*). The TV shows a QR code; the page it opens in the phone's browser looks like the TV's Settings, over the same wallpaper. There you paste calendar links and news feeds, find the city, choose the wallpaper collections and how often they change, send your own photos, reorder, hide and rename the apps and inputs, give them your own icons, add websites as tiles, save or restore a copy of the settings, and do what Settings → Home screen does on the TV: the language, the way the launcher opens, new versions, a reset, a restart of the TV. The TV's questions show on both, and either answers. No app to install and no PIN: the page works only while that screen is open on the TV.
 - **35 languages.** Azerbaijani, Belarusian, Bulgarian, Catalan, Chinese (Simplified), Croatian, Czech, Danish, Dutch, English, Estonian, Finnish, French, German, Greek, Hungarian, Indonesian, Italian, Japanese, Korean, Latvian, Lithuanian, Norwegian, Polish, Portuguese, Romanian, Russian, Serbian, Slovak, Slovenian, Spanish, Swedish, Turkish, Ukrainian and Vietnamese. The translations are machine-made by an LLM, so some phrases may sound unnatural; corrections are welcome. Polish started from [DriftEngineer](https://github.com/DriftEngineer)'s translation, thank you! The launcher follows the TV's language by default (English when the TV speaks another one); Settings → Home screen → Language opens the list, with the TV's language and those of its country first.
 
 ## What you need
@@ -44,6 +46,12 @@ Give the link to this repository to Claude Code or Codex and ask it to set the l
 - An LG TV with webOS, **rooted** with the [Homebrew Channel](https://www.webosbrew.org/). Rooting depends on the model and firmware; webosbrew.org keeps track of what works where.
 - For installing over SSH (optional): SSH turned on in the Homebrew Channel's settings, and a computer on the same network.
 I use it every day on an LG 43QNED84A6C (2025, webOS 25, internal release 10.3). Making it the home screen has only been tried on webOS 25.
+
+| TV | webOS | How it opens | Tried by |
+| --- | --- | --- | --- |
+| 43QNED84A6C | 25 (10.3) | Home app, Swap, Home Chooser | me |
+
+Another TV? [Tell me how it works there](https://github.com/fardroid/Simple-LG-launcher/issues/new?template=compatibility.yml), also when all is well: a few questions, about two minutes, and it goes into this table.
 
 I have only tried it on a rooted TV. What needs root is greyed out in Settings, with the reason.
 
@@ -53,18 +61,18 @@ Download `tld.my.simplelauncher_<version>_arm.ipk` from [Releases](https://githu
 
 ### A) Over SSH
 
-Needs SSH turned on in the Homebrew Channel's settings. In the commands below, replace `<tv-ip>` with your TV's address (TV Settings → Network → your connection), for example `192.168.1.50`: then `root@<tv-ip>` becomes `root@192.168.1.50`. Open a terminal in the folder where you downloaded the package and run two commands.
+Needs SSH turned on in the Homebrew Channel's settings. In the commands below, replace `<version>` with the one in the file's name, and `<tv-ip>` with your TV's address (TV Settings → Network → your connection), for example `192.168.1.50`: then `root@<tv-ip>` becomes `root@192.168.1.50`. Open a terminal in the folder where you downloaded the package and run two commands.
 
 Copy the package to the TV:
 
 ```bash
-scp -O tld.my.simplelauncher_2.2.4_arm.ipk root@<tv-ip>:/tmp/
+scp -O tld.my.simplelauncher_<version>_arm.ipk root@<tv-ip>:/tmp/
 ```
 
 Install it (one line, copy it whole):
 
 ```bash
-ssh -tt root@<tv-ip> "luna-send -w 60000 -i luna://com.webos.appInstallService/dev/install '{\"id\":\"com.ares.defaultName\",\"ipkUrl\":\"/tmp/tld.my.simplelauncher_2.2.4_arm.ipk\",\"subscribe\":true}' | grep -E 'installed|errorText' | head -1"
+ssh -tt root@<tv-ip> "luna-send -w 60000 -i luna://com.webos.appInstallService/dev/install '{\"id\":\"com.ares.defaultName\",\"ipkUrl\":\"/tmp/tld.my.simplelauncher_<version>_arm.ipk\",\"subscribe\":true}' | grep -E 'installed|errorText' | head -1"
 ```
 
 When it is done it prints a long line that contains `"state":"installed"`. Then open Simple LG launcher from the TV's app list.
@@ -85,7 +93,7 @@ Install the `.ipk` with [webOS Dev Manager](https://github.com/webosbrew/dev-man
 
 ### Coming from version 1
 
-Install 2.2.4 over it, the same way you updated before. It keeps the same app ID, so your settings, calendars, hidden apps and the way it opens on Home all carry over by themselves on its first start. Nothing to run by hand.
+Install the latest version over it, the same way you updated before. It keeps the same app ID, so your settings, calendars, hidden apps and the way it opens on Home all carry over by themselves on its first start. Nothing to run by hand.
 
 ### Updates: once you turn it on, nothing more to install by hand
 
@@ -128,6 +136,8 @@ On webOS 6, 22, 23 and 24 the Swap works in another way, because the TV cannot r
 
 **4. Off.** The launcher is an ordinary app with its own tile; Home opens LG Home.
 
+**With [Home Chooser](https://github.com/webosbrew/home-chooser)**, webosbrew's app for choosing what the Home button opens: this launcher is in its list, nothing to set up. While a launcher is chosen there, this one or another, *How the launcher opens* says so and which one, and OK on that row opens Home Chooser. The launcher's own ways cannot be switched on meanwhile, as both would write the same settings of the TV. One that was on already is marked, and can be switched off there. (Tried on webOS 25 with Home Chooser 0.3.0.)
+
 **Reset and removal** (Settings → Home screen):
 
 - *Reset the launcher*: everything as just installed. Every way is switched off (the TV's settings as they were), and the launcher's data (settings, caches, the collection's photos) and your own files it used (the calendar links `calendar.txt` and `cals`, the `wallpapers` folder, the web version's settings) are deleted; then the launcher starts again. Without root only its own data goes (there is no way on and no calendar file then), and it closes: open it again from its tile.
@@ -150,7 +160,7 @@ Typing a long link with the remote is no fun. You can put the links in a file on
 ssh root@<tv-ip> 'cat > /media/developer/calendar.txt' < my-calendars.txt
 ```
 
-A folder of `.ics` files (`/media/developer/cals/`) works as well.
+A folder of `.ics` files (`/media/developer/cals/`) works as well. Or use *Set up from a phone* (Settings → Home screen) and paste the links there: it also says where to find them in Google Calendar, Apple iCloud and Outlook. Any calendar that gives an iCal link will do.
 
 On the home screen, press ↑ until the calendar is selected: ← → move through the days, and ↑ once more opens the month view. OK jumps back to today. With the Magic Remote you can simply point and click: the arrows on the card or a day in the strip.
 
@@ -168,7 +178,7 @@ Settings → Widgets → Quote of the day. The quote comes from [Wikiquote](http
 
 Settings → Wallpaper → Picture opens a gallery of USB drives and the TV's storage (`/media/developer`): folders and pictures as tiles, each picture with its preview. OK ticks pictures, in any folders, and leaving the gallery shows them (one picture, or a slideshow of the ticked ones); the *Slideshow* tile plays a whole folder. JPG or PNG at 1920×1080 to 3840×2160 work best. Anything over 8 MB or 25 megapixels is skipped, with a message.
 
-**The collection.** The gallery's first place after the default background is *Collection*: 84 photos of mountains, nature and space from Wikimedia Commons, under open licences, and the thirteen abstract pictures of the [`wallpapers`](wallpapers) folder, all at 1920×1080 (a photo is about 1 MB). Nothing is downloaded until you tick a picture. OK ticks it at once and it downloads in the background; the first tile of each group, *Choose all*, ticks the whole group (OK on it again clears it), and ticks in different groups and folders make one slideshow. You can leave the gallery straight away: the pictures go on downloading one after another, the slideshow takes each in as it comes, and after a restart the launcher finishes what was left. When you leave the gallery, the collection's pictures that are not part of the wallpaper are deleted, so the TV keeps only the ones in use. The authors and licences of the photos are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md#wallpaper-collection).
+**The collection.** The gallery's first place after the default background is *Collection*: 84 photos of mountains, nature and space from Wikimedia Commons, under open licences, and the thirteen abstract pictures of the [`wallpapers`](wallpapers) folder, all at 1920×1080 (a photo is about 1 MB). A new installation starts with all the mountains as a slideshow: one of them comes in the package and shows at once, the other 28 (about 30 MB) download in the background at the first start. Untick them in the gallery, or choose the default background, and they are deleted. Nothing else is downloaded until you tick it. OK ticks a picture at once and it downloads in the background; the first tile of each group, *Choose all*, ticks the whole group (OK on it again clears it), and ticks in different groups and folders make one slideshow. You can leave the gallery straight away: the pictures go on downloading one after another, the slideshow takes each in as it comes, and after a restart the launcher finishes what was left. When you leave the gallery, the collection's pictures that are not part of the wallpaper are deleted, so the TV keeps only the ones in use. The authors and licences of the photos are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md#wallpaper-collection).
 
 The [`wallpapers`](wallpapers) folder has the thirteen abstract ones: soft gradients, dunes, auroras and a sea at dawn, all drawn for this launcher and free to use. They are in the collection too; to copy them all to the TV instead:
 
@@ -179,7 +189,9 @@ scp -O wallpapers/*.jpg root@<tv-ip>:/media/developer/wallpapers/
 
 ## Privacy
 
-For the weather the launcher sends the coordinates of your city to Open-Meteo, plus whatever you type into the city search. The calendar links and the news feeds are fetched by the TV directly (Google News learns the country and the language you chose). The quote of the day comes from Wikiquote and Wikidata, which learn only the language. With *Check for new versions* on, the TV reads a small file from GitHub once a day; opening the wallpaper collection reads its list and previews from GitHub too. Nothing else leaves the TV, and there is no tracking of any kind.
+For the weather the launcher sends the coordinates of your city to Open-Meteo, plus whatever you type into the city search. The calendar links and the news feeds are fetched by the TV directly (Google News learns the country and the language you chose). The quote of the day comes from Wikiquote and Wikidata, which learn only the language. With *Check for new versions* on, the TV reads a small file from GitHub once a day; the wallpaper collection's list, previews and photos come from GitHub too (the mountains at the first start, the rest when you open or tick them). Nothing else leaves the TV, and there is no tracking of any kind.
+
+*Set up from a phone* is a page the TV itself serves on your home network (port 8788), over plain HTTP, and only while its screen is open on the TV: anyone in the same network can open it then, so do not use it on a network you share with strangers. Once the screen is closed the page only says so. Your calendar links are never shown on it, except in the copy of the settings you save. The phone loads the collection's previews from GitHub, and the TV asks a website you add for its icon.
 
 ## Credits
 

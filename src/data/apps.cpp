@@ -20,6 +20,7 @@ struct CatalogApp { const char *id, *title, *icon, *color; };
 const char *HIDDEN_IDS[] = {"tld.my.simplelauncher", "tld.my.simplelauncher.native", "google.assistant.promo"};
 const char *SETTINGS_IDS[] = {"com.palm.app.settings", "com.webos.app.settings"};
 const char *LIVE_TV = "com.webos.app.livetv";
+const char *BOOKMARK_COLOR = "#3A3A3C";             // under a site's small icon, or its first letter
 
 std::string pkg_dir = ".";
 
@@ -111,7 +112,9 @@ void list_apps (std::function<void(std::vector<AppEntry>)> done) {
 				if (id.empty() || title.empty() || hidden(id)) continue;
 				AppEntry a;
 				a.id = id;
-				const CatalogApp *c = known(id);
+				std::string point = p.value("launchPointId", std::string());
+				bool page = p.value("lptype", std::string()) == "bookmark" && !point.empty() && point != id;
+				const CatalogApp *c = page ? nullptr : known(id);       // a pinned page has its own name and icon, not the browser's
 				// the catalogue's titles are shorter than LG's ("IPTV Player" vs "webOS IPTV Player")
 				a.title = c ? c->title : title;
 				std::string large = p.value("largeIcon", std::string()), icon = p.value("icon", std::string());
@@ -119,6 +122,13 @@ void list_apps (std::function<void(std::vector<AppEntry>)> done) {
 				if (a.iconPath.empty() && c && *c->icon) a.iconPath = join_path(pkg_dir, std::string("icons/apps/") + c->icon);
 				if (c) a.color = c->color;
 				a.removable = p.contains("removable") && p["removable"].is_boolean() ? (p["removable"].get<bool>() ? 1 : 0) : -1;
+				if (page) {
+					a.id = point;
+					a.appId = id;
+					a.params = p.contains("params") && p["params"].is_object() ? p["params"].dump() : "{}";
+					a.color = BOOKMARK_COLOR;
+					a.removable = 0;                 // "Uninstall" would be the browser's
+				}
 				out.push_back(a);
 			}
 		}
@@ -154,6 +164,21 @@ void list_inputs (const std::string &live_tv_label, const std::string &launcher_
 	});
 }
 
+std::vector<AppEntry> with_links (std::vector<AppEntry> apps, const std::vector<WebLink> &links) {
+	apps.erase(std::remove_if(apps.begin(), apps.end(), [] (const AppEntry &a) { return a.link(); }), apps.end());
+	for (auto &l : links) {
+		AppEntry a;
+		a.id = l.id;
+		a.title = l.title;
+		a.color = BOOKMARK_COLOR;
+		a.removable = 0;
+		a.appId = "com.webos.app.browser";
+		a.params = json({{"target", l.url}}).dump();
+		apps.push_back(a);
+	}
+	return apps;
+}
+
 std::vector<AppEntry> cached_apps (const std::string &file) {
 	std::vector<AppEntry> out;
 	std::string raw;
@@ -163,25 +188,40 @@ std::vector<AppEntry> cached_apps (const std::string &file) {
 	for (auto &a : j) {
 		if (!a.is_object()) continue;
 		out.push_back({a.value("id", std::string()), a.value("title", std::string()), a.value("icon", std::string()),
-			a.value("color", std::string()), a.contains("removable") && a["removable"].is_number_integer() ? a["removable"].get<int>() : -1});
+			a.value("color", std::string()), a.contains("removable") && a["removable"].is_number_integer() ? a["removable"].get<int>() : -1,
+			a.value("appId", std::string()), a.value("params", std::string())});
 	}
 	return out;
 }
 
 void cache_apps (const std::string &file, const std::vector<AppEntry> &apps) {
 	json j = json::array();
-	for (auto &a : apps) j.push_back({{"id", a.id}, {"title", a.title}, {"icon", a.iconPath}, {"color", a.color}, {"removable", a.removable}});
+	for (auto &a : apps) {
+		json e = {{"id", a.id}, {"title", a.title}, {"icon", a.iconPath}, {"color", a.color}, {"removable", a.removable}};
+		if (a.bookmark()) { e["appId"] = a.appId; e["params"] = a.params; }
+		j.push_back(e);
+	}
 	write_file(file, j.dump());
 }
 
-void launch_app (const std::string &id, std::function<void(bool)> done) {
+static void launch (const std::string &id, const json &request, std::function<void(bool)> done) {
 	logf("launch %s", id.c_str());
-	luna_call("luna://com.webos.applicationManager/launch", json({{"id", id}, {"params", json::object()}}).dump(), [done, id] (const std::string &r) {
+	luna_call("luna://com.webos.applicationManager/launch", request.dump(), [done, id] (const std::string &r) {
 		json j = json::parse(r, nullptr, false);
 		bool ok = j.is_object() && j.value("returnValue", false);
 		if (!ok) logf("launch %s: %s", id.c_str(), r.substr(0, 200).c_str());
 		if (done) done(ok);
 	});
+}
+
+void launch_app (const std::string &id, std::function<void(bool)> done) { launch(id, {{"id", id}, {"params", json::object()}}, done); }
+
+void launch_entry (const AppEntry &a, std::function<void(bool)> done) {
+	if (!a.bookmark()) { launch_app(a.id, done); return; }
+	json params = json::parse(a.params, nullptr, false);
+	json request = {{"id", a.appId}, {"params", params.is_object() ? params : json::object()}};
+	if (!a.link()) request["launchPointId"] = a.id;           // the TV knows only its own
+	launch(a.id, request, done);
 }
 
 bool opens_over (const std::string &id) {

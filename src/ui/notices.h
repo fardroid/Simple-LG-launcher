@@ -34,8 +34,8 @@ public:
 	/** A banner; `text` (may be empty) is the dimmer line under the title. The same title and text while it is up: its time
 	 *  starts again instead. */
 	void show (NoticeKind kind, const std::string &title, const std::string &text, double now);
-	/** The same, but in the place of the banner of this title that says `instead` while it is up (it turns into this one, with
-	 *  its time starting again), so that "Closing app…" and "App closed" are not two banners at once. */
+	/** The same, but the banner of this title that says `instead`, if it is up, goes at once and this one comes in after it, in
+	 *  its place: "Closing app…" and "App closed" are not two banners at once. */
 	void show_instead (NoticeKind kind, const std::string &title, const std::string &text, const std::string &instead, double now);
 	/** true while a banner comes in, goes or moves. */
 	bool animating (double now) const;
@@ -51,7 +51,10 @@ private:
 	struct Item {
 		NoticeKind kind;
 		std::string title, text;
-		double at = 0, hold = 0;      // when it came, how long it stays (between coming in and going)
+		double at = 0, hold = 0;      // when it came (may be yet to come), how long it stays (between coming in and going)
+		double out;                   // how long it takes to go
+		bool replaced = false;        // going for another, which has its place
+		Item ();
 		Tween y;                      // its place, moving when the ones above it come or go
 		float h = 0;
 		std::vector<std::string> title_lines, text_lines;

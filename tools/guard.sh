@@ -335,7 +335,10 @@ case "${1:-boot}" in
 			log "uninstall: the TV did not remove the launcher: nothing more done"; relaunch; rm -f "$0"; exit 1
 		fi
 		RECHECK=5; NAP=5; WAIT_ROUNDS=24
-		if [ "$(launcher_state)" = gone ]; then clean_up wipe || watch_start; else log "uninstall: the app list still names the launcher: nothing more done"; fi
+		# (the app manager's list still names the launcher for some seconds after its folder has gone)
+		state=$(launcher_state); i=0
+		while [ "$state" = installed ] && [ "$i" -lt 10 ]; do sleep "${LIST_NAP:-3}"; i=$((i + 1)); state=$(launcher_state); done
+		if [ "$state" = gone ]; then clean_up wipe || watch_start; else log "uninstall: the app list still names the launcher: nothing more done"; fi
 		rm -f "$0"
 		;;
 	*) echo "usage: sh $0 sync [on|off] | boot | check | watch-start | reset | uninstall"; exit 1 ;;

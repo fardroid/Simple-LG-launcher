@@ -26,6 +26,7 @@
 #include "data/storage.h"
 #include "data/collection.h"
 #include "data/collection_store.h"
+#include "data/phone.h"
 #include "core/sha256.h"
 void run_posted ();
 #include "data/sun.h"
@@ -35,8 +36,10 @@ void run_posted ();
 #include "ui/plates.h"
 #include "ui/arrange.h"
 #include "ui/saver.h"
+#include "ui/deck.h"
 #include "ui/passage.h"
 #include "gfx/ground.h"
+#include "gfx/mono.h"
 
 #include <cmath>
 
@@ -46,6 +49,7 @@ void run_posted ();
 #include <cstring>
 #include <cstdlib>
 #include <sstream>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -797,8 +801,8 @@ static void settings () {
 	auto look = options_for("look", c0, info);
 	S texts, groups;
 	for (auto &o : look) { texts.push_back(o.value >= 0 ? "-" : o.valueText); groups.push_back(o.group); }
-	eq(texts, S{"Вечернее небо", "100%", "У всех", "80 px", "50 px", "-", "Inter (по умолчанию)", "Тонкий", "100%", "Авто", "-", "Авто"}, "Appearance shows current values, the colour theme first (switches have no text: the row's plate, shadows; no frosted glass without a picture)");
-	eq(groups, S{"", "Ряд приложений", "Ряд приложений", "Ряд приложений", "Ряд приложений", "Ряд приложений", "Виджеты", "Виджеты", "Виджеты", "Виджеты", "Виджеты", "Виджеты"}, "Appearance: the colour theme, then two groups (the clock's weight with the widgets' look)");
+	eq(texts, S{"Вечернее небо", "100%", "Как есть", "У всех", "80 px", "50 px", "-", "Inter (по умолчанию)", "Тонкий", "100%", "Авто", "-", "Авто"}, "Appearance shows current values, the colour theme first (switches have no text: the row's plate, shadows; no frosted glass without a picture)");
+	eq(groups, S{"", "Ряд приложений", "Ряд приложений", "Ряд приложений", "Ряд приложений", "Ряд приложений", "Ряд приложений", "Виджеты", "Виджеты", "Виджеты", "Виджеты", "Виджеты", "Виджеты"}, "Appearance: the colour theme, then two groups (the clock's weight with the widgets' look)");
 	S clock_rows, clock_groups;
 	for (auto &o : options_for("widgets", c0, info)) if (o.group == "Часы") clock_rows.push_back(o.id);
 	eq(clock_rows, S{"clockFormat", "clockSize", "showDate", "dateSize"}, "Widgets: the clock and its date in one group");
@@ -807,6 +811,17 @@ static void settings () {
 	bool glass = false;
 	for (auto &o : options_for("look", pic, info)) glass = glass || o.id == "glass";
 	eq(glass, true, "frosted glass appears with a picture");
+	{
+		UserConfig bare = pic; bare.plates = "none"; bare.rowPlate = false;
+		auto rows = [&] (const UserConfig &c) { std::string s; for (auto &o : options_for("look", c, info)) if (o.id == "glass" || o.id == "frost") s += o.id + " "; return s; };
+		UserConfig icons = bare; icons.iconStyle = "glass";
+		eq(S{rows(bare), rows(icons)}, S{"", "glass frost "}, "the glass can be set when only the tiles are of it");
+		eq(S{c0.iconStyle, apply_pref(c0, "iconStyle", Press::right).iconStyle, apply_pref(c0, "iconStyle", Press::left).iconStyle, parse_config(R"({"iconStyle":"neon"})").iconStyle},
+			S{"original", "dark", "original", "original"}, "Icon style: as they are at first, and for a style there is none of");
+		icons.plainIcons = {"now.tv"};
+		UserConfig back = parse_config(config_json(icons));
+		eq(S{back.iconStyle, back.plainIcons.size() == 1 ? back.plainIcons[0] : "", reset_look(back).iconStyle}, S{"glass", "now.tv", "original"}, "the icon style is kept in the settings, and Reset look puts it back");
+	}
 	auto glass_of = [] (const UserConfig &c) { return c.glass ? c.glassKind : std::string("off"); };
 	eq(S{glass_of(pic), glass_of(apply_pref(pic, "glass", Press::right)), glass_of(apply_pref(pic, "glass", Press::left))}, S{"frost", "liquid", "off"}, "Glass: off, frosted or liquid");
 	{
@@ -839,10 +854,15 @@ static void settings () {
 		double t = 2000 + Saver::STEP_MS * 3;
 		sv.start(t + 100);
 		sv.wake(t);
-		eq(S{show(sv.on()), show(sv.showing(t + 100)), show(sv.showing(t + Saver::EXIT_MS))}, S{"false", "true", "false"}, "a key: back to the home screen in half a second");
+		eq(S{show(sv.on()), show(sv.showing(t + 100)), show(sv.showing(t + Saver::BACK_AFTER_MS + Saver::BACK_MS))}, S{"false", "true", "false"}, "a key: back to the home screen in two thirds of a second");
+		eq(S{show(sv.progress(t + 295) < 0.07f), show(sv.cards(t + 295) == 1 && sv.row(t + 295) == 1), show(sv.cards(t + 400) < 0.6f)}, S{"true", "true", "true"},
+			"the wallpaper is back in its place first, then the widgets and the row fade in");
 		sv.start(t + 1000);
 		sv.wake(t + 1250);       // halfway in: back from there, sooner
-		eq(show(!sv.showing(t + 1250 + Saver::EXIT_MS)), std::string("true"), "a key while it comes on turns it back from where it is");
+		float jump = std::fabs(sv.row(t + 1249.9) - sv.row(t + 1250.1)) + std::fabs(sv.cards(t + 1249.9) - sv.cards(t + 1250.1));
+		eq(show(!sv.showing(t + 1250 + Saver::EXIT_MS)) + show(jump < 0.01f), std::string("truetrue"), "a key while it comes on turns it back from where it is");
+		sv.start(t + 3000); sv.wake(t + 4000); sv.start(t + 4400);      // left alone again before it is all back
+		eq(show(std::fabs(sv.row(t + 4399.9) - sv.row(t + 4400.1)) < 0.01f && sv.row(t + 5400) == 1 && sv.cards(t + 5400) == 1 && sv.progress(t + 5400) == 1), std::string("true"), "coming on again on its way back");
 		sv.start(t + 5000);
 		sv.stop();
 		eq(show(sv.showing(t + 5001)), std::string("false"), "the launcher going to the back ends it at once");
@@ -919,8 +939,8 @@ static void settings () {
 	eq(S{show(l1.showLabels), show(l1.labelsSelectedOnly), show(l2.showLabels)}, S{"true", "true", "false"}, "App names: all, then only the selected one, then none");
 	S ids, hg;
 	for (auto &o : options_for("home", c0, info)) { ids.push_back(o.id); hg.push_back(o.group); }
-	eq(ids, S{"language", "pointer", "navSound", "resetLook", "homeMethod", "wipeOnUninstall", "resetLauncher", "uninstallLauncher", "about", "checkUpdates", "update", "restartTv"}, "Home screen: language, the pointer, the sound, reset, how the launcher opens, reset and removal, about, the update check and its row, and Restart the TV last");
-	eq(hg, S{"", "", "", "", "Запуск лаунчера", "Сброс и удаление", "Сброс и удаление", "Сброс и удаление", "О лаунчере", "О лаунчере", "О лаунчере", ""}, "Home screen: the launch row, reset and removal, and About with the update check, in their groups");
+	eq(ids, S{"phone", "language", "pointer", "navSound", "resetLook", "homeMethod", "wipeOnUninstall", "resetLauncher", "uninstallLauncher", "about", "checkUpdates", "update", "restartTv"}, "Home screen: the phone, language, the pointer, the sound, reset, how the launcher opens, reset and removal, about, the update check and its row, and Restart the TV last");
+	eq(hg, S{"", "", "", "", "", "Запуск лаунчера", "Сброс и удаление", "Сброс и удаление", "Сброс и удаление", "О лаунчере", "О лаунчере", "О лаунчере", ""}, "Home screen: the launch row, reset and removal, and About with the update check, in their groups");
 	std::string reds;
 	for (auto &o : options_for("home", c0, info)) if (o.danger) reds += o.id + ":" + o.icon + " ";
 	eq(reds, std::string("resetLauncher:reset uninstallLauncher:trash "), "Reset and Uninstall drawn in red, with their glyphs; nothing else");
@@ -1109,6 +1129,18 @@ static void homemode () {
 		eq(gate && !mode_note("mount", gate).blocked && mode_note("default", gate).blocked, true, "webOS 22: the Swap, and no Home app to choose");
 		auto now = parse_mode_status("mode=none\ncan_default=yes\nrelease=10.3.2\n");
 		eq(now && !mode_note("mount", now).blocked && mode_note("default", now).text.empty(), true, "webOS 25: both, with nothing to add");
+	}
+	{
+		// the Home Chooser app decides what Home opens
+		auto by = [] (const char *mode, const char *app) { auto i = parse_mode_status(std::string("mode=") + mode + "\ncan_default=yes\nrelease=10.3.2\nrestart=no\nchooser=" + app + "\n"); if (i) i->chooser_us = i->chooser == "tld.my.simplelauncher"; return i; };
+		auto none = by("default", ""), us = by("none", "tld.my.simplelauncher"), other = by("default", "com.ecklf.luma");
+		eq(S{way_on(none), way_on(us), way_on(other), way_on(std::nullopt)}, S{"default", "chooser", "chooser", ""}, "Home Chooser: with a launcher chosen there, that is what decides");
+		eq(home_ways(none) == HOME_MODES && home_ways(std::nullopt) == HOME_MODES, true, "Home Chooser: with none chosen, the launcher's own ways as ever");
+		eq(home_ways(us), S{"chooser", "default", "mount", "helper"}, "Home Chooser: it stands in the list in place of Off");
+		eq(mode_note("default", us).blocked && mode_note("mount", us).blocked && mode_note("helper", us).blocked && !mode_note("chooser", us).blocked, true, "Home Chooser: none of the launcher's ways can be switched on beside it");
+		eq(way_beside("default", other) && !mode_note("default", other).blocked && mode_note("mount", other).blocked && !way_beside("mount", other) && !way_beside("none", us), true, "Home Chooser: one that is on already can be switched off");
+		eq(mode_note("chooser", other).text, std::string("Home opens com.ecklf.luma"), "Home Chooser: what it opens");
+		eq(by("none", "x; rm -rf /")->chooser + by("none", "../x\"")->chooser, std::string(""), "Home Chooser: only an app's id is taken");
 	}
 	eq(!mode_note("mount", std::nullopt).blocked && !mode_note("helper", std::nullopt).blocked, true, "the Swap and the helper are in the native version");
 	eq(run_command("x.y", "helper"), std::string("sh '/media/developer/apps/usr/palm/applications/x.y/tools/helper.sh' run"), "the helper is switched on by helper.sh");
@@ -1328,10 +1360,186 @@ void collection () {
 	std::string got;
 	read_file(collection_file(data, "a"), got);
 	eq(show(arrived) + " " + got, std::string("[a.jpg] picture a, sharper"), "store: the list is read even so, and a photo that changed in it comes again");
+	// just installed: all the mountains of the list, the one in the package on the screen at once, the others downloaded after it,
+	// also when the network comes later than the launcher
+	std::string real;
+	read_file("repo/wallpapers.json", real);
+	std::set<std::string> listed, first;
+	auto photos = parse_collection(real);
+	for (auto &p : photos) if (p.group == "mountains") listed.insert(collection_file(data, p.id));
+	auto paths = first_wallpaper(data);
+	first.insert(paths.begin(), paths.end());
+	eq(!listed.empty() && first == listed && paths.size() == listed.size(), true, "first start: the wallpaper is every mountain of the collection's list, once");
+	std::string packed_id = base_name(paths[0]).substr(0, base_name(paths[0]).size() - 4);
+	auto packed = std::find_if(photos.begin(), photos.end(), [&] (const CollectionPhoto &p) { return p.id == packed_id; });
+	eq(packed != photos.end() && sha256_file("assets/app/first-wallpaper.jpg") == packed->sha256, true, "first start: the package's photo is the list's own");
+	UserConfig fresh = fresh_config();
+	fresh.wallpaper.mode = "pictures"; fresh.wallpaper.paths = paths; fresh.wallpaper.path = paths[0];
+	UserConfig back = parse_config(config_json(fresh));
+	eq(back.wallpaper.mode == "pictures" && back.wallpaper.paths == paths && back.glassKind == "liquid" && back.frost == 20 && back.plates == "neutral", true, "first start: the settings are the same at the next start");
+
+	system(("rm -rf " + data + "/collection").c_str());
+	eq(place_first_photo("assets/app/first-wallpaper.jpg", data) && file_exists(paths[0]), true, "first start: the package's photo is put in place");
+	std::string mountains = "{\"photos\":[";
+	for (auto &path : paths) {
+		std::string id = base_name(path).substr(0, base_name(path).size() - 4);
+		if (path == paths[0]) system(("cp assets/app/first-wallpaper.jpg " + src + "/" + id + ".jpg").c_str());
+		else write_file(src + "/" + id + ".jpg", "picture " + id);
+		std::string e = entry(id);
+		e.replace(e.find("\"size\":9"), 8, "\"size\":" + std::to_string(file_size(src + "/" + id + ".jpg")));
+		mountains += (path == paths[0] ? "" : ",") + e;
+	}
+	system(("rm -f " + data + "/list.json").c_str());         // no network yet
+	CollectionStore fresh_store;
+	fresh_store.set_data_dir(data);
+	arrived.clear();
+	fresh_store.on_arrived = [&] (const std::string &path) { arrived.push_back(base_name(path)); };
+	fresh_store.set_wanted(paths);
+	fresh_store.prune();
+	for (int i = 0; i < 3; i++) run_posted();
+	eq(fresh_store.missing(), (int)paths.size() - 1, "first start, no network: only the package's photo is there, and it stays");
+	write_file(data + "/list.json", mountains + "]}");
+	fresh_store.tick();
+	for (int i = 0; i < 3; i++) run_posted();
+	eq((int)arrived.size(), 0, "first start: not asked again at once");
+	fresh_store.tick(60000);
+	for (int i = 0; i < 80; i++) run_posted();
+	eq(fresh_store.missing() == 0 && arrived.size() == paths.size() - 1, true, "first start: a minute later all the others come, and the package's is not downloaded again");
 	system(("rm -rf " + data + " " + src).c_str());
 }
 
+/** The page for a phone: what may ask, and what its changes do to the settings. */
+void phone () {
+	WebRequest r;
+	eq(parse_request("GET /photo?name=a%20b.jpg&s HTTP/1.1\r\nHost: 192.168.1.5:8788\r\nX-Launcher:  1 ", r), true, "phone: a request is read");
+	eq(r.path + "|" + r.query["name"] + "|" + r.headers["x-launcher"], std::string("/photo|a b.jpg|1"), "phone: its path, query and headers");
+	eq(parse_request("PUT / HTTP/1.1", r) || parse_request("GET http://x/ HTTP/1.1", r) || parse_request("nonsense", r), false, "phone: anything else is refused");
+	auto from = [] (const std::string &host, const std::string &origin) { WebRequest q; q.headers["host"] = host; if (!origin.empty()) q.headers["origin"] = origin; return same_site(q); };
+	eq(from("192.168.1.5:8788", "") && from("192.168.1.5:8788", "http://192.168.1.5:8788"), true, "phone: its own page is answered");
+	eq(from("tv.evil.example:8788", "") || from("192.168.1.5:8788", "https://evil.example") || from("192.168.1.5:8788", "null"), false, "phone: another site's is not");
+	eq(private_address(0xC0A80105) && private_address(0x0A000001) && private_address(0xAC1F0001) && !private_address(0xAC200001) && !private_address(0x08080808), true, "phone: only the home network");
+
+	const std::string data = "/tmp/launcher-phone-test";
+	system(("rm -rf " + data + " && mkdir -p " + data + "/photos " + data + "/own-icons").c_str());
+	CollectionStore store;
+	UserConfig c = fresh_config();
+	auto ask = [&] (const std::string &body) { return phone_change(body, c, store, data); };
+	std::string link = "https://calendar.google.com/calendar/ical/x/private-1/basic.ics";
+	eq(ask("{\"op\":\"calendar.add\",\"url\":\" webcal" + link.substr(5) + "\"}") + c.calendar.sources[0], link, "phone: a calendar's link is added, webcal:// as https://");
+	eq(c.calendar.on, true, "phone: and the calendar shows");
+	eq(ask("{\"op\":\"calendar.add\",\"url\":\"/media/developer/x.ics\"}").empty(), false, "phone: a file on the TV is not added from the phone");
+	eq(ask("{\"op\":\"nope\"}").empty() || ask("[]").empty() || ask("{").empty(), false, "phone: an unknown change is refused");
+	ask(R"({"op":"app.name","key":"netflix","name":" Кино\n ","original":"Netflix"})");
+	eq(c.names["netflix"], std::string("Кино"), "phone: a tile's own name");
+	ask(R"({"op":"app.name","key":"netflix","name":"Netflix","original":"Netflix"})");
+	eq((int)c.names.count("netflix"), 0, "phone: the TV's name typed again is not one's own");
+	eq(ask(R"({"op":"link.add","url":"www.site.example/x","name":""})") + c.links[0].title + " " + c.links[0].url, std::string("site.example https://www.site.example/x"), "phone: a web page, named after its site");
+	eq(ask(R"j({"op":"link.add","url":"javascript:alert(1)","name":"x"})j").empty(), false, "phone: not any address");
+
+	// the icon style, and a tile that keeps its own colours
+	eq(ask(R"({"op":"icons.style","id":"glass"})") + c.iconStyle, std::string("glass"), "phone: the icon style");
+	eq(ask(R"({"op":"icons.style","id":"neon"})").empty() || c.iconStyle != "glass", false, "phone: not one there is none of");
+	ask(R"({"op":"app.plain","key":"now.tv","on":true})"); ask(R"({"op":"app.plain","key":"now.tv","on":true})");
+	eq(show(c.plainIcons), std::string("[now.tv]"), "phone: a tile keeps its own colours");
+	ask(R"({"op":"app.plain","key":"now.tv","on":false})");
+	eq(show(c.plainIcons), std::string("[]"), "phone: and no longer");
+
+	// one's own photo joins what is chosen, whatever that is
+	std::string own = own_photos_dir(data) + "/photo-1.jpg";
+	write_file(own, "x");
+	set_wallpaper_pictures(c.wallpaper, {"/media/a.jpg"});
+	eq(c.wallpaper.mode, std::string("image"), "phone: one picture");
+	ask(R"({"op":"wall.own","name":"photo-1.jpg","on":true})");
+	eq(show(c.wallpaper.paths) + c.wallpaper.mode, "[/media/a.jpg," + own + "]pictures", "phone: a photo joins the picture that was there");
+	ask(R"({"op":"wall.other"})");
+	eq(c.wallpaper.mode + c.wallpaper.path, "image" + own, "phone: the pictures from elsewhere go, one's own stays");
+	eq(ask(R"({"op":"wall.delete","name":"../config.json"})").empty(), false, "phone: a photo's name is no path");
+	ask(R"({"op":"wall.own","name":"photo-1.jpg","on":false})");
+	eq(c.wallpaper.mode, std::string("gradient"), "phone: none left: the default background");
+
+	// Outlook names the zones as Windows does: 10:00 in Berlin in winter is 09:00 UTC, whatever the TV's own zone
+	for (const char *zone : {"W. Europe Standard Time", "\"W. Europe Standard Time\"", "Europe/Berlin"}) {
+		std::string ics = std::string("BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:1\r\nDTSTART;TZID=") + zone + ":20270112T100000\r\nDTEND;TZID=" + zone + ":20270112T110000\r\nSUMMARY:x\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+		auto found = expand_ics(ics, 1799700000000LL, 1799800000000LL);
+		eq(found.size() == 1 ? found[0].start : 0, 1799744400000LL, "calendar: an event in Outlook's name of a zone is at its hour");
+	}
+	auto feed = [] (const std::string &href, const std::string &page) { return feed_of_page("<html><LINK rel=\"alternate\" type=\"application/rss+xml\" " + href + "></html>", page); };
+	eq(feed("href=\"/rss?a=1&amp;b=2\"", "https://site.example/news/"), std::string("https://site.example/rss?a=1&b=2"), "news: the feed a page names, from the site's root");
+	eq(feed("href='feed.xml'", "https://site.example/blog/"), std::string("https://site.example/blog/feed.xml"), "news: beside the page");
+	eq(feed("href=//cdn.example/f", "https://site.example"), std::string("https://cdn.example/f"), "news: on another host");
+	eq(feed_of_page("<link rel=\"stylesheet\" href=\"/a.css\">", "https://site.example") + feed("href=\"javascript:x\"", ""), std::string(""), "news: a page with no feed");
+
+	// the copy and back
+	std::string png = std::string("\x89PNG\r\n\x1A\n", 8) + std::string(100, '\0');
+	write_file(data + "/own-icons/0123456789abcdef.png", png);
+	c.icons["netflix"] = "0123456789abcdef.png";
+	UserConfig back;
+	std::map<std::string, std::string> icons;
+	eq(read_backup(backup_json(c, data, "1"), back, icons) && same_config(back, c) && icons["0123456789abcdef.png"] == png, true, "phone: the settings and the icons come back from a copy");
+	eq(read_backup("{\"config\":{}}", back, icons) || read_backup("x", back, icons), false, "phone: another file is not a copy");
+	UserConfig odd = parse_config(R"({"icons":{"a":"../../x.png"},"links":[{"id":"netflix","url":"https://a.b","title":"x"},{"id":"link:abcdef12","url":"file:///etc","title":"x"}],"names":{"a":5}})");
+	eq(odd.icons.empty() && odd.links.empty() && odd.names.empty(), true, "phone: nothing odd gets in through the settings file");
+	system(("rm -rf " + data).c_str());
+}
+
+/** The logo alone out of an icon (Icon style). */
+void logos () {
+	auto icon = [] (std::array<int, 4> ground) { Pixels p; p.w = p.h = 100; for (int i = 0; i < 10000; i++) for (int v : ground) p.rgba.push_back((unsigned char)v); return p; };
+	auto box = [] (Pixels &p, int x, int y, int w, int h, std::array<int, 3> c) { for (int j = y; j < y + h; j++) for (int i = x; i < x + w; i++) { for (int k = 0; k < 3; k++) p.rgba[(j * 100 + i) * 4 + k] = (unsigned char)c[k]; p.rgba[(j * 100 + i) * 4 + 3] = 255; } };
+	auto alpha = [] (const std::shared_ptr<Pixels> &p, int x, int y) { return p ? (int)p->rgba[((size_t)y * p->w + x) * 4 + 3] : -1; };
+	auto size = [] (const std::shared_ptr<Pixels> &p) { return p ? std::to_string(p->w) + "x" + std::to_string(p->h) : std::string("none"); };
+
+	Pixels red = icon({255, 255, 255, 255});          // a white triangle's place in a red button on white, a dark word beside it
+	box(red, 10, 30, 40, 40, {255, 0, 0}); box(red, 25, 45, 10, 10, {255, 255, 255}); box(red, 60, 30, 30, 40, {30, 30, 30});
+	auto a = logo_shape(red);
+	eq(size(a), std::string("82x42"), "logo: cut to its edges");
+	eq(alpha(a, 6, 6) > 250 && alpha(a, 60, 20) > 250 && alpha(a, 20, 20) < 5 && alpha(a, 45, 20) < 5, true, "logo: both its colours are of it, the hole in it and the gap are not");
+
+	Pixels clear = icon({0, 0, 0, 0});
+	box(clear, 30, 30, 40, 40, {0, 0, 0});
+	eq(size(logo_shape(clear)), std::string("42x42"), "logo: on a see-through icon, a black one too");
+
+	Pixels glow = icon({0, 20, 20, 255});             // a bright bar in a soft glow
+	for (int y = 0; y < 100; y++) for (int x = 0; x < 100; x++) { int v = std::max(0, 90 - 3 * std::max(std::abs(x - 50), std::abs(y - 50))); box(glow, x, y, 1, 1, {v, 20 + v, 20 + v}); }
+	box(glow, 25, 42, 50, 16, {255, 255, 255});
+	eq(size(logo_shape(glow)), std::string("52x18"), "logo: a glow round it is left out");
+
+	Pixels photo = icon({40, 80, 120, 255});
+	box(photo, 4, 4, 92, 92, {200, 180, 60});
+	eq(size(logo_shape(photo)) + size(logo_shape(icon({9, 9, 9, 255}))), std::string("nonenone"), "logo: a picture has none, nor has one plain colour");
+	float w, h, w2, h2;
+	logo_size(100, 100, 200, w, h); logo_size(400, 100, 200, w2, h2);
+	eq(w2 > w && h2 < h && w2 <= 152 && h <= 120, true, "logo: a wide one is wider and lower than a square one, all within the tile");
+	eq(shape_png(*a).substr(1, 3), std::string("PNG"), "logo: as a PNG file");
+}
+
+/** The slideshow's order (ui/deck.h). */
+void deck () {
+	std::mt19937 rng(7);
+	S files = {"a", "b", "c", "d", "e"}, got;
+	std::string last;
+	Deck d;
+	for (int i = 0; i < 6; i++) got.push_back(last = d.next(files, last, false, rng));
+	eq(got, S{"a", "b", "c", "d", "e", "a"}, "slideshow: in the list's order");
+	bool all = true, twice = false, listed = true;
+	for (int round = 0; round < 200; round++) {
+		S seen;
+		for (int i = 0; i < 5; i++) { std::string n = d.next(files, last, true, rng); twice = twice || n == last; seen.push_back(last = n); }
+		listed = listed && seen == files;
+		std::sort(seen.begin(), seen.end());
+		all = all && seen == files;
+	}
+	eq(S{show(all), show(twice), show(listed)}, S{"true", "false", "false"}, "shuffled: every one once before any again, none twice in a row");
+	// the saver shuffles by turns with a slideshow in the list's order: still never the same one again
+	for (int i = 0; i < 500; i++) { std::string n = d.next(files, last, i / 3 % 2, rng); twice = twice || n == last; last = n; }
+	eq(show(twice), std::string("false"), "in order and shuffled by turns: none twice in a row");
+	eq(d.next({"x"}, "x", true, rng) + d.next({}, "x", true, rng), std::string("x"), "one picture, and none");
+}
+
 int main () {
+	deck();
+	logos();
+	phone();
 	v210();
 	collection();
 	updates();

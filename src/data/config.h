@@ -62,12 +62,22 @@ struct LayoutConfig {
 	std::map<std::string, std::array<int, 4>> cards;     // "clock" … "quote": x, y, w, h on the 1920 x 1080 screen
 };
 
+/** A web page as a tile, added from the phone: it opens in the TV's browser. */
+struct WebLink {
+	std::string id;              // "link:" and a short code: the tile's key
+	std::string url, title;
+	bool operator== (const WebLink &o) const { return id == o.id && url == o.url && title == o.title; }
+};
+
 struct UserConfig {
 	std::string language = "auto";
 	std::optional<std::vector<std::string>> appIds;      // null: the TV's order
 	std::optional<std::vector<std::string>> hiddenIds = std::vector<std::string>();   // null: old settings, see apporder
 	std::vector<std::string> sourceIds;
 	std::optional<std::vector<std::string>> tileOrder;
+	std::map<std::string, std::string> names;            // a tile's own name, by its key (an app, an input, a web page)
+	std::map<std::string, std::string> icons;            // a tile's own icon, by its key: a file in the data folder's own-icons
+	std::vector<WebLink> links;
 	bool useHomebrew = true;
 	bool closeHome = true;
 	bool replaceHome = false;
@@ -78,6 +88,8 @@ struct UserConfig {
 	bool hookBoot = true;
 	std::string theme = "dusk";      // black grey dusk
 	int iconScale = ranges::iconScale.def;
+	std::string iconStyle = "original";       // original, or the logos alone in one colour (gfx/mono.h) on a tile: dark light accent glass
+	std::vector<std::string> plainIcons;       // the tiles that keep their own icon in any style, by their keys
 	bool showLabels = true;
 	bool labelsSelectedOnly = false;
 	int rows = 1;
@@ -114,6 +126,13 @@ std::vector<int> range_values (const Range &r);
 extern const std::vector<std::string> LANG_SETTINGS;
 extern const std::vector<int> SAVER_MINUTES;
 extern const std::vector<std::string> NEWS_COUNTRIES;
+extern const std::vector<std::string> ICON_STYLES;
 bool valid_calendar_source (const std::string &s);
 std::string normalize_feed_url (const std::string &raw);
 bool valid_feed_url (const std::string &url);
+bool valid_link_id (const std::string &id);
+/** A file name of own-icons (16 hex digits and .png). */
+bool valid_icon_file (const std::string &name);
+/** A name typed for a tile: no control characters, trimmed, 40 characters at most. */
+std::string tidy_name (const std::string &raw);
+constexpr size_t MAX_CALENDARS = 8, MAX_FEEDS = 8, MAX_LINKS = 40, MAX_WALLPAPERS = 400;

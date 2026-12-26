@@ -1,4 +1,4 @@
-// Settings → Home screen → How the launcher opens (screens/HomeMethod.tsx): the four ways, the one that is on ticked, and for the
+// Settings → Home screen → How the launcher opens (screens/HomeMethod.tsx): the ways, the one that is on ticked, and for the
 // focused one how it works, its pros and cons. OK on another way hands it to on_pick, which asks in a question (Cancel or Switch)
 // before switching, so a stray press never changes what the Home button does.
 #pragma once
@@ -11,7 +11,8 @@
 
 class HomeMethod {
 public:
-	/** OK on a way that can be switched to (not the one on, not blocked, nothing switching): ask, then switch. */
+	/** OK on a way that can be switched to (not the one on, not blocked, nothing switching): ask, then switch. While Home Chooser
+	 *  decides: "chooser" to open it, "none" to switch off a way of the launcher's that is on beside it. */
 	std::function<void(const std::string &mode)> on_pick;
 	std::function<void()> on_close;
 

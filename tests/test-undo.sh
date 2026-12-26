@@ -29,7 +29,9 @@ home () {
 }
 case "$*" in
 	*setPreloadPolicy*) echo "$*" | sed 's/.*"isEnabled":\([a-z]*\).*/\1/' > "$st/preload"; echo "$ok" ;;
-	*listApps*) printf '{"returnValue":true,"apps":[{"id":"com.webos.app.home"}'; [ -f "$T/media/developer/apps/usr/palm/applications/tld.my.simplelauncher/appinfo.json" ] && printf ',{"id":"tld.my.simplelauncher"}'; echo ']}' ;;
+	*listApps*) printf '{"returnValue":true,"apps":[{"id":"com.webos.app.home"}'; late=$(cat "$st/late" 2>/dev/null || echo 0); [ "$late" -gt 0 ] && echo $((late - 1)) > "$st/late"
+		{ [ -f "$T/media/developer/apps/usr/palm/applications/tld.my.simplelauncher/appinfo.json" ] || [ "$late" -gt 0 ]; } && printf ',{"id":"tld.my.simplelauncher"}'; echo ']}' ;;
+	*/dev/remove*) rm -rf "$T/media/developer/apps/usr/palm/applications/tld.my.simplelauncher"; echo "$ok" ;;
 	*/running*) echo '{"returnValue":true,"running":[]}' ;;
 	*getForegroundAppInfo*) printf '{"returnValue":true,"appId":"%s"}\n' "$(cat "$st/front")" ;;
 	*launchDefaultApp*) a=$(sed -n 's/.*"home":"\([^"]*\)".*/\1/p' "$st/record"); echo "${a:-com.webos.app.home}" > "$st/front"; echo "$ok" ;;
@@ -130,11 +132,18 @@ tv 10.3.2-33; said=$(for m in default mount default none mount default; do way $
 check "webOS 25: one way after another: each is taken" "$said" "ok default ok mount ok default ok none ok mount ok default "
 uninstall
 check "webOS 25: one way after another, then uninstalled: the TV as before, no file left" "$(state)" "$before"
+# Settings → Uninstall the launcher. The TV's list of apps names it for some seconds more (seen on webOS 10.3.2)
+for m in none default mount; do
+	tv 10.3.2-33; way $m >/dev/null; sh "$A/tools/guard.sh" sync on >/dev/null 2>&1; echo 4 > "$T/st/late"; sh "$A/tools/guard.sh" uninstall >/dev/null 2>&1
+	n=0; while { [ -d "$T/media/developer/simplelauncher" ] || [ -d "$T/media/developer/launcher-guard" ]; } && [ "$n" -lt 40 ]; do /bin/sleep 0.2; n=$((n + 1)); done; settled
+	check "webOS 25, $m: uninstalled from Settings, the TV's list late: its data deleted" "$(ls -d "$T/media/developer/simplelauncher" "$T/media/developer/launcher-guard" 2>/dev/null)" ""
+	check "webOS 25, $m: uninstalled from Settings: the TV as before, no file left" "$(state)" "$before"
+done
 tv 7.6.0-1; for m in mount none mount mount; do way $m >/dev/null; done; uninstall
 check "webOS 22: the Swap off and on again, then uninstalled: the TV as before, no file left" "$(state)" "$before"
 tv 7.6.0-1; way mount >/dev/null; rm -rf "$A"; home_opens >/dev/null
 check "webOS 22: the Home button before the check has run: LG Home all the same" "$(home_opens)" "com.webos.app.home"
-WAIT_ROUNDS=2 sh "$T/media/developer/launcher-guard/guard.sh" check >/dev/null 2>&1
+WAIT_ROUNDS=2 sh "$T/media/developer/launcher-guard/guard.sh" check >/dev/null 2>&1; settled
 check "webOS 22: and then the check: the TV as before, no file left" "$(state)" "$before"
 for r in 5.6.1-1 10.3.2-33; do
 	tv $r; way default >/dev/null
@@ -147,5 +156,25 @@ for r in 5.6.1-1 10.3.2-33; do
 	rm -f "$T/st/settings-dead"
 	check "webOS $r: and works at the next try" "$(way none)$(state | grep '^record=')" "ok none$(echo "$before" | grep '^record=')"
 done
+
+# Home Chooser (webosbrew) decides what Home opens: none of the ways goes on beside it, and one that is on can be switched off.
+chosen () { mkdir -p "$T/var/lib/webosbrew/homechooser" "$A/../org.webosbrew.homechooser" "$A/../com.example.other"; printf '%s\n' "$1" > "$T/var/lib/webosbrew/homechooser/home"; }
+by () { sh "$A/tools/homemode.sh" status | sed -n 's/^chooser=//p'; }
+tv 10.3.2-33
+check "Home Chooser not there: nothing said" "$(by)" ""
+chosen $ID; check "Home Chooser: this launcher chosen" "$(by)" "$ID"
+chosen com.example.other; check "Home Chooser: another one chosen" "$(by)" "com.example.other"
+before=$(state)
+check "Home Chooser: no way goes on beside it" "$(way default) / $(way mount)" "failed default: Home Chooser decides what Home opens / failed mount: Home Chooser decides what Home opens"
+sh "$A/tools/homemode.sh" run default >/dev/null; said=$(cat "$T/tmp/launcher-homemode.result")
+sh "$A/tools/helper.sh" run >/dev/null; said="$said / $(cat "$T/tmp/launcher-homemode.result")"
+check "Home Chooser: nor from the launcher, the Helper either" "$said" "failed default: Home Chooser decides what Home opens / failed helper: Home Chooser decides what Home opens"
+check "Home Chooser: and nothing was changed on the TV" "$(state)" "$before"
+check "Home Chooser: the next switch is not held up" "$(ls "$T"/tmp/*.lock 2>/dev/null)" ""
+chosen com.webos.app.home; check "Home Chooser: LG Home in its file is no choice" "$(by)" ""
+printf 'a b"; reboot' > "$T/var/lib/webosbrew/homechooser/home"; check "Home Chooser: nor is what is no app's id" "$(by)" ""
+chosen com.example.gone; check "Home Chooser: nor an app that is not installed" "$(by)" ""
+chosen com.example.other; rm -rf "$A/../org.webosbrew.homechooser"; check "Home Chooser uninstalled: its file decides nothing" "$(by) $(way default)" " ok default"
+chosen com.example.other; check "Home Chooser came later: the way that is on can be switched off" "$(way none)$(sh "$A/tools/homemode.sh" status | grep '^mode=')" "ok nonemode=none"
 rm -rf "$R"
 exit $fail

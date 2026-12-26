@@ -19,7 +19,7 @@ is **not** covered by that licence.
 | libatomic, libstdc++ and libgcc (GCC) | GPL 3 with the GCC Runtime Library Exception | `libatomic` bundled; the C++ runtime is linked into the program |
 | [nlohmann/json](https://github.com/nlohmann/json) | MIT, © Niels Lohmann | [third_party/nlohmann](third_party/nlohmann/LICENSE.MIT), compiled in |
 | [pugixml](https://pugixml.org) | MIT, © Arseny Kapoulkine | [third_party/pugixml](third_party/pugixml/LICENSE.md), compiled in (reads RSS and Atom) |
-| [QR Code generator](https://www.nayuki.io/page/qr-code-generator-library) | MIT, © Project Nayuki | [third_party/qrcodegen](third_party/qrcodegen/LICENSE.txt), compiled in (the QR code of a news headline) |
+| [QR Code generator](https://www.nayuki.io/page/qr-code-generator-library) | MIT, © Project Nayuki | [third_party/qrcodegen](third_party/qrcodegen/LICENSE.txt), compiled in (the QR codes of a news headline and of the phone page) |
 | [Inter](https://rsms.me/inter/) typeface | SIL Open Font License 1.1, © The Inter Project Authors | `fonts/inter-*.ttf`; licence text in [fonts/OFL-inter.txt](fonts/OFL-inter.txt) |
 | Poppins typeface | SIL Open Font License 1.1, © The Poppins Project Authors | `fonts/poppins-*.ttf`; licence text in [fonts/OFL-poppins.txt](fonts/OFL-poppins.txt) |
 | Oswald typeface | SIL Open Font License 1.1, © The Oswald Project Authors | `fonts/oswald-*.ttf`; licence text in [fonts/OFL-oswald.txt](fonts/OFL-oswald.txt) |
@@ -45,8 +45,8 @@ back to a plain text tile without its icon, so removal doesn't break anything.
 ## Wallpaper collection
 
 The photos of the wallpaper collection (Settings → Wallpaper → Picture → *Collection*) are not in this repository or in the
-package: they are files of the [`wallpapers-2`](https://github.com/fardroid/Simple-LG-launcher/releases/tag/wallpapers-2) release (their previews, of `wallpapers-1`),
-listed in [`repo/wallpapers.json`](repo/wallpapers.json), and the TV downloads only the ones you tick. They come from
+package, but for one, *Dusk in Val Sinestra* (`assets/app/first-wallpaper.jpg`, `first-wallpaper.jpg` in the package): they are files of the [`wallpapers-2`](https://github.com/fardroid/Simple-LG-launcher/releases/tag/wallpapers-2) release (their previews, of `wallpapers-1`),
+listed in [`repo/wallpapers.json`](repo/wallpapers.json), and the TV downloads only the ones you tick (a new installation starts with the mountains ticked). They come from
 [Wikimedia Commons](https://commons.wikimedia.org/) (its featured pictures) and keep their own licences, below. They were
 scaled and cropped to 1920×1080 and sharpened a little (an unsharp mask); the licences marked SA ask that these copies stay under the same licence. Each one's
 author, licence and source are listed below. None of the authors endorses this project. The collection's fourth group, *Abstract*,

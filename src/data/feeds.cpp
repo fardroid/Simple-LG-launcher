@@ -1,5 +1,6 @@
 #include "data/feeds.h"
 
+#include "data/config.h"
 #include "core/log.h"
 #include "data/htmltext.h"
 #include "sys/http.h"
@@ -435,6 +436,31 @@ std::optional<NewsData> news_from_json (const std::string &raw) {
 
 bool news_fresh (const std::optional<NewsData> &d, const std::string &key, double now) {
 	return d && d->key == key && now - d->at < NEWS_FRESH_MS;
+}
+
+std::string feed_of_page (const std::string &html, const std::string &page) {
+	std::string low = html.substr(0, 512 << 10);
+	for (auto &c : low) c = (char)tolower((unsigned char)c);
+	for (size_t at = 0; (at = low.find("<link", at)) != std::string::npos; at += 5) {
+		size_t end = low.find('>', at);
+		if (end == std::string::npos) break;
+		std::string tag = low.substr(at, end - at);
+		if (tag.find("application/rss+xml") == std::string::npos && tag.find("application/atom+xml") == std::string::npos) continue;
+		size_t h = tag.find("href=");
+		if (h == std::string::npos || h + 6 >= tag.size()) continue;
+		char q = tag[h + 5];
+		bool quoted = q == '"' || q == '\'';
+		size_t from = at + h + (quoted ? 6 : 5), to = quoted ? low.find(q, from) : low.find_first_of(" \t\r\n>", from);
+		if (to == std::string::npos || to > end) to = end;
+		std::string url = html.substr(from, to - from);
+		for (size_t a; (a = url.find("&amp;")) != std::string::npos;) url.erase(a + 1, 4);
+		size_t scheme = page.find("://"), root = scheme == std::string::npos ? std::string::npos : page.find_first_of("/?#", scheme + 3);
+		if (url.rfind("//", 0) == 0) url = page.substr(0, scheme + 1) + url;
+		else if (!url.empty() && url[0] == '/') url = page.substr(0, root) + url;
+		else if (url.find("://") == std::string::npos) url = page.substr(0, root) + (root == std::string::npos ? "/" : page.substr(root, page.rfind('/') + 1 - root)) + url;
+		if (valid_feed_url(url)) return url;
+	}
+	return "";
 }
 
 std::optional<NewsData> fetch_news (const std::vector<std::string> &urls, const std::string &key, std::string *why) {

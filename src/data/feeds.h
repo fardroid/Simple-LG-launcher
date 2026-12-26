@@ -40,6 +40,8 @@ int headlines_per_page (double height, double k);
 std::pair<long, std::string> age_of (long long at, long long now);
 /** A date as feeds write it (RFC 822 "Tue, 03 Nov 2026 08:00:00 GMT", or ISO 8601), in ms; 0 when unreadable. */
 long long parse_date (const std::string &s);
+/** The address of the feed a web page names for itself (<link rel="alternate" type="application/rss+xml">); empty: none. */
+std::string feed_of_page (const std::string &html, const std::string &page_url);
 /** Bytes in the encoding they say they are in (Content-Type, else the XML declaration, else UTF-8), as UTF-8. */
 std::string decode_text (const std::string &bytes, const std::string &content_type);
 

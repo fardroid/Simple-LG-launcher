@@ -11,6 +11,10 @@
 const std::vector<int> INTERVAL_VALUES = {10, 30, 60, 300, 900, 1800, 3600};
 const std::vector<std::string> CLOCK_FONT_IDS = {"inter", "tv", "poppins", "oswald", "mono", "serif"};
 
+std::string icon_style_text (std::string v) {
+	return v == "dark" ? tr("Dark tiles", "Тёмные плитки") : v == "light" ? tr("Light tiles", "Светлые плитки") : v == "accent" ? tr("Theme colour", "В цвет темы") : v == "glass" ? tr("Glass", "Стекло") : tr("As they are", "Как есть");
+}
+
 namespace {
 
 using Get = std::function<bool(const UserConfig &)>;
@@ -24,10 +28,6 @@ std::vector<Pref> group (const std::string &heading, std::vector<Pref> rows) {
 	return rows;
 }
 Pref only (Get when, Pref p) { p.when = when; return p; }
-
-std::string mode_short (const std::string &mode) {
-	return mode.empty() ? tr("Unknown", "Неизвестно") : mode == "default" ? tr("Home app", "Штатно") : mode == "mount" ? tr("Swap", "Подмена") : mode == "helper" ? tr("Helper", "Помощник") : tr("Off", "Выкл.");
-}
 
 Pref toggle (const char *id, const char *tab, std::string label, std::string description, Getter<bool> get, Setter<bool> set) {
 	Pref p;
@@ -150,6 +150,8 @@ std::vector<Pref> base_prefs () {
 	append(out, group(tr("App row", "Ряд приложений"), {
 		range("iconScale", "look", tr("Icon size", "Размер значков"), tr("How big the app tiles are.", "Насколько крупные плитки приложений."),
 			ranges::iconScale, [] (const UserConfig &c) { return c.iconScale; }, [] (UserConfig c, int v) { c.iconScale = v; return c; }, pct),
+		choice<std::string>("iconStyle", "look", tr("Icon style", "Стиль иконок"), tr("As they are, or only their logos in one colour, on tiles that are all the same. Glass: the tiles are of the same glass as the widgets, with its settings.", "Как есть или одни логотипы одного цвета на одинаковых плитках. Стекло: плитки из того же стекла, что и виджеты, с теми же настройками."),
+			ICON_STYLES, [] (const UserConfig &c) { return c.iconStyle; }, [] (UserConfig c, std::string v) { c.iconStyle = v; return c; }, icon_style_text),
 		choice<std::string>("showLabels", "look", tr("App names", "Названия приложений"), tr("A name under each tile, only under the selected one, or none (only the icons).", "Подпись под каждой плиткой, только под выбранной или никакой (только значки)."),
 			SV{"all", "selected", "none"}, labels_of, [] (UserConfig c, std::string v) { c.showLabels = v != "none"; c.labelsSelectedOnly = v == "selected"; return c; }, labels_text),
 		range("sideMargin", "look", tr("Side margin", "Поля по бокам"), tr("Space left and right of the row.", "Отступ слева и справа от ряда."),
@@ -170,11 +172,11 @@ std::vector<Pref> base_prefs () {
 		choice<std::string>("plates", "look", tr("Card background", "Подложка виджетов"), tr("Light or dark, in the theme's hue. Neutral: only the glass. Auto: light or dark by the picture behind. Off: the text right on the picture, with a shadow.", "Светлая или тёмная — в оттенке темы. Нейтральная — только стекло. Авто — светлая или тёмная по картинке за виджетами. Выкл. — текст прямо на картинке, с тенью."),
 			SV{"none", "auto", "light", "neutral", "dark"}, [] (const UserConfig &c) { return c.plates; }, [] (UserConfig c, std::string v) { c.plates = v; return c; }, plate_text),
 		// the glass of every plate: the widgets' and the row's (shown while either has one)
-		only([] (const UserConfig &c) { return c.wallpaper.mode != "gradient" && (c.plates != "none" || c.rowPlate); },
+		only([] (const UserConfig &c) { return c.wallpaper.mode != "gradient" && (c.plates != "none" || c.rowPlate || c.iconStyle == "glass"); },
 			choice<std::string>("glass", "look", tr("Glass", "Стекло"), tr("Frosted: the cards blur the picture behind them. Liquid: they also bend it at their edges, like thick glass.", "Матовое: виджеты размывают картинку под собой. Жидкое: ещё и преломляют её у краёв, как толстое стекло."),
 				SV{"off", "frost", "liquid"}, [] (const UserConfig &c) { return c.glass ? c.glassKind : std::string("off"); },
 				[] (UserConfig c, std::string v) { c.glass = v != "off"; if (v != "off") c.glassKind = v; return c; }, glass_text)),
-		only([] (const UserConfig &c) { return c.wallpaper.mode != "gradient" && c.glass && (c.plates != "none" || c.rowPlate); },
+		only([] (const UserConfig &c) { return c.wallpaper.mode != "gradient" && c.glass && (c.plates != "none" || c.rowPlate || c.iconStyle == "glass"); },
 			range("frost", "look", tr("Frost", "Матовость"), tr("How much the glass blurs the picture behind it: 100% is the most; off leaves it clear, so that liquid glass only bends it.", "Насколько стекло размывает картинку под собой: 100% — сильнее всего; если выключить, стекло прозрачное, и жидкое стекло только преломляет картинку."),
 				ranges::frost, [] (const UserConfig &c) { return c.frost; }, [] (UserConfig c, int v) { c.frost = v; return c; }, [] (int v) { return v == 0 ? tr("Off", "Выкл.") : pct(v); })),
 		toggle("shadows", "look", tr("Shadows", "Тени"), tr("A soft shadow under the clock and the cards. Without it the TV has a little less to draw.", "Мягкая тень под часами и виджетами. Без неё ТВ рисует экран чуть легче."),
@@ -235,6 +237,10 @@ std::vector<Pref> base_prefs () {
 	}));
 
 	// ----- Home screen -----
+	out.push_back(action("phone", "home", tr("Set up from a phone", "Настроить с телефона"),
+		tr("Shows a code to scan: the apps, the wallpaper, calendars, news and the city can then be set in the phone's browser, in the same network. Nothing to install on the phone.",
+			"Покажет код: отсканируйте его, и приложения, обои, календари, новости и город можно настроить в браузере телефона в той же сети. На телефон ничего ставить не нужно."),
+		[] (const UserConfig &, const SystemInfo &) { return std::string(); }));
 	out.push_back(action("language", "home", tr("Language", "Язык"), tr("The language of the launcher. \"Same as the TV\" follows the TV's own language.", "Язык лаунчера. «Как на ТВ» следует языку самого телевизора."),
 		[] (const UserConfig &c, const SystemInfo &) { return lang_name(c.language); }));
 	out.push_back(toggle("pointer", "home", tr("Magic Remote pointer", "Курсор Magic Remote"),
@@ -318,6 +324,10 @@ std::vector<Pref> built;
 
 }  // namespace
 
+std::string mode_short (const std::string &mode) {
+	return mode.empty() ? tr("Unknown", "Неизвестно") : mode == "default" ? tr("Home app", "Штатно") : mode == "mount" ? tr("Swap", "Подмена") : mode == "helper" ? tr("Helper", "Помощник") : mode == "chooser" ? "Home Chooser" : tr("Off", "Выкл.");
+}
+
 std::string interval_text (int seconds) {
 	if (seconds < 60) return count(seconds, "second", "seconds", "секунда", "секунды", "секунд");
 	if (seconds < 3600) return count(seconds / 60, "minute", "minutes", "минута", "минуты", "минут");
@@ -337,6 +347,7 @@ UserConfig reset_look (const UserConfig &c) {
 	UserConfig d, first = fresh_config(), out = c;
 	out.theme = d.theme;
 	out.iconScale = d.iconScale;
+	out.iconStyle = d.iconStyle;
 	out.showLabels = true;
 	out.labelsSelectedOnly = false;
 	out.sideMargin = d.sideMargin;

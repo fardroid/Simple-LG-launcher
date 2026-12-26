@@ -46,7 +46,7 @@ public:
 	bool lifting () const { return lifting_; }
 
 	void set_items (const std::vector<TileModel> &items);
-	void set_config (const UserConfig &c) { cfg_ = c; set_current_theme(c.theme); board_dirty_ = true; }
+	void set_config (const UserConfig &c) { cfg_ = c; set_current_theme(c.theme); set_icon_style(c.iconStyle); board_dirty_ = true; }
 	void set_lang (const std::string &lang, bool h24) { lang_ = lang; h24_ = h24; board_dirty_ = true; }
 	void set_wallpaper (const Wallpaper *w) { wp_ = w; }
 	/** The weather, when it is on and known (null otherwise). */
@@ -158,6 +158,7 @@ private:
 	std::vector<TileModel> items_;
 	std::vector<TileAnim> anim_;
 	RowsPosition pos_;
+	bool used_ = false;          // a key or the pointer since the start
 	RowView rows_[2];
 	std::string open_;
 	TexturePtr open_picture_;
