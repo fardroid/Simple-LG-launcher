@@ -993,6 +993,8 @@ void check_update (AfterCheck after = AfterCheck::nothing) {
 }
 
 void install_update ();
+bool updated_on_disk ();
+void start_again_updated ();
 
 // For testing with no remote ({"open":"update:install"}): the question answered with Install by itself
 bool test_install = false;
@@ -1071,7 +1073,8 @@ void install_update () {
 		for (int i = 0, r = -1; ok && r < 0 && i < 130; i++) {
 			std::this_thread::sleep_for(std::chrono::seconds(2));
 			r = install_result(hbc_exec("cat " + result + " 2>/dev/null; true", 4000), said);
-			if (r == 1) return;
+			// the installer closes the launcher, but not where it runs as the TV's Home (the Swap): there it starts again by itself
+			if (r == 1) { post_main([] { if (updated_on_disk()) start_again_updated(); }); return; }
 		}
 		std::string why = ok && said.empty() ? tr("no answer from the TV's installer", "установщик ТВ не ответил") : tr("the TV's installer refused it", "установщик ТВ отказал") + (said.empty() ? "" : ": " + said);
 		post_main([why] {
@@ -2165,6 +2168,18 @@ bool updated_on_disk () {
 	return started_as.known && now.known && (now.dev != started_as.dev || now.ino != started_as.ino || now.mtime != started_as.mtime);
 }
 
+/** A new version is on the disk and this one still runs: it ends, and the TV opens the new one. */
+void start_again_updated () {
+	static bool ending = false;
+	if (ending) return;
+	ending = true;
+	logf("an update is installed: starting again as the new version");
+	run_background([] {
+		hbc_exec("( setsid nohup sh -c 'sleep 1; luna-send -n 1 luna://com.webos.applicationManager/launch \"{\\\"id\\\":\\\"" + RUN_ID + "\\\"}\"' </dev/zero >/dev/null 2>&1 & ); echo ok", 5000);
+		post_main([] { app.running = false; });
+	});
+}
+
 const double RAISE_LATEST_MS = 400;
 void raise_window () {
 	app.raise_at = -1;
@@ -2869,9 +2884,7 @@ int main (int argc, char **argv) {
 					if (ev.window.event == SDL_WINDOWEVENT_FOCUS_GAINED || ev.window.event == SDL_WINDOWEVENT_SHOWN) {
 						if (!app.front) { mark_alive(); if (AS_HOME || app.helper_on) app.name_at = now + 3000; }
 						if (!app.front && updated_on_disk()) {
-							logf("an update is installed: starting again as the new version");
-							hbc_exec("( setsid nohup sh -c 'sleep 1; luna-send -n 1 luna://com.webos.applicationManager/launch \"{\\\"id\\\":\\\"" + RUN_ID + "\\\"}\"' </dev/zero >/dev/null 2>&1 & ); echo ok", 5000);
-							app.running = false;
+							start_again_updated();
 						}
 						// the apps and inputs again: the TV adds an app of its own for a device switched on over HDMI (its CEC
 						// name, e.g. com.webos.app.hdmi2 "Xiaomi OTT") and takes it away when the device goes

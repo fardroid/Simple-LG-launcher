@@ -1234,6 +1234,8 @@ static void updates () {
 		const std::string set = "/usr/bin/sed 's/2.8.2/2.8.3/' " + d + "/appinfo.json > " + d + "/n; cp " + d + "/n " + d + "/appinfo.json";
 		eq(run(set + "; echo '{\"state\":\"installed\"}'; exec /bin/sleep 5"), std::string("1||opened|gone"), "update: installed: the launcher is opened, the package deleted");
 		eq(run("echo '{\"returnValue\":false,\"errorText\":\"not enough space\"}'"), std::string("0|not enough space|not opened|kept"), "update: refused: the installer's own reason, at once");
+		// as webOS 10.3.2 says it, with the subscription going on
+		eq(run("echo '{\"statusValue\":24,\"details\":{\"errorCode\":-5,\"simpleStatus\":\"install\",\"state\":\"install failed\",\"reason\":\"IPK Extraction Failure\"},\"id\":\"x\"}'; exec /bin/sleep 5"), std::string("0|IPK Extraction Failure|not opened|kept"), "update: a broken package: the reason, with no wait");
 		eq(run("exit 0"), std::string("0||not opened|kept"), "update: the installer ends without a word: said after 30 s, not 4 minutes");
 		eq(run("( /bin/sleep 0.1; " + set + " ) & exit 0"), std::string("1||opened|gone"), "update: luna-send ends early, the TV installs all the same");
 		eq(install_result("", why), -1, "update: nothing yet");
