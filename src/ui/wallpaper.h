@@ -20,8 +20,10 @@ float frost_blur (int strength);
 
 class Wallpaper {
 public:
+	/** Settings closed: what was made ahead is let go (2 MB of video memory each). */
+	void drop_frost () { ahead_ = false; glass_cache_.clear(); }
 	/** Settings opened: the glass for the Frost steps beside the one in use is made ahead, so even the first step shows at once. */
-	void prepare_frost () { if (!cur_.small) return; own_cache(); make_ahead(frost_ - ranges::frost.step); make_ahead(frost_ + ranges::frost.step); }
+	void prepare_frost () { ahead_ = true; if (!cur_.small) return; own_cache(); make_ahead(frost_ - ranges::frost.step); make_ahead(frost_ + ranges::frost.step); }
 	/** The glass of the picture on screen was made again (another Frost): what is drawn with it has to be drawn again. */
 	std::function<void()> on_glass;
 	/** A picture could not be shown: the one before it stays. `is` and `most`: bytes for `file`, pixels for `pixels`. */
@@ -93,6 +95,7 @@ private:
 	int glass_frost_ = -1;                 // the step cur_.glass is of
 	void own_cache ();
 	void make_ahead (int frost);
+	bool ahead_ = false;                   // Settings is open: the steps beside the one in use are kept
 	bool loading_ = false, settled_ = false, saver_ = false, keep_ = false;
 	double step_ms () const;
 	float dim_ = 0;

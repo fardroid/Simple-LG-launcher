@@ -43,8 +43,9 @@ std::shared_ptr<Pixels> cover (const Pixels &, int, int) { return pixels(64, 36)
 void blur (Pixels &, float) {}
 BrightnessMap map_from_pixels (const unsigned char *) { return {}; }
 const Theme &theme_named (const std::string &) { return theme; }
-Texture::~Texture () {}
-TexturePtr make_texture (const Pixels &) { return std::make_shared<Texture>(); }
+static int alive;
+Texture::~Texture () { alive--; }
+TexturePtr make_texture (const Pixels &) { alive++; return std::make_shared<Texture>(); }
 namespace gfx {
 void rect (Rect, float, Color) {}
 void image (const Texture &, Rect, float, float, Color, float, Rect, const Color *) {}
@@ -81,6 +82,9 @@ int main () {
 			if (w.shown() != shown) changes++;
 			shown = w.shown();
 		}
+		// the change over, the picture before it and its glass are gone, with nothing drawn
+		w.update(now_ms() + 1500);
+		if (alive != 2) { failed++; printf("FAIL after a change %d textures are kept, wanted the picture and its glass\n", alive); }
 		if (changes != 10) { failed++; printf("FAIL the slideshow goes on after a change%s (%d of 10)\n", reading ? " made while a picture is being read" : "", changes); }
 	}
 	{

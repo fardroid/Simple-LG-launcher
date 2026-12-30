@@ -18,8 +18,12 @@ namespace pictures {
 void set_dirs (const std::string &splash_dir, const std::string &shot_dir);
 /** Looks up the start-up pictures of these apps, one after another, and makes the copies that are missing. */
 void prepare (const std::vector<std::string> &ids);
-/** This app may close soon (its tile is selected, or it is in front): its start-up picture is loaded. */
+/** This app comes to the front, over the launcher: its start-up picture is loaded, the only one kept (2 MB of video memory). */
 void want (const std::string &id);
+/** That picture has come (it is read off the main thread, after the app is already in front). */
+extern std::function<void()> on_kept;
+/** The launcher is in front again: none is kept. */
+void drop ();
 /** The app's start-up picture; null: it has none, or it is not loaded yet. */
 TexturePtr splash (const std::string &id);
 

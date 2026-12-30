@@ -23,23 +23,16 @@ namespace {
 
 const int SPLASH_W = 960, SPLASH_H = 540;        // 2 MB of video memory each
 const int SHOT_W = 1280, SHOT_H = 720;           // 3.7 MB
-const size_t SPLASHES = 6;                       // kept loaded, the last used ones
 
 std::string splash_dir, shot_dir;
 bool refused = false, shot_dir_ready = false;
 
-struct Kept { TexturePtr tex; double used = 0; };
-std::map<std::string, Kept> splashes;
 std::map<std::string, std::string> files;        // an app's start-up picture: the copy's path, empty when it has none
-std::set<std::string> asked, loading;
+std::set<std::string> asked;
 std::deque<std::string> queue;
 bool looking = false;
-std::string wanted;       // the selected tile's app: loaded as soon as its picture is known
-
-void trim () {
-	while (splashes.size() > SPLASHES)
-		splashes.erase(std::min_element(splashes.begin(), splashes.end(), [] (const auto &a, const auto &b) { return a.second.used < b.second.used; }));
-}
+std::string wanted, loading;        // the app in front, whose picture is kept, and the one being read
+TexturePtr kept;
 
 std::string copy_name (const std::string &source, const std::string &version) {
 	unsigned long long h = 1469598103934665603ULL;          // FNV-1a
@@ -151,25 +144,30 @@ void prepare (const std::vector<std::string> &ids) {
 	look_next();
 }
 
+std::function<void()> on_kept;
+
 void want (const std::string &id) {
-	wanted = id;
+	if (id != wanted) { kept.reset(); wanted = id; }
 	auto f = files.find(id);
 	if (f == files.end()) { prepare({id}); return; }
-	if (f->second.empty() || splash(id) || !loading.insert(id).second) return;
-	load(f->second, false, [id] (TexturePtr t) {
-		loading.erase(id);
-		if (!t) { files[id].clear(); return; }
-		splashes[id] = {t, now_ms()};
-		trim();
+	if (f->second.empty() || kept || loading == id) return;
+	loading = id;
+	load_pixels(f->second, false, [id] (std::shared_ptr<Pixels> px) {
+		if (loading == id) loading.clear();
+		if (!px) files[id].clear();
+		else if (id == wanted) {                              // (not when another app came, or the launcher, meanwhile)
+			kept = make_texture(*px);
+			if (on_kept) on_kept();
+		}
 	});
 }
 
-TexturePtr splash (const std::string &id) {
-	auto it = splashes.find(id);
-	if (it == splashes.end()) return nullptr;
-	it->second.used = now_ms();
-	return it->second.tex;
+void drop () {
+	wanted.clear();
+	kept.reset();
 }
+
+TexturePtr splash (const std::string &id) { return id == wanted ? kept : nullptr; }
 
 bool can_shoot () { return shot_dir_ready && !refused; }
 

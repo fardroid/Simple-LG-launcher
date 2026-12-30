@@ -9,6 +9,7 @@ TC      := .sdk/toolchain
 SR      := $(TC)/arm-webos-linux-gnueabi/sysroot
 SDL     := .sdk/sdl2
 CXX_TV  := $(TC)/bin/arm-webos-linux-gnueabi-g++
+STRIP_TV := $(TC)/arm-webos-linux-gnueabi/bin/strip
 OUT     := build/app
 OBJ     := build/obj
 APP     := simplelauncher
@@ -17,7 +18,7 @@ ID      ?= tld.my.simplelauncher
 
 SRCS    := $(shell find src -name '*.cpp')
 OBJS    := $(SRCS:src/%.cpp=$(OBJ)/%.o) $(OBJ)/third_party/qrcodegen.o
-FLAGS   := --sysroot=$(SR) -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -D__WEBOS__ -D_REENTRANT -MMD -MP \
+FLAGS   := --sysroot=$(SR) -std=c++17 -O2 -flto -ffunction-sections -fdata-sections -Wall -Wextra -Wno-unused-parameter -D__WEBOS__ -D_REENTRANT -MMD -MP \
            -Isrc -Ithird_party -I$(SDL)/include/SDL2 -Ibuild/inc
 LIBS    := -L$(SDL)/lib -L$(SR)/usr/lib -lSDL2 -lSDL2_ttf -lGLESv2 -lcurl -lturbojpeg -lpng16 -lhelpers -lpthread -static-libstdc++ -static-libgcc -Wl,-rpath,'$$ORIGIN/lib'
 # libraries whose version on the TV differs from the SDK's go into lib/ (libhelpers, GLES, libpng and the C library are the TV's);
@@ -51,7 +52,7 @@ build/inc/appid.h: FORCE
 	@cmp -s $@.new $@ && rm $@.new || mv $@.new $@
 FORCE:
 
-$(OBJ)/%.o: src/%.cpp build/inc/SDL_ttf.h build/inc/appid.h src/i18n/dates.inc src/i18n/locales.inc src/data/catalog.inc src/data/editions.inc
+$(OBJ)/%.o: src/%.cpp build/inc/SDL_ttf.h build/inc/appid.h src/i18n/dates.inc src/i18n/locales.inc src/data/catalog.inc src/data/editions.inc Makefile
 	@mkdir -p $(dir $@)
 	$(CXX_TV) $(FLAGS) -c $< -o $@
 
@@ -61,7 +62,9 @@ $(OBJ)/third_party/qrcodegen.o: third_party/qrcodegen/qrcodegen.cpp
 
 $(OUT)/$(APP): $(OBJS)
 	@mkdir -p $(OUT)/lib
-	$(CXX_TV) --sysroot=$(SR) -o $@ $(OBJS) $(LIBS)
+	$(CXX_TV) --sysroot=$(SR) -O2 -flto=4 -Wl,--gc-sections -o $(OBJ)/$(APP).full $(OBJS) $(LIBS)
+	# the package's is without the names of its functions; build/obj/simplelauncher.full has them, for reading a crash
+	$(STRIP_TV) -o $@ $(OBJ)/$(APP).full
 
 package: $(OUT)/$(APP) assets/glyphs/house.png
 	cp -L $(SDL)/lib/libSDL2-2.0.so.0 $(OUT)/lib/
@@ -74,7 +77,7 @@ package: $(OUT)/$(APP) assets/glyphs/house.png
 	cp assets/app/index.html $(OUT)/
 	# the web version kept loaded compares its build with this file and reloads (into index.html) when it differs (lib/update.ts)
 	mkdir -p $(OUT)/assets && node -e "process.stdout.write(String(Date.now()))" > $(OUT)/assets/version.txt
-	cp assets/app/splash-default.jpg $(OUT)/splash-default.jpg && cp assets/app/splash-default.jpg $(OUT)/splash-wallpaper.jpg
+	rm -f $(OUT)/splash-default.jpg && cp assets/app/splash-default.jpg $(OUT)/splash-wallpaper.jpg
 	cp assets/app/first-wallpaper.jpg $(OUT)/first-wallpaper.jpg
 	cp assets/app/phone.html $(OUT)/phone.html
 	mkdir -p $(OUT)/icons $(OUT)/licenses
@@ -120,13 +123,17 @@ build/test-wallpaper: tests/test-wallpaper.cpp src/ui/wallpaper.cpp src/sys/fs.c
 build/test-image: tests/test-image.cpp src/gfx/image.cpp src/gfx/image.h src/sys/fs.cpp
 	@mkdir -p build
 	c++ -std=c++17 -O1 -Wall -Isrc $(JPEG_INC) -o $@ $(filter %.cpp,$^) $(JPEG_LIB) -lturbojpeg -lpng16
-test: build/tests build/test-image build/test-tasks build/test-icons build/test-running-apps build/test-apps build/test-popups build/test-wallpaper
+build/test-pictures: tests/test-pictures.cpp src/ui/pictures.cpp src/ui/pictures.h src/sys/fs.cpp
+	@mkdir -p build
+	c++ -std=c++17 -O1 -Wall -Isrc -Ithird_party -I.sdk/sdl2/include/SDL2 -idirafter .sdk/toolchain/arm-webos-linux-gnueabi/sysroot/usr/include -o $@ $(filter %.cpp,$^)
+test: build/tests build/test-image build/test-pictures build/test-tasks build/test-icons build/test-running-apps build/test-apps build/test-popups build/test-wallpaper
 	./build/tests
 	./build/test-tasks
 	./build/test-icons
 	./build/test-popups
 	./build/test-wallpaper
 	./build/test-image
+	./build/test-pictures
 	./build/test-running-apps
 	./build/test-apps
 	node scripts/check-i18n.mjs

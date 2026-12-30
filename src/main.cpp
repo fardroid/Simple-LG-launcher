@@ -154,7 +154,6 @@ struct App {
 	double icons_at = -1, icons_checked = -1;        // when the kept icons are compared with the apps' own, and when they last were
 	int icons_tries = 0;
 	double pictures_at = 8000;   // when the apps' start-up pictures are looked up: after the start's own work
-	std::string wanted;          // the tile whose picture was asked for last
 	bool wipe_on_exit = false;   // Settings → Reset the launcher without root: its data goes as it closes
 	int last_minute = -1;
 	// the weather: what is shown, when to fetch next, and how many tries have failed in a row
@@ -2188,6 +2187,13 @@ void raise_window () {
 	SDL_RaiseWindow(app.win);
 }
 
+/** Is there a tile on the row for this app or input (a web page's is its browser's too)? */
+bool has_tile (const std::string &id) {
+	for (auto &a : shown_apps()) if ((a.bookmark() ? a.appId : a.id) == id) return true;
+	for (auto &in : shown_inputs()) if (in.appId == id) return true;
+	return false;
+}
+
 /** The tile the app over the launcher closes into, given to the home screen with the app's picture (its screen as `shot`, else its
  *  start-up picture); false when it has none in sight. */
 bool aim_card (TexturePtr shot = nullptr) {
@@ -2210,6 +2216,7 @@ void open_tile (const TileModel &t, std::string id) {
 	app.passage.leave(now_ms());
 	app.home.set_open(t.key);
 	app.behind = id;
+	pictures::want(id);
 	app.dirty = true;
 }
 
@@ -2572,6 +2579,7 @@ int main (int argc, char **argv) {
 
 	http_init();
 	// the cards are kept as a picture: new glass (Frost changed) draws them again, or they would show the step before
+	pictures::on_kept = [] { if (app.passage.away()) { app.passage.aim(aim_card()); app.dirty = true; } };
 	app.wallpaper.on_glass = [] { app.home.mark_board(); app.dirty = true; };
 	app.wallpaper.on_failed = [] (const std::string &path, const Wallpaper::Problem &p) {
 		// once after a choice: not at every start, nor at each turn of a slideshow
@@ -2680,6 +2688,8 @@ int main (int argc, char **argv) {
 		// (LG Home coming up by itself is not where the user was, and the TV's settings lie over the app)
 		if (!id.empty() && id != RUN_ID && !opens_over(id) && (id != "com.webos.app.home" || (app.lg_home_by_us >= 0 && now_ms() - app.lg_home_by_us < 10000))) {
 			app.behind = id;
+			// opened from its tile, with a button of the remote or by voice: its picture, should it close by itself
+			if (has_tile(id)) pictures::want(id);
 			if (app.passage.away()) { app.passage.aim(aim_card()); app.dirty = true; }
 		}
 		if (id != "com.webos.app.home" || !app.default_home) return;
@@ -2732,15 +2742,10 @@ int main (int argc, char **argv) {
 			for (auto &a : shown_apps()) ids.push_back(a.bookmark() ? a.appId : a.id);
 			for (auto &in : shown_inputs()) ids.push_back(in.appId);
 			pictures::prepare(ids);
-			app.wanted.clear();
 		}
-		if (std::string key = app.home.selected_key(); app.pictures_at < 0 && key != app.wanted) {
-			app.wanted = key;
-			if (key != "settings" && key != "update" && key != TV_SETTINGS_TILE && key != LG_HOME_TILE) {
-				const AppEntry *e = running_entry(key);
-				pictures::want(e && e->bookmark() ? e->appId : key);
-			}
-		}
+		// back in front, and the card is in its tile: the app's picture has done its work
+		if (app.screen == App::Screen::home) app.wallpaper.drop_frost();
+		if (app.over == RUN_ID && !app.passage.away() && !app.passage.card_out(now)) pictures::drop();
 		if (app.passage.tick(now)) { logf("the screen comes back by itself"); app.dirty = true; }
 		if (app.screen == App::Screen::settings && app.settings.tick(now)) app.dirty = true;
 		phone_tick(now);
@@ -2939,8 +2944,8 @@ int main (int argc, char **argv) {
 		static bool have_board = false;
 		static double changed_at = -1e9, seen_shown = -1;
 		const double FADE_MS = 1400;
-		if (!board) { board = gfx::make_target(); old_board = gfx::make_target(); }
-		bool targets = board && old_board;
+		if (!board) board = gfx::make_target();
+		bool targets = board != nullptr;
 		// the screen saver: the wallpaper drawn live (it zooms), what was over it from a picture of its own (see-through round it),
 		// fading; that picture is made only while the saver shows (8 MB of video memory). The home screen alone goes in parts (its
 		// cards in the picture, the row drawn live as it sinks); any other screen, or a menu or the quick settings open over the
@@ -2960,7 +2965,11 @@ int main (int argc, char **argv) {
 		app.wallpaper.set_settled(targets && on_home && !saver);
 		if (targets && app.wallpaper.shown_at() != seen_shown) {
 			seen_shown = app.wallpaper.shown_at();
-			if (have_board) { std::swap(board, old_board); changed_at = now; }
+			// the second picture is there for the cross-fade alone (8 MB of video memory); without room for it the change is at once
+			if (have_board && on_home && !saver) {
+				if (!old_board) old_board = gfx::make_target();
+				if (old_board) { std::swap(board, old_board); changed_at = now; }
+			}
 			have_board = false;
 		}
 		// what is drawn over the wallpaper, as on the screen (the overlays of the screen open, and the menu over any screen)
@@ -3015,13 +3024,14 @@ int main (int argc, char **argv) {
 		} else if (!on_home) app.wallpaper.draw(now);
 		else {
 			if (!targets) { app.wallpaper.draw(now); app.home.draw_board(now, lt); }
-			else if (f < 1) {
+			else if (f < 1 && old_board) {
 				gfx::image(*old_board->tex, {0, 0, 1920, 1080});
 				gfx::image(*board->tex, {0, 0, 1920, 1080}, (float)ease(Ease::ease_in_out, f));
 			} else gfx::image(*board->tex, {0, 0, 1920, 1080});
-			if (f < 1) app.dirty = true;
+			if (f < 1 && old_board) app.dirty = true;
 			app.home.draw_live(now, lt);
 		}
+		if (old_board && (saver || !on_home || f >= 1)) old_board.reset();
 		double t1 = now_ms();
 		if (saver) {
 			float r = app.saver.row(now);
