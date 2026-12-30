@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.9.0
+
+**Fall asleep to your favourite show. The TV will switch itself off.**
+
+- **Sleep timer.** Pick 15, 30, 60, 90 or 120 minutes and drift off: the TV turns itself off, whatever app is playing. It is always close at hand: press OK on the clock, open Quick settings at the bottom of the screen (↓ from the app row), or go to Settings → Home screen. The minutes left are in sight on the clock and on the screen saver. Change your mind? Cancel it from any of the three.
+- **Smoother than ever.** Apps glide back into their tiles at close to 60 frames a second, and dialogs open and close with 50% more frames.
+- **Far less work for the graphics chip.** The liquid glass of dialogs, lists and banners is now made once, not in every frame, and still follows your wallpaper as it changes.
+- **40% less video memory.** Open a dialog, close it, and the launcher holds 33 MB instead of 56. The rest is there for your apps.
+- **A screen saver worth a glance.** The time, the date, the weather and the sleep timer sit in the corner, in the same glass as your widgets.
+
+The sleep timer is the TV's own, so it needs a webOS that has one (webOS 4 does not).
+
 ## 2.8.3
 
 **Lighter, quicker to tell you things, and at home with every photo you own.**

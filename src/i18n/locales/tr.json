@@ -798,5 +798,17 @@
 	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "TV'de değiştirdikleri geri alınır. Home düğmesinin neyi açacağına Home Chooser karar vermeye devam eder.",
 	"OK opens Home Chooser": "OK Home Chooser'ı açar",
 	"OK switches this way off": "OK bu yolu kapatır",
-	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Ayarlar → Ana ekran → Başlatıcı nasıl açılır"
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Ayarlar → Ana ekran → Başlatıcı nasıl açılır",
+	"Sleep timer": "Uyku zamanlayıcısı",
+	"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.": "Hangi uygulama açık olursa olsun, seçtiğiniz süre sonunda TV'yi kapatır. Ana ekrandaki saatin üzerinde OK'a basınca da açılır.",
+	"At {0}": "Saat {0}",
+	"TV power": "TV gücü",
+	"The TV did not change the sleep timer": "TV uyku zamanlayıcısını değiştirmedi",
+	"The TV switches off at {0}": "TV'nin kapanma saati: {0}",
+	"Sleep timer cancelled": "Uyku zamanlayıcısı iptal edildi",
+	"This TV has no sleep timer the launcher can set": "Bu TV'de başlatıcının ayarlayabileceği bir uyku zamanlayıcısı yok",
+	"Cancel the timer": "Zamanlayıcıyı iptal et",
+	"The TV switches off at {0}. Minutes left: {1}": "TV'nin kapanma saati: {0}. Kalan dakika: {1}",
+	"How long until the TV switches off": "TV ne kadar sonra kapansın",
+	"{0} min": "{0} dk"
 }

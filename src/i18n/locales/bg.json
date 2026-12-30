@@ -702,5 +702,17 @@
 	"The picture cannot be read": "Картината не може да се прочете",
 	"The picture is {0} MB; the limit is {1} MB": "Картината е {0} MB, ограничението е {1} MB",
 	"The picture has {0} MP; the limit is {1} MP": "Картината е {0} MP, ограничението е {1} MP",
-	"The TV could not open the picture. Use JPG or PNG": "Телевизорът не можа да отвори картината. Използвайте JPG или PNG"
+	"The TV could not open the picture. Use JPG or PNG": "Телевизорът не можа да отвори картината. Използвайте JPG или PNG",
+	"Sleep timer": "Таймер за заспиване",
+	"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.": "Изключва телевизора след избраното време, независимо кое приложение е отворено. Отваря се и с OK върху часовника на началния екран.",
+	"At {0}": "В {0}",
+	"TV power": "Захранване на телевизора",
+	"The TV did not change the sleep timer": "Телевизорът не промени таймера за заспиване",
+	"The TV switches off at {0}": "Телевизорът ще се изключи в {0}",
+	"Sleep timer cancelled": "Таймерът за заспиване е отменен",
+	"This TV has no sleep timer the launcher can set": "Този телевизор няма таймер за заспиване, който стартерът може да зададе",
+	"Cancel the timer": "Отмени таймера",
+	"The TV switches off at {0}. Minutes left: {1}": "Телевизорът ще се изключи в {0}. Оставащи минути: {1}",
+	"How long until the TV switches off": "След колко време да се изключи телевизорът",
+	"{0} min": "{0} мин"
 }

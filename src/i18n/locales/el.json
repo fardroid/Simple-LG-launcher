@@ -702,5 +702,17 @@
 	"The picture cannot be read": "Η εικόνα δεν μπορεί να διαβαστεί",
 	"The picture is {0} MB; the limit is {1} MB": "Η εικόνα είναι {0} MB, το όριο είναι {1} MB",
 	"The picture has {0} MP; the limit is {1} MP": "Η εικόνα έχει {0} MP, το όριο είναι {1} MP",
-	"The TV could not open the picture. Use JPG or PNG": "Η τηλεόραση δεν μπόρεσε να ανοίξει την εικόνα. Χρησιμοποιήστε JPG ή PNG"
+	"The TV could not open the picture. Use JPG or PNG": "Η τηλεόραση δεν μπόρεσε να ανοίξει την εικόνα. Χρησιμοποιήστε JPG ή PNG",
+	"Sleep timer": "Χρονοδιακόπτης ύπνου",
+	"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.": "Σβήνει την τηλεόραση μετά τον χρόνο που επιλέγετε, όποια εφαρμογή κι αν είναι ανοιχτή. Ανοίγει και με OK στο ρολόι της αρχικής οθόνης.",
+	"At {0}": "Στις {0}",
+	"TV power": "Τροφοδοσία τηλεόρασης",
+	"The TV did not change the sleep timer": "Η τηλεόραση δεν άλλαξε τον χρονοδιακόπτη ύπνου",
+	"The TV switches off at {0}": "Η τηλεόραση θα σβήσει στις {0}",
+	"Sleep timer cancelled": "Ο χρονοδιακόπτης ύπνου ακυρώθηκε",
+	"This TV has no sleep timer the launcher can set": "Αυτή η τηλεόραση δεν έχει χρονοδιακόπτη ύπνου που να μπορεί να ρυθμίσει ο launcher",
+	"Cancel the timer": "Ακύρωση χρονοδιακόπτη",
+	"The TV switches off at {0}. Minutes left: {1}": "Η τηλεόραση θα σβήσει στις {0}. Λεπτά που απομένουν: {1}",
+	"How long until the TV switches off": "Σε πόση ώρα να σβήσει η τηλεόραση",
+	"{0} min": "{0} λεπ."
 }

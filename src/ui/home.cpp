@@ -547,7 +547,8 @@ bool Home::key (int sc, bool repeat, double now) {
 		if (calendar_key(left, right, up, down, back, ok, now)) return true;
 		return false;
 	}
-	// the clock, the quote and the weather without its hours: nothing to choose on them, only holding OK (their edit mode)
+	// the clock, the quote and the weather without its hours: nothing to choose on them, only OK on the clock (the sleep timer:
+	// card_ok) and holding OK (their edit mode)
 	if (zone_ == Zone::clock || (zone_ == Zone::quote && card_on(CardId::quote)) || (zone_ == Zone::weather && card_on(CardId::weather))) {
 		CardId id = zone_ == Zone::clock ? CardId::clock : zone_ == Zone::quote ? CardId::quote : CardId::weather;
 		if (left || right) leave_side(id, left ? -1 : 1, now);
@@ -754,7 +755,7 @@ bool Home::click_card (float x, float y, double now) {
 			} else if (c.id == CardId::news && card_on(CardId::news)) {
 				int n = news_item_at(c, news_ ? &news_->items : nullptr, news_page_, cfg_.cardSize, clock_face(cfg_.clock.font), x, y);
 				if (n >= 0 && news_) { news_sel_ = n; detail_ = news_->items[n]; detail_at_ = now; }
-			}
+			} else if (c.id == CardId::clock && on_clock) on_clock();
 			return true;
 		}
 	return false;
@@ -971,9 +972,10 @@ void Home::prepare_board (double now) {
 	if (why != logged_plates_) { logged_plates_ = why; logf("%s", why); }
 }
 
-PlateLook Home::plates_for (const BrightnessMap &map) const {
+PlateLook Home::plates_for (const BrightnessMap &map, const Rect *also) const {
 	std::vector<std::array<int, 4>> rects;
 	for (auto &col : board_.columns) for (auto &c : col.cards) rects.push_back({c.x, c.y, c.w, c.h});
+	if (also) rects.push_back({(int)also->x, (int)also->y, (int)also->w, (int)also->h});
 	BrightnessMap seen = map;
 	if (wp_) for (auto &v : seen) v *= 1 - wp_->dim();     // a dimmed wallpaper is that much darker behind them
 	return plate_look(plate_mode_for_popups(cfg_.plates), cfg_.theme, seen, rects);     // the banners always have a plate
@@ -992,7 +994,7 @@ void Home::draw_card (const BoardCard &c, double now, const std::tm &clock, bool
 	text::set_halo(cfg_.plates == "none");
 	if (c.id == CardId::clock) {
 		// placed by hand, the card decides the digits' size and whether the date goes beside the time or under it
-		draw_clock(c, clock, cfg_.clock, lang_, h24_, board_.narrow, board_.custom, card_resizing(c.id, now));
+		draw_clock(c, clock, cfg_.clock, lang_, h24_, board_.narrow, board_.custom, card_resizing(c.id, now), sleep_);
 	} else if (c.id == CardId::weather && weather_) {
 		WeatherView v = weather_view(*weather_, cfg_.weather.unit, "", weather_day_);     // no city on the card
 		// in three columns the card is narrow: five days, so the names and temperatures keep their room
@@ -1502,6 +1504,7 @@ void Home::card_ok (double now) {
 	if (zone_ == Zone::weather) weather_day_ = 0;
 	else if (zone_ == Zone::news) news_key(false, false, false, false, false, true, now);
 	else if (zone_ == Zone::calendar) calendar_key(false, false, false, false, false, true, now);
+	else if (zone_ == Zone::clock && on_clock) on_clock();
 	board_dirty_ = true;
 }
 

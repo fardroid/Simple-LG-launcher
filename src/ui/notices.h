@@ -41,11 +41,13 @@ public:
 	bool animating (double now) const;
 	/** ms until a banner starts to go, or -1: the screen is still meanwhile. */
 	double next_event (double now) const;
-	/** Drawn last, over the screen: their glass is made of what is under them (gfx::frost_under) and their colour chosen for how
+	/** Drawn last, over the screen: their glass is of what is under them (set_under_glass) and their colour chosen for how
 	 *  bright that is, so a banner over the dark Settings is not as light as one over a bright wallpaper. The wallpaper's glass
-	 *  and the plates' colour (as the cards on the home screen) where the GPU cannot copy the screen. */
-	/** `keep_under`: a dialog or list drew its glass from the same copy this frame, so its memory is kept with no banner up. */
-	void draw (double now, const Wallpaper *wp, const UserConfig &cfg, const PlateLook &look, const PlateLook &old_look, bool keep_under = false);
+	 *  and the plates' colour (as the cards on the home screen) where there is none. `dim`: how dark an open dialog has made
+	 *  the screen. */
+	void draw (double now, const Wallpaper *wp, const UserConfig &cfg, const PlateLook &look, const PlateLook &old_look, float dim = 0);
+	/** Any of them is on the screen, or comes with the next frame. */
+	bool showing () const { return !items_.empty() || !waiting_.empty(); }
 
 private:
 	struct Item {

@@ -798,5 +798,17 @@
 	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Was sie am Fernseher geändert hat, wird zurückgesetzt. Was die Home-Taste öffnet, entscheidet weiterhin Home Chooser.",
 	"OK opens Home Chooser": "OK öffnet Home Chooser",
 	"OK switches this way off": "OK schaltet diese Weise aus",
-	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Einstellungen → Startbildschirm → Wie sich der Launcher öffnet"
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Einstellungen → Startbildschirm → Wie sich der Launcher öffnet",
+	"Sleep timer": "Sleep-Timer",
+	"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.": "Schaltet den TV nach der gewählten Zeit aus, egal welche App offen ist. Öffnet sich auch mit OK auf der Uhr des Startbildschirms.",
+	"At {0}": "Um {0}",
+	"TV power": "TV-Stromversorgung",
+	"The TV did not change the sleep timer": "Der TV hat den Sleep-Timer nicht geändert",
+	"The TV switches off at {0}": "Der TV schaltet sich um {0} aus",
+	"Sleep timer cancelled": "Sleep-Timer abgebrochen",
+	"This TV has no sleep timer the launcher can set": "Dieser TV hat keinen Sleep-Timer, den der Launcher stellen kann",
+	"Cancel the timer": "Timer abbrechen",
+	"The TV switches off at {0}. Minutes left: {1}": "Der TV schaltet sich um {0} aus. Verbleibende Minuten: {1}",
+	"How long until the TV switches off": "Wie lange, bis sich der TV ausschaltet",
+	"{0} min": "{0} Min."
 }

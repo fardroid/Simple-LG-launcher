@@ -798,5 +798,17 @@
 	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "TV에서 바꾼 내용은 되돌립니다. Home 버튼으로 무엇을 열지는 계속 Home Chooser가 정합니다.",
 	"OK opens Home Chooser": "OK: Home Chooser 열기",
 	"OK switches this way off": "OK: 이 방식 끄기",
-	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. 설정 → 홈 화면 → 런처가 열리는 방식"
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. 설정 → 홈 화면 → 런처가 열리는 방식",
+	"Sleep timer": "취침 타이머",
+	"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.": "어떤 앱이 열려 있든 선택한 시간이 지나면 TV를 끕니다. 홈 화면의 시계에서 OK를 눌러도 열립니다.",
+	"At {0}": "{0}",
+	"TV power": "TV 전원",
+	"The TV did not change the sleep timer": "TV가 취침 타이머를 변경하지 않았습니다",
+	"The TV switches off at {0}": "TV가 {0}에 꺼집니다",
+	"Sleep timer cancelled": "취침 타이머가 취소되었습니다",
+	"This TV has no sleep timer the launcher can set": "이 TV에는 런처가 설정할 수 있는 취침 타이머가 없습니다",
+	"Cancel the timer": "타이머 취소",
+	"The TV switches off at {0}. Minutes left: {1}": "TV가 {0}에 꺼집니다. 남은 시간(분): {1}",
+	"How long until the TV switches off": "TV가 꺼질 때까지의 시간",
+	"{0} min": "{0}분"
 }

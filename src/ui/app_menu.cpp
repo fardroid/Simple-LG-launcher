@@ -35,6 +35,7 @@ Color mix (Color a, Color b, float t) { return {a.r + (b.r - a.r) * t, a.g + (b.
 void AppMenu::open (const std::string &title, Moves moves, const std::string &hide_detail, bool app, const std::string &blocked, double now) {
 	// it comes in (fades in and rises a little); one already open, or still going (a question answered with what opens another),
 	// only changes what it says
+	if (!showing(now)) { opening_ = true; opened_ = -1; even_ = 0; quick_ = false; }
 	shown_.set(1, now, OPEN_MS, Ease::ease_out);
 	open_ = true;
 	title_ = title;
@@ -92,6 +93,7 @@ void AppMenu::open_list (const std::string &title, const std::string &hint, std:
 	step_ = Step::list;
 	list_rows_.clear();
 	first_visible_ = 0;
+	index_ = 0;          // (open() put it on the first row of a tile's menu that can be used)
 	set_list(hint, std::move(list), now);
 }
 
@@ -210,6 +212,21 @@ void AppMenu::click (float x, float y, double now) {
 
 bool AppMenu::animating (double now) const { return now - focus_at_ < motion::FOCUS_MS || shown_.moving(now); }
 
+void AppMenu::presented (double now, double shown) {
+	const double d = frame_lag(now, shown);
+	// The first frames after a rest are taken at once, three in a row, and the next one waits for 40-85 ms: the dialog, not seen yet,
+	// starts after that, or it stopped short right as it came.
+	if (opening_ && shown_.moving(now)) {
+		const double step = shown - now;
+		if (opened_ < 0) opened_ = shown;
+		if (step < 11) quick_ = true;
+		even_ = step >= 11 && step <= 24 ? even_ + 1 : 0;
+		if ((quick_ && step > 24) || even_ >= 2 || shown - opened_ > 120) opening_ = false;
+		shown_.start = shown;
+	} else shown_.delay(d, now);
+	if (now - focus_at_ < motion::FOCUS_MS) focus_at_ += d;
+}
+
 void AppMenu::draw (const std::string &theme, double now, const UserConfig *cfg) {
 	if (!showing(now)) return;
 	const Theme &t = theme_named(theme);
@@ -244,12 +261,10 @@ void AppMenu::draw (const std::string &theme, double now, const UserConfig *cfg)
 	float h = 40 + 48 + 8 + (text_lines.empty() ? 0 : text_lines.size() * 28.f + 22) + points_h + (end - first) * (84.f + 8) + lines * 24.f + 44;
 	float p = (float)shown_.at(now);
 	Rect box{(1920 - w) / 2, std::round((1080 - h) / 2 + (1 - p) * 24), w, std::round(h)};
-	// the screen dimmed first, then the cards' glass made of it as it is now under the dialog (as the banners'), so the glass is
-	// as dark as what is round it
-	gfx::rect({0, 0, 1920, 1080}, 0, {0, 0, 0, (cfg ? 0.5f : 0.72f) * p});
-	TexturePtr glass = cfg ? popup_glass(box, *cfg) : nullptr;
+	// the screen dimmed, and the glass of what is under the dialog as much, so it is as dark as what is round it
+	gfx::rect({0, 0, 1920, 1080}, 0, {0, 0, 0, (cfg ? DIM : 0.72f) * p});
 	gfx::set_alpha(p);
-	if (glass) draw_popup_plate(box, CARD_RADIUS, glass, *cfg, t.bg);
+	if (cfg && have_under_glass()) draw_popup_plate(box, CARD_RADIUS, *cfg, t.bg, DIM * p, DIM);
 	else {
 		gfx::shadow(box, 36, 30, 80, {0, 0, 0, 0.6f});
 		gfx::rect(box, 36, Color::hex("#1C1C20"));

@@ -75,25 +75,31 @@ void layer (const Texture &t, Rect r, float opacity);
 /** The shape of the liquid glass: its convex bevel's width (never more than the corner's radius) and the glass's thickness (px),
  *  how much the colours part (0-1) and its index of refraction. */
 struct LiquidGlass { float bevel = 35, thickness = 50, dispersion = 1, ior = 3; };
+/** Glass that does not bend: the frost as it is, by the same way of drawing. */
+constexpr LiquidGlass FLAT_GLASS{1, 0, 0, 1};
+/** The wallpaper as it is on the screen, when it is not at rest (the screen saver): grown by `k` round x, y, and with `unshade` (0-1)
+ *  of its shade at the top and bottom gone, which the frost has in it. */
+struct GlassView { float x = 0, y = 0, k = 1, unshade = 0; };
 /** The frosted wallpaper `frost` (over the whole screen) seen through liquid glass shaped as the rounded box `r`. */
-void liquid (const Texture &frost, Rect r, float radius, float opacity, float brightness, const LiquidGlass &g);
+void liquid (const Texture &frost, Rect r, float radius, float opacity, float brightness, const LiquidGlass &g, const GlassView *view = nullptr);
 /** The GPU built the liquid glass's shader (false: the cards keep the frosted glass). */
 bool liquid_available ();
-/** What is on the screen under `r` (layout px), as drawn so far this frame, made into glass as the wallpaper's frost is: half
- *  size (a picture of the whole screen, of which only the part under `r` is filled) and blurred by `blur` px of that size. For
- *  the banners, which are drawn last, over whatever screen is open. Null when the GPU cannot copy the screen. */
-TexturePtr frost_under (Rect r, float blur);
-/** After frost_under: how bright its picture is under each of `rects` (at most 3), worked out on the GPU (a grid of points of
- *  each, averaged), for under_rect; nothing comes back to the CPU, so it can be done every frame. */
-void measure_under (const std::vector<Rect> &rects);
-/** A rounded rectangle of `light` where the picture under rects[i] of measure_under is at most `below` bright, else of `dark`:
- *  the banners' colour, chosen on the GPU for what is under them in the same frame. */
-void under_rect (Rect r, float radius, int i, Color light, Color dark, float below);
-/** The video memory of frost_under given back (no banner is up). */
+/** The glass of what lies under the dialogs, the lists and the banners: begin_under, then all of it is drawn as it is to the screen,
+ *  then end_under, which blurs it by `blur` px of half the screen's size, as the wallpaper's frost is, and gives it back: a picture of
+ *  the whole screen, at half its size or, much blurred, at a quarter. Before the frame's own begin_frame: a frame that was stopped half-way to be copied made the driver keep 15-25 MB of
+ *  video memory for good (seen on webOS 10.3.2). False (null) where the GPU cannot. */
+bool begin_under (Color c, float blur);
+TexturePtr end_under (float blur);
+/** A rounded rectangle of `light` where the picture of end_under is at most `below` bright under it, else of `dark`: the colour of a
+ *  dialog's or banner's plate, chosen on the GPU. */
+void under_rect (Rect r, float radius, Color light, Color dark, float below);
+/** Its video memory given back (no dialog, list or banner is shown). */
 void release_under ();
 /** A CSS linear-gradient(angle, stops) over `r` (angle in degrees, 180 = top to bottom), clipped to a rounded rectangle. */
 void gradient (Rect r, float angle, const GradientStop *stops, int count, float opacity = 1, float radius = 0);
 
+/** What was drawn so far goes to the GPU now, not when it is first needed. */
+void flush ();
 /** Everything drawn from now on is faded by this much too (1: as it is), as a CSS opacity on a whole group. */
 void set_alpha (float a);
 /** The value set by set_alpha. */

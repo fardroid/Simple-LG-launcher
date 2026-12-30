@@ -798,5 +798,17 @@
 	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "テレビに加えた変更は元に戻ります。Home ボタンで何を開くかは引き続き Home Chooser が決めます。",
 	"OK opens Home Chooser": "OK で Home Chooser を開く",
 	"OK switches this way off": "OK でこの方法をオフにする",
-	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. 設定 → ホーム画面 → ランチャーの開き方"
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. 設定 → ホーム画面 → ランチャーの開き方",
+	"Sleep timer": "スリープタイマー",
+	"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.": "どのアプリを開いていても、選んだ時間が過ぎるとテレビの電源を切ります。ホーム画面の時計でOKを押しても開きます。",
+	"At {0}": "{0}",
+	"TV power": "テレビの電源",
+	"The TV did not change the sleep timer": "テレビがスリープタイマーを変更しませんでした",
+	"The TV switches off at {0}": "テレビは{0}に電源が切れます",
+	"Sleep timer cancelled": "スリープタイマーを取り消しました",
+	"This TV has no sleep timer the launcher can set": "このテレビには、ランチャーから設定できるスリープタイマーがありません",
+	"Cancel the timer": "タイマーを取り消す",
+	"The TV switches off at {0}. Minutes left: {1}": "テレビは{0}に電源が切れます。残り{1}分",
+	"How long until the TV switches off": "テレビの電源が切れるまでの時間",
+	"{0} min": "{0}分"
 }

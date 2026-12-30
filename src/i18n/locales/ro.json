@@ -702,5 +702,17 @@
 	"The picture cannot be read": "Imaginea nu poate fi citită",
 	"The picture is {0} MB; the limit is {1} MB": "Imaginea are {0} MB; limita este {1} MB",
 	"The picture has {0} MP; the limit is {1} MP": "Imaginea are {0} MP; limita este {1} MP",
-	"The TV could not open the picture. Use JPG or PNG": "Televizorul nu a putut deschide imaginea. Folosiți JPG sau PNG"
+	"The TV could not open the picture. Use JPG or PNG": "Televizorul nu a putut deschide imaginea. Folosiți JPG sau PNG",
+	"Sleep timer": "Temporizator de oprire",
+	"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.": "Oprește televizorul după timpul ales, indiferent ce aplicație este deschisă. Se deschide și cu OK pe ceasul ecranului principal.",
+	"At {0}": "La {0}",
+	"TV power": "Alimentarea televizorului",
+	"The TV did not change the sleep timer": "Televizorul nu a schimbat temporizatorul de oprire",
+	"The TV switches off at {0}": "Televizorul se va opri la {0}",
+	"Sleep timer cancelled": "Temporizator de oprire anulat",
+	"This TV has no sleep timer the launcher can set": "Acest televizor nu are un temporizator de oprire pe care lansatorul să îl poată seta",
+	"Cancel the timer": "Anulează temporizatorul",
+	"The TV switches off at {0}. Minutes left: {1}": "Televizorul se va opri la {0}. Minute rămase: {1}",
+	"How long until the TV switches off": "Peste cât timp să se oprească televizorul",
+	"{0} min": "{0} min"
 }

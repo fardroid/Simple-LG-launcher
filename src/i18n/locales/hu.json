@@ -702,5 +702,17 @@
 	"The picture cannot be read": "A kép nem olvasható",
 	"The picture is {0} MB; the limit is {1} MB": "A kép {0} MB, a korlát {1} MB",
 	"The picture has {0} MP; the limit is {1} MP": "A kép {0} MP, a korlát {1} MP",
-	"The TV could not open the picture. Use JPG or PNG": "A TV nem tudta megnyitni a képet. Használjon JPG vagy PNG fájlt"
+	"The TV could not open the picture. Use JPG or PNG": "A TV nem tudta megnyitni a képet. Használjon JPG vagy PNG fájlt",
+	"Sleep timer": "Elalvási időzítő",
+	"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.": "A választott idő után kikapcsolja a TV-t, bármelyik alkalmazás van is nyitva. A kezdőképernyő óráján az OK gombbal is megnyílik.",
+	"At {0}": "Ekkor: {0}",
+	"TV power": "A TV ki- és bekapcsolása",
+	"The TV did not change the sleep timer": "A TV nem módosította az elalvási időzítőt",
+	"The TV switches off at {0}": "A TV ekkor kapcsol ki: {0}",
+	"Sleep timer cancelled": "Elalvási időzítő törölve",
+	"This TV has no sleep timer the launcher can set": "Ezen a TV-n nincs olyan elalvási időzítő, amelyet az indító beállíthat",
+	"Cancel the timer": "Időzítő törlése",
+	"The TV switches off at {0}. Minutes left: {1}": "A TV ekkor kapcsol ki: {0}. Hátralévő percek: {1}",
+	"How long until the TV switches off": "Mennyi idő múlva kapcsoljon ki a TV",
+	"{0} min": "{0} perc"
 }

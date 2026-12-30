@@ -201,11 +201,12 @@ json wallpaper_json (const PhoneHost &h, const UserConfig &c) {
 		{"shuffle", w.shuffle}, {"listed", h.store->listed()}, {"listing", h.store->listing()}};
 }
 
-/** Settings → Home screen: the rows the TV draws (options_for), but the one that opens this page. */
+/** Settings → Home screen: the rows the TV draws (options_for), but the one that opens this page and the sleep timer
+ *  (it is chosen in a list on the TV). */
 json home_json (const PhoneHost &h, const UserConfig &c) {
 	json rows = json::array(), languages = json::array(), ways = json::array();
 	for (auto &o : options_for("home", c, h.system())) {
-		if (o.id == "phone") continue;
+		if (o.id == "phone" || o.id == "sleepTimer") continue;
 		rows.push_back({{"id", o.id}, {"label", o.label}, {"description", o.description}, {"group", o.group}, {"kind", o.kind}, {"opens", o.opens}, {"value", o.value}, {"text", o.valueText},
 			{"icon", o.icon}, {"danger", o.danger}, {"disabled", o.disabled}, {"percent", o.progress < 0 ? -1 : (int)(o.progress * 100)}, {"notes", o.notes}, {"notesTitle", o.notes_title}});
 	}

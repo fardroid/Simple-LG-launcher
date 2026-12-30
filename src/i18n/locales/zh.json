@@ -798,5 +798,17 @@
 	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "它对电视所做的更改将恢复原状。Home 键打开什么仍由 Home Chooser 决定。",
 	"OK opens Home Chooser": "按 OK 打开 Home Chooser",
 	"OK switches this way off": "按 OK 关闭此方式",
-	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. 设置 → 主屏幕 → 启动器如何打开"
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. 设置 → 主屏幕 → 启动器如何打开",
+	"Sleep timer": "睡眠定时器",
+	"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.": "无论打开哪个应用，到所选时间后都会关闭电视。在主屏幕的时钟上按 OK 也可打开。",
+	"At {0}": "{0}",
+	"TV power": "电视电源",
+	"The TV did not change the sleep timer": "电视没有更改睡眠定时器",
+	"The TV switches off at {0}": "电视将于 {0} 关闭",
+	"Sleep timer cancelled": "睡眠定时器已取消",
+	"This TV has no sleep timer the launcher can set": "这台电视没有启动器可以设置的睡眠定时器",
+	"Cancel the timer": "取消定时器",
+	"The TV switches off at {0}. Minutes left: {1}": "电视将于 {0} 关闭。剩余分钟：{1}",
+	"How long until the TV switches off": "多久后关闭电视",
+	"{0} min": "{0}分钟"
 }

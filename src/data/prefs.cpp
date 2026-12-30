@@ -315,7 +315,11 @@ std::vector<Pref> base_prefs () {
 	Pref restart = action("restartTv", "home", tr("Restart the TV", "Перезагрузить ТВ"), tr("A full restart of the TV, not standby. Takes about a minute.", "Полная перезагрузка телевизора, а не переход в режим ожидания. Занимает около минуты."),
 		[] (const UserConfig &, const SystemInfo &) { return std::string(); }, false);
 	restart.icon = "restart";
-	out.push_back(restart);
+	Pref sleep = action("sleepTimer", "home", tr("Sleep timer", "Таймер сна"), tr("Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.",
+		"Выключит телевизор через выбранное время, какое бы приложение ни было открыто. Открывается и нажатием OK на часах главного экрана."),
+		[] (const UserConfig &, const SystemInfo &info) { return info.sleep_at.empty() ? tr("Off", "Выкл.") : fmt(tr("At {0}", "В {0}"), info.sleep_at); });
+	sleep.shown = [] (const UserConfig &, const SystemInfo &info) { return !info.no_sleep_timer; };
+	append(out, group(tr("TV power", "Питание ТВ"), {sleep, restart}));
 	return out;
 }
 

@@ -702,5 +702,17 @@
 	"The picture cannot be read": "Obrázok sa nedá prečítať",
 	"The picture is {0} MB; the limit is {1} MB": "Obrázok má {0} MB, limit je {1} MB",
 	"The picture has {0} MP; the limit is {1} MP": "Obrázok má {0} MP, limit je {1} MP",
-	"The TV could not open the picture. Use JPG or PNG": "Televízor nedokázal obrázok otvoriť. Použite JPG alebo PNG"
+	"The TV could not open the picture. Use JPG or PNG": "Televízor nedokázal obrázok otvoriť. Použite JPG alebo PNG",
+	"Sleep timer": "Časovač vypnutia",
+	"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.": "Vypne televízor po zvolenom čase, nech je otvorená akákoľvek aplikácia. Otvorí sa aj stlačením OK na hodinách domovskej obrazovky.",
+	"At {0}": "O {0}",
+	"TV power": "Napájanie televízora",
+	"The TV did not change the sleep timer": "Televízor časovač vypnutia nezmenil",
+	"The TV switches off at {0}": "Televízor sa vypne o {0}",
+	"Sleep timer cancelled": "Časovač vypnutia zrušený",
+	"This TV has no sleep timer the launcher can set": "Tento televízor nemá časovač vypnutia, ktorý by launcher mohol nastaviť",
+	"Cancel the timer": "Zrušiť časovač",
+	"The TV switches off at {0}. Minutes left: {1}": "Televízor sa vypne o {0}. Zostáva minút: {1}",
+	"How long until the TV switches off": "O koľko sa má televízor vypnúť",
+	"{0} min": "{0} min"
 }

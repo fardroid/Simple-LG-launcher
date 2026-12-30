@@ -798,5 +798,17 @@
 	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Se deshace lo que cambió en el televisor. Home Chooser sigue decidiendo qué abre el botón Home.",
 	"OK opens Home Chooser": "OK abre Home Chooser",
 	"OK switches this way off": "OK desactiva esta manera",
-	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Ajustes → Pantalla de inicio → Cómo se abre el launcher"
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Ajustes → Pantalla de inicio → Cómo se abre el launcher",
+	"Sleep timer": "Temporizador de apagado",
+	"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.": "Apaga el TV pasado el tiempo que elijas, sea cual sea la aplicación abierta. También se abre con OK sobre el reloj de la pantalla de inicio.",
+	"At {0}": "A las {0}",
+	"TV power": "Encendido y apagado del TV",
+	"The TV did not change the sleep timer": "El TV no cambió el temporizador de apagado",
+	"The TV switches off at {0}": "El TV se apagará a las {0}",
+	"Sleep timer cancelled": "Temporizador de apagado cancelado",
+	"This TV has no sleep timer the launcher can set": "Este TV no tiene un temporizador de apagado que el lanzador pueda programar",
+	"Cancel the timer": "Cancelar el temporizador",
+	"The TV switches off at {0}. Minutes left: {1}": "El TV se apagará a las {0}. Minutos restantes: {1}",
+	"How long until the TV switches off": "Cuánto falta para que se apague el TV",
+	"{0} min": "{0} min"
 }

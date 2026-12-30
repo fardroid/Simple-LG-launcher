@@ -1,6 +1,6 @@
 // The screen saver: after a while without a key, on the home screen the app row sinks 60 px and fades, the widgets fade where
-// they are a beat later (any other screen of the launcher, Settings too, fades whole), and the wallpaper stays alone, slowly
-// zooming and drifting (Ken Burns), so that on an OLED no point of it stands still. Any key brings back what was there: the
+// they are a beat later (any other screen of the launcher, Settings too, fades whole), and the wallpaper stays alone (but for a small
+// plate with the time: ui/saver_plate.h), slowly zooming and drifting (Ken Burns), so that on an OLED no point of it stands still. Any key brings back what was there: the
 // wallpaper goes back to its place, and as it gets there the widgets and the row fade in (their glass is of the wallpaper as it
 // stands: over one still moving it did not match). It is the launcher's own: LG's screen saver is not
 // touched (when the TV starts its own over the launcher, this one ends at once, under it).

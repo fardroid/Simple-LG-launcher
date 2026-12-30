@@ -702,5 +702,17 @@
 	"The picture cannot be read": "Kuvaa ei voi lukea",
 	"The picture is {0} MB; the limit is {1} MB": "Kuvan koko on {0} Mt, raja on {1} Mt",
 	"The picture has {0} MP; the limit is {1} MP": "Kuvassa on {0} MP, raja on {1} MP",
-	"The TV could not open the picture. Use JPG or PNG": "TV ei voinut avata kuvaa. Käytä JPG- tai PNG-kuvaa"
+	"The TV could not open the picture. Use JPG or PNG": "TV ei voinut avata kuvaa. Käytä JPG- tai PNG-kuvaa",
+	"Sleep timer": "Uniajastin",
+	"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.": "Sammuttaa TV:n valitun ajan kuluttua, oli mikä tahansa sovellus auki. Avautuu myös painamalla OK aloitusnäytön kellon kohdalla.",
+	"At {0}": "Klo {0}",
+	"TV power": "TV:n virta",
+	"The TV did not change the sleep timer": "TV ei muuttanut uniajastinta",
+	"The TV switches off at {0}": "TV sammuu klo {0}",
+	"Sleep timer cancelled": "Uniajastin peruttu",
+	"This TV has no sleep timer the launcher can set": "Tässä TV:ssä ei ole uniajastinta, jonka käynnistin voisi asettaa",
+	"Cancel the timer": "Peru ajastin",
+	"The TV switches off at {0}. Minutes left: {1}": "TV sammuu klo {0}. Minuutteja jäljellä: {1}",
+	"How long until the TV switches off": "Kuinka pitkän ajan kuluttua TV sammuu",
+	"{0} min": "{0} min"
 }
