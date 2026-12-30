@@ -1,4 +1,14 @@
 {
+	"2.8.2": {
+		"en": [
+			"Your apps' icons are there almost at once when the launcher starts",
+			"When an app gets a new icon, the launcher picks it up by itself"
+		],
+		"ru": [
+			"Иконки приложений появляются почти сразу при запуске лаунчера",
+			"Когда у приложения меняется иконка, лаунчер сам её обновляет"
+		]
+	},
 	"2.8.1": {
 		"en": [
 			"Home takes you back to the home screen from anywhere in the launcher's Settings",

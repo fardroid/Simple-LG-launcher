@@ -148,6 +148,8 @@ struct App {
 	std::string over;            // what the TV says is in front now (empty: nothing)
 	double raise_at = -1;        // Home was pressed and the app's last screen is being taken: the window comes to the front by then
 	bool raise_next = false;     // ... after the next frame, which has it
+	double icons_at = -1, icons_checked = -1;        // when the kept icons are compared with the apps' own, and when they last were
+	int icons_tries = 0;
 	double pictures_at = 8000;   // when the apps' start-up pictures are looked up: after the start's own work
 	std::string wanted;          // the tile whose picture was asked for last
 	bool wipe_on_exit = false;   // Settings → Reset the launcher without root: its data goes as it closes
@@ -472,6 +474,17 @@ void refresh_inputs () {
 	});
 }
 
+// The icons are drawn from their kept copies at once; the apps' own are looked at behind that, and the new ones take their place.
+// Just after a full start the Homebrew Channel may not answer yet: asked again every 5 s, for a minute at most.
+void refresh_icons () {
+	std::vector<std::string> paths;
+	for (auto &a : app.apps) if (!a.iconPath.empty()) paths.push_back(a.iconPath);
+	icons::refresh(paths, [] (bool ok) {
+		if (ok) { app.icons_checked = now_ms(); app.icons_tries = 0; }
+		else if (app.root != Root::no && ++app.icons_tries <= 12) app.icons_at = now_ms() + 5000;
+	});
+}
+
 void refresh_apps () {
 	list_apps([] (std::vector<AppEntry> apps) {
 		if (!apps.empty()) apps = with_links(apps, app.cfg.links);
@@ -498,6 +511,7 @@ void refresh_apps () {
 		app.apps = apps;
 		cache_apps(join_path(DATA_DIR, "apps.json"), apps);
 		if (app.pictures_at < 0) app.pictures_at = now_ms() + 1000;      // an app installed since
+		app.icons_at = now_ms();                                         // or updated with it
 		rebuild_items();
 	});
 	refresh_inputs();
@@ -2661,6 +2675,7 @@ int main (int argc, char **argv) {
 		quote_tick(now);
 		if (app.home.tick(now)) app.dirty = true;
 		if (app.raise_at >= 0 && now >= app.raise_at) { logf("the app's last screen is late: not waited for"); raise_window(); }
+		if (app.icons_at >= 0 && now >= app.icons_at) { app.icons_at = -1; refresh_icons(); }
 		if (app.pictures_at >= 0 && now >= app.pictures_at) {
 			app.pictures_at = -1;
 			std::vector<std::string> ids;
@@ -2714,7 +2729,7 @@ int main (int argc, char **argv) {
 			if (banner >= 0) until = std::min(until, banner + 1);
 			double passage = app.passage.next_event(now);
 			if (passage >= 0) until = std::min(until, passage + 1);
-			for (double at : {app.raise_at, app.pictures_at}) if (at >= 0) until = std::min(until, std::max(1.0, at - now + 1));
+			for (double at : {app.raise_at, app.pictures_at, app.icons_at}) if (at >= 0) until = std::min(until, std::max(1.0, at - now + 1));
 			for (double t : {app.screen == App::Screen::settings ? app.settings.next_event(now) : -1.0, app.name_at >= 0 ? std::max(0.0, app.name_at - now) : -1.0,
 					app.screen == App::Screen::phone ? std::max(0.0, app.phone_checked + 1000 - now) : -1.0})
 				if (t >= 0) until = std::min(until, t + 1);
@@ -2823,6 +2838,8 @@ int main (int argc, char **argv) {
 						// the apps and inputs again: the TV adds an app of its own for a device switched on over HDMI (its CEC
 						// name, e.g. com.webos.app.hdmi2 "Xiaomi OTT") and takes it away when the device goes
 						if (!app.front) refresh_apps();
+						// and their icons, once an hour at most: an app may have been updated while the launcher stayed loaded
+						if (!app.front && app.icons_at < 0 && now - app.icons_checked > 3600000) app.icons_at = now;
 						if (!app.front) app.last_input = now;
 						app.front = true;
 						if (app.cfg.navSound) sound::prepare();
@@ -3017,7 +3034,7 @@ int main (int argc, char **argv) {
 			}
 		}
 		text::trim();
-		if (first_frame < 0) { first_frame = now; logf("first frame at %.0f ms", now); }
+		if (first_frame < 0) { first_frame = now; logf("first frame at %.0f ms", now); app.icons_at = now; }
 	}
 	logf("exit");
 	SDL_GL_DeleteContext(gl);

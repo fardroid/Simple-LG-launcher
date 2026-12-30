@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.8.2
+
+**Your apps, there the moment the launcher is.**
+
+- **Icons almost at once.** The app row comes up with its icons a fraction of a second after the launcher starts, whatever the weather, the calendar and the news are still loading.
+- **Always the current icon.** When an app gets a new look, the launcher picks it up by itself in the background. Nothing to refresh, nothing to press.
+
 ## 2.8.1
 
 **Glass icons, now a perfect match for your widgets.**

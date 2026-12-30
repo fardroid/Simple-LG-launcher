@@ -10,20 +10,21 @@
 
 static std::mutex jobs_lock, posted_lock;
 static std::condition_variable jobs_ready;
-static std::deque<std::function<void()>> jobs, soon, posted;     // soon: run_soon's jobs, taken first
+static std::deque<std::function<void()>> jobs, soon, quick, posted;     // taken in the order soon (run_soon), quick (run_quick), jobs
 static std::vector<std::thread> workers;
 static bool stopping;
 static unsigned wake;
 
-// A worker: run_soon's jobs first; `only_soon`: the one kept for them, so that they never wait for slow jobs to end.
-static void work (bool only_soon) {
+// A worker: run_soon's jobs first, then run_quick's, then the rest; `only`: one kept for a single queue, so that its jobs never
+// wait for slow ones to end.
+static void work (std::deque<std::function<void()>> *only) {
 	for (;;) {
 		std::function<void()> job;
 		{
 			std::unique_lock<std::mutex> l(jobs_lock);
-			jobs_ready.wait(l, [only_soon] { return stopping || !soon.empty() || (!only_soon && !jobs.empty()); });
+			jobs_ready.wait(l, [only] { return stopping || (only ? !only->empty() : !soon.empty() || !quick.empty() || !jobs.empty()); });
 			if (stopping) return;
-			auto &q = !soon.empty() ? soon : jobs;
+			auto &q = only ? *only : !soon.empty() ? soon : !quick.empty() ? quick : jobs;
 			job = std::move(q.front());
 			q.pop_front();
 		}
@@ -33,8 +34,9 @@ static void work (bool only_soon) {
 
 void tasks_start (int count, unsigned wake_event) {
 	wake = wake_event;
-	for (int i = 0; i < count; i++) workers.emplace_back(work, false);
-	workers.emplace_back(work, true);
+	for (int i = 0; i < count; i++) workers.emplace_back(work, nullptr);
+	workers.emplace_back(work, &soon);
+	workers.emplace_back(work, &quick);
 }
 
 void tasks_stop () {
@@ -52,13 +54,21 @@ void run_background (std::function<void()> job) {
 		std::lock_guard<std::mutex> l(jobs_lock);
 		jobs.push_back(std::move(job));
 	}
-	jobs_ready.notify_all();     // (one woken might be the worker kept for run_soon, which leaves this job alone)
+	jobs_ready.notify_all();     // (one woken might be a worker kept for another queue, which leaves this job alone)
 }
 
 void run_soon (std::function<void()> job) {
 	{
 		std::lock_guard<std::mutex> l(jobs_lock);
 		soon.push_back(std::move(job));
+	}
+	jobs_ready.notify_all();
+}
+
+void run_quick (std::function<void()> job) {
+	{
+		std::lock_guard<std::mutex> l(jobs_lock);
+		quick.push_back(std::move(job));
 	}
 	jobs_ready.notify_all();
 }

@@ -3,7 +3,9 @@
 
 #include "gfx/gfx.h"
 
+#include <functional>
 #include <string>
+#include <vector>
 
 namespace icons {
 
@@ -21,6 +23,10 @@ bool shape (const std::string &path, TexturePtr &out);
 bool logo_png (const std::string &path, std::string &data);
 /** The colour the icon stands on (gfx/ground.h); false while it is loading, or when it is see-through there. */
 bool ground (const std::string &path, Color &out);
+/** Looks in the background whether these icons are newer on the TV than their kept copies (an app was updated), and puts those in
+ *  their place, in the copies and on the screen; the ones shown stay until then. `done`, on the main thread: false when it could
+ *  not be asked now (the Homebrew Channel does not answer yet, or it is being asked already). */
+void refresh (const std::vector<std::string> &paths, std::function<void(bool)> done);
 /** Uploads what has been decoded meanwhile (at most a few per call); true when anything new can be drawn. */
 bool upload_ready ();
 
