@@ -99,7 +99,7 @@ build/tests: $(patsubst %.cpp,build/host/%.o,$(TEST_SRCS))
 build/test-running-apps: tests/test-running-apps.cpp src/data/running_apps.cpp src/data/running_apps.h src/sys/luna.h
 	@mkdir -p build
 	c++ -std=c++17 -O1 -Wall -Isrc -Ithird_party -o $@ $(filter %.cpp,$^)
-build/test-apps: tests/test-apps.cpp src/data/apps.cpp src/data/apps.h src/data/catalog.inc src/sys/luna.h src/core/tasks.h
+build/test-apps: tests/test-apps.cpp src/data/apps.cpp src/data/inputs.cpp src/data/apps.h src/data/inputs.h src/data/catalog.inc src/sys/luna.h src/core/tasks.h
 	@mkdir -p build
 	c++ -std=c++17 -O1 -Wall -Isrc -Ithird_party -o $@ $(filter %.cpp,$^)
 build/test-popups: tests/test-popups.cpp src/ui/app_menu.cpp src/ui/notices.cpp src/ui/app_menu.h src/ui/notices.h src/ui/anim.h src/ui/card.h src/gfx/gfx.h src/gfx/text.h
@@ -111,15 +111,20 @@ build/test-tasks: tests/test-tasks.cpp src/core/tasks.cpp src/core/tasks.h
 build/test-icons: tests/test-icons.cpp src/ui/icons.cpp src/ui/icons.h src/sys/fs.cpp src/core/log.cpp src/gfx/gfx.h src/gfx/ground.h
 	@mkdir -p build
 	c++ -std=c++17 -O1 -Wall -Isrc -Ithird_party -I.sdk/sdl2/include/SDL2 -idirafter .sdk/toolchain/arm-webos-linux-gnueabi/sysroot/usr/include -o $@ $(filter %.cpp,$^)
-test: build/tests build/test-tasks build/test-icons build/test-running-apps build/test-apps build/test-popups
+build/test-wallpaper: tests/test-wallpaper.cpp src/ui/wallpaper.cpp src/sys/fs.cpp src/ui/wallpaper.h src/ui/deck.h src/gfx/gfx.h src/gfx/image.h
+	@mkdir -p build
+	c++ -std=c++17 -O1 -Wall -Isrc -Ithird_party -I.sdk/sdl2/include/SDL2 -idirafter .sdk/toolchain/arm-webos-linux-gnueabi/sysroot/usr/include -o $@ $(filter %.cpp,$^)
+test: build/tests build/test-tasks build/test-icons build/test-running-apps build/test-apps build/test-popups build/test-wallpaper
 	./build/tests
 	./build/test-tasks
 	./build/test-icons
 	./build/test-popups
+	./build/test-wallpaper
 	./build/test-running-apps
 	./build/test-apps
 	node scripts/check-i18n.mjs
 	sh tests/test-homehook.sh
+	python3 tests/test-homekey.py
 	sh tests/test-takeover.sh
 	sh tests/test-undo.sh
 

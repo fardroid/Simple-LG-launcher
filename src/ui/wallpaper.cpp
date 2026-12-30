@@ -136,6 +136,7 @@ void Wallpaper::configure (const WallpaperConfig &c, const std::string &theme, i
 	if (key == key_) return;
 	key_ = key;
 	generation_++;
+	loading_ = false;          // a picture being read is for the old settings: it is dropped when it comes, and must not hold the slideshow up
 	files_.clear();
 	deck_.clear();
 	next_at_ = -1;

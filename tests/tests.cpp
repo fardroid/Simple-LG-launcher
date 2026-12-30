@@ -1125,6 +1125,9 @@ static void homemode () {
 		auto old = parse_mode_status("mode=none\ncan_default=yes\ncan_mount=no\nrelease=5.6.1\nrestart=no\n");
 		eq(old && mode_note("mount", old).blocked, true, "webOS 5: no Swap there");
 		eq(old && !mode_note("default", old).blocked && !mode_note("default", old).text.empty(), true, "webOS 5: the Home app way, with what it does not do");
+		eq(old && mode_note("helper", old).text.empty(), true, "webOS 5: nothing to say about the Helper");
+		auto four = parse_mode_status("mode=none\ncan_default=yes\ncan_mount=no\nrelease=4.10.2\nrestart=no\n");
+		eq(four && !mode_note("helper", four).blocked ? mode_note("helper", four).text : "", std::string("On this webOS the first way works better"), "webOS 4.5: the Helper points to the Home app way");
 		auto gate = parse_mode_status("mode=none\ncan_default=no\ncan_mount=yes\nrelease=7.6.0\nrestart=no\n");
 		eq(gate && !mode_note("mount", gate).blocked && mode_note("default", gate).blocked, true, "webOS 22: the Swap, and no Home app to choose");
 		auto now = parse_mode_status("mode=none\ncan_default=yes\nrelease=10.3.2\n");
@@ -1266,6 +1269,27 @@ static void v210 () {
 	auto dn = device_names(R"({"returnValue":true,"cec":{"cecDeviceList":[{"osdName":" Fire TV Stick ","portId":1},{"osdName":"PlayStation 5","physicalAddr":8192},{"osdName":"Second","portId":1},{"osdName":"","portId":3},{"portId":4}]}})");
 	eq((int)dn.size(), 2, "input devices: the named ones");
 	eq(dn[1] + "|" + dn[2], std::string("Fire TV Stick|PlayStation 5"), "input devices: by port id or physical address, the first on a port");
+	{
+		// the reply of an LG NANO916NA with a box behind a soundbar on HDMI 3, and what is made of others
+		auto inputs = [] (const std::string &list) { return R"({"returnValue":true,"devices":[{"appId":"com.webos.app.hdmi1","subList":[{"id":"URCU"}]},{"appId":"com.webos.app.hdmi2","subList":[{"id":"SIMPLINK","depth":1,"cecpDevType":4,"uniqueId":8,"physicalAddress":8192}]},{"appId":"com.webos.app.hdmi3","subList":[)" + list + "]}]}"; };
+		auto on3 = [&] (const std::string &list) { return player_behind(inputs(list), "com.webos.app.hdmi3"); };
+		const std::string bar = R"({"id":"SIMPLINK","depth":1,"cecpDevType":5,"uniqueId":5,"physicalAddress":12288})", bar_no = R"({"id":"SIMPLINK","depth":1,"cecpDevType":5,"uniqueId":5})";
+		auto box = [] (const std::string &rest) { return R"({"id":"SIMPLINK",)" + rest + "}"; };
+		const std::string full = R"({"PhysicalAddress":"3100","id":"uniqueId","value":"1"})", bare = R"({"id":"uniqueId","value":"1"})", none;
+		eq(on3(box(R"("depth":2,"cecpDevType":1,"uniqueId":1,"physicalAddress":12544)") + "," + bar), full, "HDMI: the one player behind a soundbar");
+		eq(on3(box(R"("depth":"2","cecpDevType":"4","uniqueId":"1","physicalAddress":"0x3100")") + "," + bar), full, "HDMI: numbers given as text");
+		for (const char *a : {"\"3.1.0.0\"", "\"3100\"", "\"12544\""}) eq(on3(box(std::string(R"("depth":2,"cecpDevType":4,"uniqueId":1,"physicalAddress":)") + a) + "," + bar), full, "HDMI: an address written another way");
+		eq(on3(box(R"("cecpDevType":4,"uniqueId":1,"physicalAddress":12544)")), full, "HDMI: the address alone says it is behind something");
+		eq(on3(bar_no + "," + box(R"("depth":2,"cecpDevType":4,"uniqueId":1)")), bare, "HDMI: no addresses, the receiver in the list");
+		eq(player_behind(inputs(""), "com.webos.app.hdmi1") + player_behind(inputs(""), "com.webos.app.hdmi2") + on3("") + on3(bar), none, "HDMI: nothing behind a receiver: the plain input");
+		eq(on3(bar + "," + box(R"("depth":2,"cecpDevType":4,"uniqueId":1,"physicalAddress":12544)") + "," + box(R"("depth":2,"cecpDevType":4,"uniqueId":2,"physicalAddress":12800)")), none, "HDMI: two players: not chosen between");
+		for (const char *bad : {R"("depth":2,"cecpDevType":5,"uniqueId":1,"physicalAddress":12544)", R"("depth":3,"cecpDevType":4,"uniqueId":1,"physicalAddress":12544)", R"("depth":2,"cecpDevType":4,"uniqueId":5,"physicalAddress":12544)",
+				R"("depth":2,"cecpDevType":4,"uniqueId":255,"physicalAddress":12544)", R"("depth":2,"cecpDevType":4,"uniqueId":-1,"physicalAddress":12544)", R"("depth":2,"cecpDevType":4,"physicalAddress":12544)", R"("depth":2,"cecpDevType":4,"uniqueId":[1],"physicalAddress":12544)",
+				R"("depth":2,"cecpDevType":4,"uniqueId":1,"physicalAddress":8448)", R"("depth":2,"cecpDevType":4,"uniqueId":1,"physicalAddress":12560)", R"("depth":2,"cecpDevType":4,"uniqueId":1,"physicalAddress":"junk")", R"("depth":2,"cecpDevType":4,"uniqueId":1,"physicalAddress":65535)"})
+			eq(on3(bar + "," + box(bad)), none, "HDMI: a device that is not clear: the plain input");
+		eq(on3(R"(null,5,{"id":"SIMPLINK"})") + player_behind("no json", "com.webos.app.hdmi3") + player_behind(R"({"devices":5})", "com.webos.app.hdmi3") + player_behind(R"({"devices":[{"appId":"com.webos.app.hdmi3","subList":"x"}]})", "com.webos.app.hdmi3"), none, "HDMI: other replies");
+		eq(hdmi_port("com.webos.app.hdmi4") * 100 + hdmi_port("com.webos.app.livetv") + hdmi_port("com.webos.app.hdmi") + hdmi_port("com.webos.app.hdmi12"), 400, "HDMI: which apps are inputs");
+	}
 	eq((int)device_names("** Message: something\n{\"returnValue\":false}").size() + (int)device_names("").size() + (int)device_names("{\"cec\":5}").size(), 0, "input devices: another reply gives none");
 
 	// 21 June 2026 12:00 UTC and 21 December 2026 00:00 UTC over Berlin; the equinox at noon on the equator

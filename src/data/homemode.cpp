@@ -110,6 +110,9 @@ ModeNote mode_note (const std::string &mode, const std::optional<HomeModeInfo> &
 	// on webOS 4.5 and 5 only the Home key's app is chosen (tools/defaulthome.sh)
 	if (mode == "default" && info && !info->release.empty() && release_major(info->release) < 10)
 		return {false, tr("On this webOS only the Home button opens the launcher, not switching the TV on", "На этой webOS лаунчер открывает только кнопка Home, но не включение ТВ")};
+	// on webOS 4.x the Home key draws LG Home over the app in front, which the TV does not report: the Helper cannot see it come
+	if (mode == "helper" && info && info->can_default && release_major(info->release) == 4)
+		return {false, tr("On this webOS the first way works better", "На этой webOS лучше работает первый способ")};
 	if (mode == "mount" && info && !info->can_mount) return {true, tr("This way does not exist on this TV's webOS", "На webOS этого ТВ такого способа нет")};
 	return {false, ""};
 }

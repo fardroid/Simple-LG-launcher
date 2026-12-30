@@ -180,8 +180,9 @@ clean_up () {
 		log "Home app: LG Home is the TV's Home again"
 	}
 	[ -f "$TK_DIR/enabled" ] && [ -f "$TK_DIR/takeover.sh" ] && { act sh "$TK_DIR/takeover.sh" disable >/dev/null 2>&1; log "Swap: LG Home is back in its place"; }
-	grep -q " /usr/palm/applications/$HOME_ID " /proc/mounts 2>/dev/null && act umount -l "/usr/palm/applications/$HOME_ID"
-	# the Swap of webOS 6 to 24, over LG Home's program: ours only (another launcher may have its own there)
+	# a Swap left without being on: ours only (another launcher may have its own there), over LG Home's folder (webOS 25 and
+	# newer) and over its program (webOS 6 to 24)
+	grep " /usr/palm/applications/$HOME_ID " /proc/self/mountinfo 2>/dev/null | tail -n 1 | grep -q "${TK_DIR#/media/developer}/app[/ ]" && act umount -l "/usr/palm/applications/$HOME_ID"
 	grep " /usr/bin/$HOME_ID " /proc/self/mountinfo 2>/dev/null | tail -n 1 | grep -q "${GATE#/tmp}" && act umount -l "/usr/bin/$HOME_ID"
 	helper_stop
 	[ -f "$ACCESS_DIR/webos26-access.sh" ] && act sh "$ACCESS_DIR/webos26-access.sh" remove >/dev/null 2>&1

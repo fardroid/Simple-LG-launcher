@@ -139,6 +139,12 @@ for m in none default mount; do
 	check "webOS 25, $m: uninstalled from Settings, the TV's list late: its data deleted" "$(ls -d "$T/media/developer/simplelauncher" "$T/media/developer/launcher-guard" 2>/dev/null)" ""
 	check "webOS 25, $m: uninstalled from Settings: the TV as before, no file left" "$(state)" "$before"
 done
+# another launcher in LG Home's place (its own folder over LG Home's): neither the Swap nor an uninstall takes it off
+tv 10.3.2-33; echo "1 1 8:1 /developer/luma/home $T/usr/palm/applications/com.webos.app.home rw" > "$T/proc/self/mountinfo"; echo "x $T/usr/palm/applications/com.webos.app.home ext4 rw 0 0" > "$T/proc/mounts"; before=$(state)
+check "webOS 25, another launcher in LG Home's place: the Swap says why it does not go on" "$(way mount | sed 's/[0-9:]* takeover/takeover/')" "failed mount: takeover: another launcher is in LG Home's place: left alone"
+check "webOS 25, another launcher in LG Home's place: it is still there" "$(state | grep '^mounts=')" "$(echo "$before" | grep '^mounts=')"
+sh "$A/tools/guard.sh" sync on >/dev/null 2>&1; uninstall
+check "webOS 25, another launcher in LG Home's place: and after an uninstall, the TV as before" "$(state)" "$before"
 tv 7.6.0-1; for m in mount none mount mount; do way $m >/dev/null; done; uninstall
 check "webOS 22: the Swap off and on again, then uninstalled: the TV as before, no file left" "$(state)" "$before"
 tv 7.6.0-1; way mount >/dev/null; rm -rf "$A"; home_opens >/dev/null
