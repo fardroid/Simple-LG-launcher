@@ -48,5 +48,7 @@ std::optional<CalendarData> calendar_from_json (const std::string &raw);
 std::optional<CalendarData> usable_calendar (const std::optional<CalendarData> &d, const std::string &key, double now);
 bool calendar_fresh (const std::optional<CalendarData> &d, const std::string &key, double now);
 
+/** The launcher's own folder, where a calendar file only root may read is copied for a moment. */
+void set_calendar_dir (const std::string &dir);
 /** Reads every calendar (folders expanded) into one set of events (worker thread); files unchanged since `known` are taken from it. */
 std::optional<CalendarData> fetch_calendars (const std::vector<std::string> &sources, const std::string &key, const std::optional<CalendarData> &known, std::string *why);

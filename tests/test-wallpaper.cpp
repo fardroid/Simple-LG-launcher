@@ -35,8 +35,9 @@ Theme theme;
 void run_soon (std::function<void()> job) { jobs.push_back(std::move(job)); }
 void post_main (std::function<void()> fn) { posted.push_back(std::move(fn)); }
 void logf (const char *, ...) {}
-std::shared_ptr<Pixels> decode_memory (const std::string &, int, int, std::string *) { return pixels(64, 36); }
+std::shared_ptr<Pixels> decode_memory (const std::string &d, int, int, std::string *) { return d == "heavy" ? nullptr : pixels(64, 36); }
 void image_size (const std::string &, int &w, int &h) { w = 64; h = 36; }
+long most_pixels (const std::string &) { return 1000; }
 std::shared_ptr<Pixels> resize (const Pixels &, int w, int h) { return pixels(w, h); }
 std::shared_ptr<Pixels> cover (const Pixels &, int, int) { return pixels(64, 36); }
 void blur (Pixels &, float) {}
@@ -81,6 +82,30 @@ int main () {
 			shown = w.shown();
 		}
 		if (changes != 10) { failed++; printf("FAIL the slideshow goes on after a change%s (%d of 10)\n", reading ? " made while a picture is being read" : "", changes); }
+	}
+	{
+		// a picture that cannot be shown: the one before it stays, and why is told
+		Wallpaper w;
+		std::string told;
+		w.on_failed = [&] (const std::string &path, const Wallpaper::Problem &p) { told += path.substr(path.size() - 5) + " " + std::to_string(p.kind) + " " + std::to_string(p.is) + "/" + std::to_string(p.most) + ";"; };
+		WallpaperConfig one;
+		one.mode = "image";
+		one.path = c.paths[0];
+		w.configure(one, "dusk", 50);
+		settle();
+		write_file(c.paths[1], "heavy");
+		one.path = c.paths[1];
+		w.configure(one, "dusk", 50);
+		settle();
+		if (truncate(c.paths[2].c_str(), LARGE_FILE + 1) != 0) failed++;
+		one.path = c.paths[2];
+		w.configure(one, "dusk", 50);
+		settle();
+		one.path = std::string(dir) + "/z.jpg";
+		w.configure(one, "dusk", 50);
+		settle();
+		const std::string want = "b.jpg 2 2304/1000;c.jpg 1 41943041/41943040;z.jpg 0 0/0;";
+		if (told != want || w.shown() != c.paths[0]) { failed++; printf("FAIL a picture that cannot be shown (told '%s', on the screen %s)\n", told.c_str(), w.shown().c_str()); }
 	}
 	for (auto &p : c.paths) unlink(p.c_str());
 	rmdir(dir);

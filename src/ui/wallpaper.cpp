@@ -15,8 +15,6 @@ namespace {
 const double FADE_MS = 1400;                   // WALLPAPER.fadeMs
 const double RETURN_GRACE_MS = 12000;          // WALLPAPER.returnGraceMs
 const size_t MAX_FILES = 400;
-const long MAX_BYTES = 8L * 1024 * 1024;
-const long MAX_PIXELS = 25000000;
 
 std::mt19937 &rng () { static std::mt19937 r{std::random_device{}()}; return r; }
 
@@ -158,7 +156,7 @@ void Wallpaper::configure (const WallpaperConfig &c, const std::string &theme, i
 				if (e.dir || !is_picture(e.name)) continue;
 				std::string f = join_path(cfg.path, e.name);
 				long size = file_size(f);
-				if (size > 0 && size <= MAX_BYTES) files.push_back(f);
+				if (size > 0 && size <= LARGE_FILE) files.push_back(f);
 				if (files.size() >= MAX_FILES) break;
 			}
 		} else
@@ -221,24 +219,30 @@ void Wallpaper::load (const std::string &path) {
 		std::string data, why;
 		std::shared_ptr<Pixels> fitted, small, frost;
 		BrightnessMap map;
-		if (read_file(path, data, MAX_BYTES * 2)) {
+		Problem bad;
+		long bytes = file_size(path);
+		if (bytes > LARGE_FILE) { why = "too large a file"; bad = {Problem::file, bytes, LARGE_FILE}; }
+		else if (read_file(path, data, LARGE_FILE)) {
 			int w, h;
 			image_size(data, w, h);
-			if ((long)w * h > MAX_PIXELS) why = "too large";
-			else {
-				auto px = decode_memory(data, 1920, 1080, &why);
-				if (px) fitted = cover(*px, 1920, 1080);
-			}
+			auto px = decode_memory(data, 1920, 1080, &why);
+			if (px) fitted = cover(*px, 1920, 1080);
+			else if ((long)w * h > most_pixels(data)) bad = {Problem::pixels, (long)w * h, most_pixels(data)};
+			else bad.kind = Problem::format;
 		} else why = "cannot read";
 		if (fitted) {
 			small = resize(*fitted, 960, 540);
 			map = map_from_pixels(resize(*small, 64, 36)->rgba.data());
 			frost = frost_of(*small, strength);
 		}
-		post_main([this, gen, path, strength, fitted, small, frost, map, why] {
+		post_main([this, gen, path, strength, fitted, small, frost, map, why, bad] {
 			if (gen != generation_) return;
 			loading_ = false;
-			if (!fitted) { logf("wallpaper %s: %s", path.c_str(), why.c_str()); return; }
+			if (!fitted) {
+				logf("wallpaper %s: %s", path.c_str(), why.c_str());
+				if (on_failed) on_failed(path, bad);
+				return;
+			}
 			logf("wallpaper: %s", path.c_str());
 			shown_ = path;
 			prev_ = cur_;

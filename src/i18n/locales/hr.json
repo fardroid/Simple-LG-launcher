@@ -697,5 +697,10 @@
 	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Ono što je promijenio na televizoru vraća se. O tome što otvara tipka Home i dalje odlučuje Home Chooser.",
 	"OK opens Home Chooser": "OK otvara Home Chooser",
 	"OK switches this way off": "OK isključuje ovaj način",
-	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Postavke → Početni zaslon → Kako se pokretač otvara"
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Postavke → Početni zaslon → Kako se pokretač otvara",
+	"Could not show the picture": "Slika se nije mogla prikazati",
+	"The picture cannot be read": "Slika se ne može pročitati",
+	"The picture is {0} MB; the limit is {1} MB": "Slika ima {0} MB, ograničenje je {1} MB",
+	"The picture has {0} MP; the limit is {1} MP": "Slika ima {0} MP, ograničenje je {1} MP",
+	"The TV could not open the picture. Use JPG or PNG": "Televizor nije mogao otvoriti sliku. Koristite JPG ili PNG"
 }

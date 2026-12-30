@@ -697,5 +697,10 @@
 	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Промененото от него на телевизора се връща. Какво отваря бутонът Home, продължава да решава Home Chooser.",
 	"OK opens Home Chooser": "OK отваря Home Chooser",
 	"OK switches this way off": "OK изключва този начин",
-	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Настройки → Начален екран → Как се отваря стартерът"
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Настройки → Начален екран → Как се отваря стартерът",
+	"Could not show the picture": "Картината не може да се покаже",
+	"The picture cannot be read": "Картината не може да се прочете",
+	"The picture is {0} MB; the limit is {1} MB": "Картината е {0} MB, ограничението е {1} MB",
+	"The picture has {0} MP; the limit is {1} MP": "Картината е {0} MP, ограничението е {1} MP",
+	"The TV could not open the picture. Use JPG or PNG": "Телевизорът не можа да отвори картината. Използвайте JPG или PNG"
 }

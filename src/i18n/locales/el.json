@@ -697,5 +697,10 @@
 	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Ό,τι άλλαξε στην τηλεόραση επαναφέρεται. Το Home Chooser συνεχίζει να αποφασίζει τι ανοίγει το κουμπί Home.",
 	"OK opens Home Chooser": "Το OK ανοίγει το Home Chooser",
 	"OK switches this way off": "Το OK απενεργοποιεί αυτόν τον τρόπο",
-	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Ρυθμίσεις → Αρχική οθόνη → Πώς ανοίγει ο launcher"
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Ρυθμίσεις → Αρχική οθόνη → Πώς ανοίγει ο launcher",
+	"Could not show the picture": "Δεν ήταν δυνατή η εμφάνιση της εικόνας",
+	"The picture cannot be read": "Η εικόνα δεν μπορεί να διαβαστεί",
+	"The picture is {0} MB; the limit is {1} MB": "Η εικόνα είναι {0} MB, το όριο είναι {1} MB",
+	"The picture has {0} MP; the limit is {1} MP": "Η εικόνα έχει {0} MP, το όριο είναι {1} MP",
+	"The TV could not open the picture. Use JPG or PNG": "Η τηλεόραση δεν μπόρεσε να ανοίξει την εικόνα. Χρησιμοποιήστε JPG ή PNG"
 }

@@ -53,6 +53,9 @@
 # Before uninstalling the launcher, run disable: the TV's Home must never name an app that is not there.
 # The boot link is a safety net for when that was forgotten.
 
+# On webOS 5 luna-send ends before the reply when its input is at the end, as a background script's is; /dev/zero never is.
+exec </dev/zero
+
 DIR=/media/developer/launcher-defaulthome
 FLAG=$DIR/enabled
 BEFORE=$DIR/before.json
@@ -275,7 +278,7 @@ watch_wake () {
 watch_start () {
 	[ "$RECORD" = yes ] && return 0
 	watching && return 0
-	( fdclean; setsid nohup sh "$DIR/defaulthome.sh" watch </dev/null >/dev/null 2>&1 & )
+	( fdclean; setsid nohup sh "$DIR/defaulthome.sh" watch </dev/zero >/dev/null 2>&1 & )
 }
 
 watch_stop () {

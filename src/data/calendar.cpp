@@ -220,13 +220,13 @@ bool ics_name (const std::string &n) {
 	return std::regex_match(n, re);
 }
 
+std::string copies_dir = "/tmp";
+
 // A file on the TV: read directly when this app may; else through the Homebrew Channel.
 bool read_tv_file (const std::string &path, std::string &out) {
 	if (read_file(path, out, 16u << 20)) return true;
 	if (!valid_calendar_path(path)) return false;
-	bool ok = false;
-	out = hbc_exec("cat " + shell_quote(path), 30000, &ok);
-	return ok && !out.empty();
+	return read_as_root(path, copies_dir, out, 16u << 20) && !out.empty();
 }
 
 std::string signature (const std::string &path) {
@@ -266,6 +266,8 @@ std::vector<std::string> expand_sources (const std::vector<std::string> &sources
 }
 
 }  // namespace
+
+void set_calendar_dir (const std::string &dir) { copies_dir = dir; }
 
 std::optional<CalendarData> fetch_calendars (const std::vector<std::string> &sources, const std::string &key, const std::optional<CalendarData> &known, std::string *why) {
 	long long now = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();

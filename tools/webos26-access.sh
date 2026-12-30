@@ -125,7 +125,7 @@ case "$1" in
 		fix && restart
 		# a watcher that is already running has the old copy of this script: start it again
 		if watching; then kill "$(cat "$PID")" 2>/dev/null; rm -f "$PID"; fi
-		( fdclean; setsid nohup sh "$COPY" watch </dev/null >/dev/null 2>&1 & )
+		( fdclean; setsid nohup sh "$COPY" watch </dev/zero >/dev/null 2>&1 & )
 		# the clean-up check for an uninstall (guard.sh, beside this script in the installed launcher)
 		G="$(dirname "$0")/guard.sh"; [ -f "$G" ] && sh "$G" sync >/dev/null 2>&1
 		echo "installed: the launcher keeps its access to the Homebrew Channel, also after updates"
@@ -151,7 +151,7 @@ case "$1" in
 		needed || exit 0
 		# the launcher's folder empty: an uninstall is guard.sh's to decide, in the background (it removes this script too)
 		if [ ! -f "$LAUNCHER/appinfo.json" ] && [ -f "$GUARD" ]; then sh "$GUARD" boot; exit 0; fi
-		watching || ( fdclean; setsid nohup sh "$COPY" watch </dev/null >/dev/null 2>&1 & )
+		watching || ( fdclean; setsid nohup sh "$COPY" watch </dev/zero >/dev/null 2>&1 & )
 		;;
 	watch)
 		watch

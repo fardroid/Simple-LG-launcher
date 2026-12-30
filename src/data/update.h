@@ -29,6 +29,13 @@ std::optional<UpdateInfo> parse_update_feed (const std::string &json_text, const
 /** a is a later version than b (dotted numbers: 2.0.10 after 2.0.9; a missing part counts as 0). */
 bool version_newer (const std::string &a, const std::string &b);
 /** Where a downloaded version is kept until it is installed (in the launcher's data folder). */
+/** The shell script that installs a downloaded version and opens it (run on the TV by itself: the installer closes the launcher).
+ *  It writes one line to `result`: "installed", or "failed" with the installer's own reason when it gave one. It waits for the
+ *  new version's number in `appinfo`: 4 minutes at most, and 30 s once the installer has ended without a word. */
+std::string install_script (const std::string &file, const std::string &version, const std::string &appinfo, const std::string &result, const std::string &open_id);
+/** What that line says: 1 installed, 0 failed (`why`: the installer's reason, or ""), -1 nothing yet. */
+int install_result (const std::string &line, std::string &why);
+
 std::string update_file (const std::string &data_dir, const std::string &version);
 
 /** The state shown in Settings, on the home screen's notice and on the row's tile. */

@@ -70,7 +70,7 @@ start_verify () {
         [ $((now - began)) -lt 30 ] && return
     fi
     echo "$now" > "$VLOCK"
-    ( ( verify; rm -f "$VLOCK" ) >/dev/null 2>&1 & )
+    ( ( verify; rm -f "$VLOCK" ) </dev/zero >/dev/null 2>&1 & )
 }
 
 # True when a check had to ask for the launcher again less than 15 s ago.

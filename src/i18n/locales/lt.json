@@ -697,5 +697,10 @@
 	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Tai, ką jis pakeitė televizoriuje, bus grąžinta. Ką atidaro mygtukas „Home“, toliau sprendžia „Home Chooser“.",
 	"OK opens Home Chooser": "OK atidaro „Home Chooser“",
 	"OK switches this way off": "OK išjungia šį būdą",
-	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Nustatymai → Pradžios ekranas → Kaip atidaroma paleidyklė"
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Nustatymai → Pradžios ekranas → Kaip atidaroma paleidyklė",
+	"Could not show the picture": "Nepavyko parodyti paveikslėlio",
+	"The picture cannot be read": "Paveikslėlio nepavyksta perskaityti",
+	"The picture is {0} MB; the limit is {1} MB": "Paveikslėlis yra {0} MB, riba – {1} MB",
+	"The picture has {0} MP; the limit is {1} MP": "Paveikslėlis yra {0} MP, riba – {1} MP",
+	"The TV could not open the picture. Use JPG or PNG": "Televizorius negalėjo atidaryti paveikslėlio. Naudokite JPG arba PNG"
 }

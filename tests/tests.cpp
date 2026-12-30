@@ -1212,6 +1212,33 @@ static void updates () {
 		eq(whats_new_url("https://raw.githubusercontent.com/a/b/main/repo/apps.json"), std::string("https://raw.githubusercontent.com/a/b/main/repo/whatsnew.json"), "what is new lies beside the feed");
 		eq(whats_new_url("file:///tmp/feed.json"), std::string(""), "a feed not named apps.json has none");
 	}
+	{
+		// the script that installs, run with a stand-in for the TV's installer and no waiting
+		char dir[] = "/tmp/launcher-install-XXXXXX";
+		std::string d = mkdtemp(dir), result = d + "/r", why;
+		auto run = [&] (const std::string &installer) {
+			write_file(d + "/luna-send", "#!/bin/sh\ncase \"$*\" in *dev/install*) " + installer + " ;; *) echo opened >> " + d + "/opened ;; esac\n");
+			write_file(d + "/sleep", "#!/bin/sh\necho x >> " + d + "/slept\nexec /bin/sleep 0.01\n");
+			write_file(d + "/appinfo.json", "{\n\t\"version\": \"2.8.2\"\n}\n");
+			write_file(d + "/new.ipk", "x");
+			for (const char *f : {"/r", "/opened", "/slept"}) unlink((d + f).c_str());
+			std::string cmd = "chmod +x " + d + "/luna-send " + d + "/sleep; PATH=" + d + ":$PATH sh -c " + "\"$S\"";
+			setenv("S", install_script(d + "/new.ipk", "2.8.3", d + "/appinfo.json", result, "me").c_str(), 1);
+			if (system(cmd.c_str()) != 0) return std::string("the script failed");
+			std::string line, slept;
+			read_file(result, line);
+			read_file(d + "/slept", slept);
+			int r = install_result(line, why);
+			return std::to_string(r) + "|" + why + "|" + (file_exists(d + "/opened") ? "opened" : "not opened") + "|" + (file_exists(d + "/new.ipk") ? "kept" : "gone") + (slept.size() / 2 > 60 ? "|slow" : "");
+		};
+		const std::string set = "/usr/bin/sed 's/2.8.2/2.8.3/' " + d + "/appinfo.json > " + d + "/n; cp " + d + "/n " + d + "/appinfo.json";
+		eq(run(set + "; echo '{\"state\":\"installed\"}'; exec /bin/sleep 5"), std::string("1||opened|gone"), "update: installed: the launcher is opened, the package deleted");
+		eq(run("echo '{\"returnValue\":false,\"errorText\":\"not enough space\"}'"), std::string("0|not enough space|not opened|kept"), "update: refused: the installer's own reason, at once");
+		eq(run("exit 0"), std::string("0||not opened|kept"), "update: the installer ends without a word: said after 30 s, not 4 minutes");
+		eq(run("( /bin/sleep 0.1; " + set + " ) & exit 0"), std::string("1||opened|gone"), "update: luna-send ends early, the TV installs all the same");
+		eq(install_result("", why), -1, "update: nothing yet");
+		if (system(("rm -rf " + d).c_str()) != 0) printf("left behind: %s\n", d.c_str());
+	}
 	eq(update_file("/d", "2.0.1; rm"), std::string("/d/update-2.0.1rm.ipk"), "the file's name from the version, made safe");
 	// a download (from a file here, through the same code)
 	char dir[] = "/tmp/update-test-XXXXXX";

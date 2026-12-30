@@ -697,5 +697,10 @@
 	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Čo v televízore zmenil, sa vráti späť. O tom, čo otvorí tlačidlo Home, ďalej rozhoduje Home Chooser.",
 	"OK opens Home Chooser": "OK otvorí Home Chooser",
 	"OK switches this way off": "OK vypne tento spôsob",
-	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Nastavenia → Domovská obrazovka → Ako sa launcher otvára"
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Nastavenia → Domovská obrazovka → Ako sa launcher otvára",
+	"Could not show the picture": "Obrázok sa nepodarilo zobraziť",
+	"The picture cannot be read": "Obrázok sa nedá prečítať",
+	"The picture is {0} MB; the limit is {1} MB": "Obrázok má {0} MB, limit je {1} MB",
+	"The picture has {0} MP; the limit is {1} MP": "Obrázok má {0} MP, limit je {1} MP",
+	"The TV could not open the picture. Use JPG or PNG": "Televízor nedokázal obrázok otvoriť. Použite JPG alebo PNG"
 }

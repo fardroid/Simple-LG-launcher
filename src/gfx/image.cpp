@@ -12,6 +12,79 @@
 static bool is_png (const std::string &d) { return d.size() > 8 && memcmp(d.data(), "\x89PNG", 4) == 0; }
 static bool is_jpeg (const std::string &d) { return d.size() > 3 && (unsigned char)d[0] == 0xFF && (unsigned char)d[1] == 0xD8; }
 
+namespace {
+unsigned be16 (const std::string &d, size_t i) { return ((unsigned char)d[i] << 8) | (unsigned char)d[i + 1]; }
+
+/** Goes through a JPEG's segments up to its pixels: each(marker, where its content starts, its length); false from it ends. */
+template <class F> void segments (const std::string &d, F each) {
+	size_t i = 2;
+	while (i + 4 <= d.size()) {
+		if ((unsigned char)d[i] != 0xFF) return;
+		int marker = (unsigned char)d[i + 1];
+		if (marker == 0xFF) { i++; continue; }               // padding
+		if (marker == 0xD9 || marker == 0xDA) return;
+		if (marker == 0x01 || (marker >= 0xD0 && marker <= 0xD8)) { i += 2; continue; }
+		size_t length = be16(d, i + 2);
+		if (length < 2 || i + 2 + length > d.size()) return;
+		if (!each(marker, i + 4, length - 2)) return;
+		i += 2 + length;
+	}
+}
+}  // namespace
+
+long most_pixels (const std::string &data) {
+	if (!is_jpeg(data)) return LARGE_OTHER;
+	bool plain = false;
+	segments(data, [&] (int marker, size_t, size_t) {
+		if (marker < 0xC0 || marker > 0xCF || marker == 0xC4 || marker == 0xC8 || marker == 0xCC) return true;
+		plain = marker <= 0xC1;                              // SOF0 and SOF1: not progressive
+		return false;
+	});
+	return plain ? LARGE_JPEG : LARGE_OTHER;
+}
+
+int jpeg_turn (const std::string &d) {
+	int turn = 1;
+	if (!is_jpeg(d)) return turn;
+	segments(d, [&] (int marker, size_t at, size_t length) {
+		if (marker != 0xE1 || length < 14 || d.compare(at, 6, std::string("Exif\0\0", 6)) != 0) return true;
+		const size_t t = at + 6, end = at + length;
+		const bool little = d.compare(t, 2, "II") == 0;
+		auto two = [&] (size_t i) { return little ? (unsigned)(unsigned char)d[i] | ((unsigned)(unsigned char)d[i + 1] << 8) : be16(d, i); };
+		auto four = [&] (size_t i) { return little ? two(i) | (two(i + 2) << 16) : (two(i) << 16) | two(i + 2); };
+		size_t list = four(t + 4);
+		if (list > length || t + list + 2 > end) return false;
+		list += t;
+		unsigned count = two(list);
+		for (size_t i = list + 2; count-- && i + 12 <= end; i += 12)
+			if (two(i) == 0x0112) {
+				unsigned v = two(i + 8);
+				if (v >= 1 && v <= 8) turn = (int)v;
+				break;
+			}
+		return false;
+	});
+	return turn;
+}
+
+std::shared_ptr<Pixels> turned (std::shared_ptr<Pixels> p, int turn) {
+	if (!p || turn < 2 || turn > 8) return p;
+	const int w = p->w, h = p->h;
+	const bool across = turn >= 5;                           // width and height change places
+	auto out = std::make_shared<Pixels>();
+	out->w = across ? h : w;
+	out->h = across ? w : h;
+	out->rgba.resize(p->rgba.size());
+	for (int y = 0; y < out->h; y++)
+		for (int x = 0; x < out->w; x++) {
+			int sx = across ? y : x, sy = across ? x : y;
+			if (turn == 2 || turn == 3 || turn == 7 || turn == 8) sx = w - 1 - sx;
+			if (turn == 3 || turn == 4 || turn == 6 || turn == 7) sy = h - 1 - sy;
+			memcpy(&out->rgba[((size_t)y * out->w + x) * 4], &p->rgba[((size_t)sy * w + sx) * 4], 4);
+		}
+	return out;
+}
+
 void image_size (const std::string &d, int &w, int &h) {
 	w = h = 0;
 	if (is_png(d) && d.size() >= 24) {
@@ -34,6 +107,8 @@ static std::shared_ptr<Pixels> decode_jpeg (const std::string &d, int max_w, int
 		tjDestroy(tj);
 		return nullptr;
 	}
+	const int turn = jpeg_turn(d);
+	if (turn >= 5) std::swap(max_w, max_h);                  // it is turned afterwards
 	int count = 0;
 	tjscalingfactor *factors = tjGetScalingFactors(&count);
 	int sw = w, sh = h;
@@ -58,7 +133,7 @@ static std::shared_ptr<Pixels> decode_jpeg (const std::string &d, int max_w, int
 		}
 	}
 	tjDestroy(tj);
-	return p;
+	return turned(p, turn);
 }
 
 static std::shared_ptr<Pixels> decode_png (const std::string &d, std::string *why) {
@@ -83,6 +158,9 @@ static std::shared_ptr<Pixels> decode_png (const std::string &d, std::string *wh
 }
 
 std::shared_ptr<Pixels> decode_memory (const std::string &data, int max_w, int max_h, std::string *why) {
+	int w, h;
+	image_size(data, w, h);
+	if ((long long)w * h > most_pixels(data)) { if (why) *why = "too large"; return nullptr; }
 	if (is_jpeg(data)) return decode_jpeg(data, max_w, max_h, why);
 	if (is_png(data)) return decode_png(data, why);
 	if (why) *why = "not a jpeg or png";
@@ -91,7 +169,7 @@ std::shared_ptr<Pixels> decode_memory (const std::string &data, int max_w, int m
 
 std::shared_ptr<Pixels> decode_file (const std::string &path, int max_w, int max_h, std::string *why) {
 	std::string data;
-	if (!read_file(path, data)) {
+	if (!read_file(path, data, LARGE_FILE)) {
 		if (why) *why = "cannot read";
 		return nullptr;
 	}

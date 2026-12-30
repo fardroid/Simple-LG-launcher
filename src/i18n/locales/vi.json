@@ -697,5 +697,10 @@
 	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Những gì cách này đã đổi trên TV sẽ được trả lại. Home Chooser vẫn quyết định nút Home mở gì.",
 	"OK opens Home Chooser": "OK mở Home Chooser",
 	"OK switches this way off": "OK tắt cách này",
-	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Cài đặt → Màn hình chính → Cách trình khởi chạy mở ra"
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Cài đặt → Màn hình chính → Cách trình khởi chạy mở ra",
+	"Could not show the picture": "Không thể hiển thị ảnh",
+	"The picture cannot be read": "Không thể đọc ảnh",
+	"The picture is {0} MB; the limit is {1} MB": "Ảnh nặng {0} MB; giới hạn là {1} MB",
+	"The picture has {0} MP; the limit is {1} MP": "Ảnh có {0} MP; giới hạn là {1} MP",
+	"The TV could not open the picture. Use JPG or PNG": "TV không mở được ảnh. Hãy dùng JPG hoặc PNG"
 }

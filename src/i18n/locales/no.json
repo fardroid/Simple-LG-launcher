@@ -697,5 +697,10 @@
 	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Det den endret på TV-en, settes tilbake. Home Chooser bestemmer fortsatt hva Home-knappen åpner.",
 	"OK opens Home Chooser": "OK åpner Home Chooser",
 	"OK switches this way off": "OK slår av denne måten",
-	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Innstillinger → Startskjerm → Hvordan launcheren åpnes"
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Innstillinger → Startskjerm → Hvordan launcheren åpnes",
+	"Could not show the picture": "Bildet kunne ikke vises",
+	"The picture cannot be read": "Bildet kan ikke leses",
+	"The picture is {0} MB; the limit is {1} MB": "Bildet er {0} MB; grensen er {1} MB",
+	"The picture has {0} MP; the limit is {1} MP": "Bildet har {0} MP; grensen er {1} MP",
+	"The TV could not open the picture. Use JPG or PNG": "TV-en kunne ikke åpne bildet. Bruk JPG eller PNG"
 }

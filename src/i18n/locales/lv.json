@@ -697,5 +697,10 @@
 	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Televizorā mainītais tiek atjaunots. Ko atver poga Home, joprojām izlemj Home Chooser.",
 	"OK opens Home Chooser": "OK atver Home Chooser",
 	"OK switches this way off": "OK izslēdz šo veidu",
-	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Iestatījumi → Sākuma ekrāns → Kā atveras palaidējs"
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Iestatījumi → Sākuma ekrāns → Kā atveras palaidējs",
+	"Could not show the picture": "Attēlu neizdevās parādīt",
+	"The picture cannot be read": "Attēlu nevar nolasīt",
+	"The picture is {0} MB; the limit is {1} MB": "Attēls ir {0} MB, ierobežojums ir {1} MB",
+	"The picture has {0} MP; the limit is {1} MP": "Attēlam ir {0} MP, ierobežojums ir {1} MP",
+	"The TV could not open the picture. Use JPG or PNG": "Televizors nevarēja atvērt attēlu. Izmantojiet JPG vai PNG"
 }

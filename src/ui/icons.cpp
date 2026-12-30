@@ -41,26 +41,6 @@ std::string cache_file (const std::string &path) {
 	return join_path(cache_dir, name);
 }
 
-std::string from_base64 (const std::string &in) {
-	static int table[256];
-	static bool ready = false;
-	if (!ready) {
-		for (int &t : table) t = -1;
-		const char *a = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-		for (int i = 0; i < 64; i++) table[(unsigned char)a[i]] = i;
-		ready = true;
-	}
-	std::string out;
-	int bits = 0, value = 0;
-	for (unsigned char c : in) {
-		if (table[c] < 0) continue;
-		value = (value << 6) | table[c];
-		bits += 6;
-		if (bits >= 8) { bits -= 8; out += (char)((value >> bits) & 0xFF); }
-	}
-	return out;
-}
-
 // The icon file's bytes without the Homebrew Channel: read directly, else the copy kept from an earlier read. Fast.
 bool bytes_here (const std::string &path, std::string &data) {
 	if (read_file(path, data, 4u << 20)) return true;
@@ -69,9 +49,8 @@ bool bytes_here (const std::string &path, std::string &data) {
 
 // The file as root reads it now; empty when it could not be read.
 std::string bytes_by_root (const std::string &path) {
-	bool ok = false;
-	std::string b64 = hbc_exec("base64 " + shell_quote(path) + " 2>/dev/null | tr -d '\\n'", 15000, &ok);
-	return ok ? from_base64(b64) : "";
+	std::string data;
+	return make_dirs(cache_dir) && read_as_root(path, cache_dir, data, 4u << 20) ? data : "";
 }
 
 // The same, else through the Homebrew Channel (root), as most apps' icons are in folders this app may not read

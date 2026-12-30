@@ -697,5 +697,10 @@
 	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Усё, што ён змяніў на ТБ, вернецца. Што адкрывае кнопка Home, па-ранейшаму вырашае Home Chooser.",
 	"OK opens Home Chooser": "OK — адкрыць Home Chooser",
 	"OK switches this way off": "OK — выключыць гэты спосаб",
-	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Налады → Галоўны экран → Як адкрываецца лаўнчар"
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Налады → Галоўны экран → Як адкрываецца лаўнчар",
+	"Could not show the picture": "Не атрымалася паказаць малюнак",
+	"The picture cannot be read": "Малюнак не ўдалося прачытаць",
+	"The picture is {0} MB; the limit is {1} MB": "Малюнак важыць {0} МБ, мяжа — {1} МБ",
+	"The picture has {0} MP; the limit is {1} MP": "У малюнку {0} Мп, мяжа — {1} Мп",
+	"The TV could not open the picture. Use JPG or PNG": "Тэлевізар не змог адкрыць малюнак. Падыдуць JPG і PNG"
 }

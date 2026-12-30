@@ -11,6 +11,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <deque>
+#include <dirent.h>
 #include <string>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -38,7 +39,7 @@ std::string hbc_exec (const std::string &command, int, bool *ok, std::string *) 
 	root_calls++;
 	if (no_root) { if (ok) *ok = false; return ""; }
 	chmod(locked.c_str(), 0700);
-	std::string out, full = "base64() { command base64 < \"$1\"; }; " + command;
+	std::string out, full = command;
 	FILE *p = popen(full.c_str(), "r");
 	char buf[4096];
 	for (size_t n; p && (n = fread(buf, 1, sizeof buf, p)) > 0;) out.append(buf, n);
@@ -117,6 +118,15 @@ int main () {
 	check(answers == 0, "one look at a time");
 	settle();
 	check(width(b) == 8, "and the next look finds it");
+
+	put(b, "ok" + std::string(400000, 'x'));
+	refresh(); settle();
+	check(width(b) == 400002, "an icon larger than what the Homebrew Channel's answer holds");
+	DIR *kept = opendir((root + "/kept").c_str());
+	int left = 0;
+	while (dirent *e = readdir(kept)) if (std::string(e->d_name).find(".new") != std::string::npos) left++;
+	closedir(kept);
+	check(left == 0, "no copy is left behind");
 
 	put(a, "half a file");
 	refresh(); settle();

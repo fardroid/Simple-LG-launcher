@@ -29,6 +29,9 @@
 #
 # This file is the native version's own (scripts/gen-tools.sh copies it with the id and folders of the build).
 
+# On webOS 5 luna-send ends before the reply when its input is at the end, as a background script's is; /dev/zero never is.
+exec </dev/zero
+
 DIR=/media/developer/launcher-takeover
 STAGE=$DIR/app
 FLAG=$DIR/enabled
@@ -375,7 +378,7 @@ case "$1" in
 		[ -L "$HOOK_LINK" ] && mv -f "$HOOK_LINK" "$DIR/48-launcher-homehook.off"
 		if [ "$METHOD" = gate ]; then
 			take_gate || { rm -f "$FLAG" "$LINK"; exit 1; }
-			( clear_stock ) </dev/null >/dev/null 2>&1 &
+			( clear_stock ) </dev/zero >/dev/null 2>&1 &
 			exit 0
 		fi
 		take || { rm -f "$FLAG" "$LINK"; exit 1; }

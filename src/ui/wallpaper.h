@@ -24,6 +24,9 @@ public:
 	void prepare_frost () { if (!cur_.small) return; own_cache(); make_ahead(frost_ - ranges::frost.step); make_ahead(frost_ + ranges::frost.step); }
 	/** The glass of the picture on screen was made again (another Frost): what is drawn with it has to be drawn again. */
 	std::function<void()> on_glass;
+	/** A picture could not be shown: the one before it stays. `is` and `most`: bytes for `file`, pixels for `pixels`. */
+	struct Problem { enum Kind { read, file, pixels, format } kind = read; long is = 0, most = 0; };
+	std::function<void(const std::string &path, const Problem &)> on_failed;
 	/** `frost`: % of the glass's full blur (Settings → Frost). */
 	void configure (const WallpaperConfig &c, const std::string &theme, int frost);
 	/** Pictures it shows came onto the TV (the wallpaper collection downloads them in the background): a picture not shown yet

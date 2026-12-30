@@ -71,7 +71,7 @@ if [ -f "$HOOK/homekey.py" ]; then
         log "python3 not found: the Home key helper is not started"
     elif ! { [ -f "$KEYPID" ] && kill -0 "$(cat "$KEYPID")" 2>/dev/null; }; then
         if [ -z "$DRY_RUN" ]; then
-            ( fdclean; nohup python3 "$HOOK/homekey.py" >/dev/null 2>&1 </dev/null & )
+            ( fdclean; nohup python3 "$HOOK/homekey.py" >/dev/null 2>&1 </dev/zero & )
         fi
         log "Home key helper started"
     fi
@@ -85,7 +85,7 @@ if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
 fi
 
 if [ -z "$DRY_RUN" ]; then
-    ( fdclean; nohup sh "$HOOK/watch.sh" >/dev/null 2>&1 </dev/null & )
+    ( fdclean; nohup sh "$HOOK/watch.sh" >/dev/null 2>&1 </dev/zero & )
 fi
 log "watcher started"
 echo applied

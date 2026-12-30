@@ -699,6 +699,11 @@ static const Entry LOCALE_AZ[] = {
 	{"OK opens Home Chooser", "OK Home Chooser tətbiqini açır"},
 	{"OK switches this way off", "OK bu üsulu söndürür"},
 	{"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens", "Home Chooser + “{0}”. Ayarlar → Əsas ekran → Launcher necə açılır"},
+	{"Could not show the picture", "Şəkli göstərmək olmadı"},
+	{"The picture cannot be read", "Şəkli oxumaq olmur"},
+	{"The picture is {0} MB; the limit is {1} MB", "Şəklin həcmi {0} MB-dır, hədd {1} MB-dır"},
+	{"The picture has {0} MP; the limit is {1} MP", "Şəkildə {0} MP var, hədd {1} MP-dir"},
+	{"The TV could not open the picture. Use JPG or PNG", "TV şəkli aça bilmədi. JPG və ya PNG istifadə edin"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_BE[] = {
@@ -1401,6 +1406,11 @@ static const Entry LOCALE_BE[] = {
 	{"OK opens Home Chooser", "OK — адкрыць Home Chooser"},
 	{"OK switches this way off", "OK — выключыць гэты спосаб"},
 	{"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens", "Home Chooser + “{0}”. Налады → Галоўны экран → Як адкрываецца лаўнчар"},
+	{"Could not show the picture", "Не атрымалася паказаць малюнак"},
+	{"The picture cannot be read", "Малюнак не ўдалося прачытаць"},
+	{"The picture is {0} MB; the limit is {1} MB", "Малюнак важыць {0} МБ, мяжа — {1} МБ"},
+	{"The picture has {0} MP; the limit is {1} MP", "У малюнку {0} Мп, мяжа — {1} Мп"},
+	{"The TV could not open the picture. Use JPG or PNG", "Тэлевізар не змог адкрыць малюнак. Падыдуць JPG і PNG"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_BG[] = {
@@ -2103,6 +2113,11 @@ static const Entry LOCALE_BG[] = {
 	{"OK opens Home Chooser", "OK отваря Home Chooser"},
 	{"OK switches this way off", "OK изключва този начин"},
 	{"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens", "Home Chooser + “{0}”. Настройки → Начален екран → Как се отваря стартерът"},
+	{"Could not show the picture", "Картината не може да се покаже"},
+	{"The picture cannot be read", "Картината не може да се прочете"},
+	{"The picture is {0} MB; the limit is {1} MB", "Картината е {0} MB, ограничението е {1} MB"},
+	{"The picture has {0} MP; the limit is {1} MP", "Картината е {0} MP, ограничението е {1} MP"},
+	{"The TV could not open the picture. Use JPG or PNG", "Телевизорът не можа да отвори картината. Използвайте JPG или PNG"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_CA[] = {
@@ -2805,6 +2820,11 @@ static const Entry LOCALE_CA[] = {
 	{"OK opens Home Chooser", "OK obre Home Chooser"},
 	{"OK switches this way off", "OK desactiva aquesta manera"},
 	{"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens", "Home Chooser + “{0}”. Configuració → Pantalla d’inici → Com s’obre el llançador"},
+	{"Could not show the picture", "No s’ha pogut mostrar la imatge"},
+	{"The picture cannot be read", "No es pot llegir la imatge"},
+	{"The picture is {0} MB; the limit is {1} MB", "La imatge pesa {0} MB; el límit és {1} MB"},
+	{"The picture has {0} MP; the limit is {1} MP", "La imatge té {0} MP; el límit és {1} MP"},
+	{"The TV could not open the picture. Use JPG or PNG", "El televisor no ha pogut obrir la imatge. Feu servir JPG o PNG"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_CS[] = {
@@ -3507,6 +3527,11 @@ static const Entry LOCALE_CS[] = {
 	{"OK opens Home Chooser", "OK otevře Home Chooser"},
 	{"OK switches this way off", "OK vypne tento způsob"},
 	{"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens", "Home Chooser + “{0}”. Nastavení → Domovská obrazovka → Jak se launcher otevírá"},
+	{"Could not show the picture", "Obrázek se nepodařilo zobrazit"},
+	{"The picture cannot be read", "Obrázek nelze přečíst"},
+	{"The picture is {0} MB; the limit is {1} MB", "Obrázek má {0} MB, limit je {1} MB"},
+	{"The picture has {0} MP; the limit is {1} MP", "Obrázek má {0} MP, limit je {1} MP"},
+	{"The TV could not open the picture. Use JPG or PNG", "Televize nedokázala obrázek otevřít. Použijte JPG nebo PNG"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_DA[] = {
@@ -4209,6 +4234,11 @@ static const Entry LOCALE_DA[] = {
 	{"OK opens Home Chooser", "OK åbner Home Chooser"},
 	{"OK switches this way off", "OK slår denne måde fra"},
 	{"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens", "Home Chooser + “{0}”. Indstillinger → Startskærm → Sådan åbnes launcheren"},
+	{"Could not show the picture", "Billedet kunne ikke vises"},
+	{"The picture cannot be read", "Billedet kan ikke læses"},
+	{"The picture is {0} MB; the limit is {1} MB", "Billedet fylder {0} MB; grænsen er {1} MB"},
+	{"The picture has {0} MP; the limit is {1} MP", "Billedet har {0} MP; grænsen er {1} MP"},
+	{"The TV could not open the picture. Use JPG or PNG", "Tv’et kunne ikke åbne billedet. Brug JPG eller PNG"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_DE[] = {
@@ -5714,6 +5744,11 @@ static const Entry LOCALE_EL[] = {
 	{"OK opens Home Chooser", "Το OK ανοίγει το Home Chooser"},
 	{"OK switches this way off", "Το OK απενεργοποιεί αυτόν τον τρόπο"},
 	{"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens", "Home Chooser + “{0}”. Ρυθμίσεις → Αρχική οθόνη → Πώς ανοίγει ο launcher"},
+	{"Could not show the picture", "Δεν ήταν δυνατή η εμφάνιση της εικόνας"},
+	{"The picture cannot be read", "Η εικόνα δεν μπορεί να διαβαστεί"},
+	{"The picture is {0} MB; the limit is {1} MB", "Η εικόνα είναι {0} MB, το όριο είναι {1} MB"},
+	{"The picture has {0} MP; the limit is {1} MP", "Η εικόνα έχει {0} MP, το όριο είναι {1} MP"},
+	{"The TV could not open the picture. Use JPG or PNG", "Η τηλεόραση δεν μπόρεσε να ανοίξει την εικόνα. Χρησιμοποιήστε JPG ή PNG"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_ES[] = {
@@ -7219,6 +7254,11 @@ static const Entry LOCALE_ET[] = {
 	{"OK opens Home Chooser", "OK avab Home Chooseri"},
 	{"OK switches this way off", "OK lülitab selle viisi välja"},
 	{"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens", "Home Chooser + “{0}”. Seaded → Avakuva → Kuidas käivitaja avaneb"},
+	{"Could not show the picture", "Pilti ei saanud näidata"},
+	{"The picture cannot be read", "Pilti ei saa lugeda"},
+	{"The picture is {0} MB; the limit is {1} MB", "Pildi maht on {0} MB, piir on {1} MB"},
+	{"The picture has {0} MP; the limit is {1} MP", "Pildil on {0} MP, piir on {1} MP"},
+	{"The TV could not open the picture. Use JPG or PNG", "Teler ei saanud pilti avada. Kasutage JPG- või PNG-faili"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_FI[] = {
@@ -7921,6 +7961,11 @@ static const Entry LOCALE_FI[] = {
 	{"OK opens Home Chooser", "OK avaa Home Chooserin"},
 	{"OK switches this way off", "OK poistaa tämän tavan käytöstä"},
 	{"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens", "Home Chooser + “{0}”. Asetukset → Aloitusnäyttö → Miten käynnistin avautuu"},
+	{"Could not show the picture", "Kuvaa ei voitu näyttää"},
+	{"The picture cannot be read", "Kuvaa ei voi lukea"},
+	{"The picture is {0} MB; the limit is {1} MB", "Kuvan koko on {0} Mt, raja on {1} Mt"},
+	{"The picture has {0} MP; the limit is {1} MP", "Kuvassa on {0} MP, raja on {1} MP"},
+	{"The TV could not open the picture. Use JPG or PNG", "TV ei voinut avata kuvaa. Käytä JPG- tai PNG-kuvaa"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_FR[] = {
@@ -9426,6 +9471,11 @@ static const Entry LOCALE_HR[] = {
 	{"OK opens Home Chooser", "OK otvara Home Chooser"},
 	{"OK switches this way off", "OK isključuje ovaj način"},
 	{"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens", "Home Chooser + “{0}”. Postavke → Početni zaslon → Kako se pokretač otvara"},
+	{"Could not show the picture", "Slika se nije mogla prikazati"},
+	{"The picture cannot be read", "Slika se ne može pročitati"},
+	{"The picture is {0} MB; the limit is {1} MB", "Slika ima {0} MB, ograničenje je {1} MB"},
+	{"The picture has {0} MP; the limit is {1} MP", "Slika ima {0} MP, ograničenje je {1} MP"},
+	{"The TV could not open the picture. Use JPG or PNG", "Televizor nije mogao otvoriti sliku. Koristite JPG ili PNG"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_HU[] = {
@@ -10128,6 +10178,11 @@ static const Entry LOCALE_HU[] = {
 	{"OK opens Home Chooser", "OK: a Home Chooser megnyitása"},
 	{"OK switches this way off", "OK: e mód kikapcsolása"},
 	{"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens", "Home Chooser + “{0}”. Beállítások → Kezdőképernyő → Hogyan nyílik meg az indító"},
+	{"Could not show the picture", "A képet nem sikerült megjeleníteni"},
+	{"The picture cannot be read", "A kép nem olvasható"},
+	{"The picture is {0} MB; the limit is {1} MB", "A kép {0} MB, a korlát {1} MB"},
+	{"The picture has {0} MP; the limit is {1} MP", "A kép {0} MP, a korlát {1} MP"},
+	{"The TV could not open the picture. Use JPG or PNG", "A TV nem tudta megnyitni a képet. Használjon JPG vagy PNG fájlt"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_ID[] = {
@@ -10830,6 +10885,11 @@ static const Entry LOCALE_ID[] = {
 	{"OK opens Home Chooser", "OK membuka Home Chooser"},
 	{"OK switches this way off", "OK menonaktifkan cara ini"},
 	{"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens", "Home Chooser + “{0}”. Pengaturan → Layar utama → Cara peluncur dibuka"},
+	{"Could not show the picture", "Gambar tidak dapat ditampilkan"},
+	{"The picture cannot be read", "Gambar tidak dapat dibaca"},
+	{"The picture is {0} MB; the limit is {1} MB", "Ukuran gambar {0} MB; batasnya {1} MB"},
+	{"The picture has {0} MP; the limit is {1} MP", "Gambar {0} MP; batasnya {1} MP"},
+	{"The TV could not open the picture. Use JPG or PNG", "TV tidak dapat membuka gambar. Gunakan JPG atau PNG"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_IT[] = {
@@ -13941,6 +14001,11 @@ static const Entry LOCALE_LT[] = {
 	{"OK opens Home Chooser", "OK atidaro „Home Chooser“"},
 	{"OK switches this way off", "OK išjungia šį būdą"},
 	{"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens", "Home Chooser + “{0}”. Nustatymai → Pradžios ekranas → Kaip atidaroma paleidyklė"},
+	{"Could not show the picture", "Nepavyko parodyti paveikslėlio"},
+	{"The picture cannot be read", "Paveikslėlio nepavyksta perskaityti"},
+	{"The picture is {0} MB; the limit is {1} MB", "Paveikslėlis yra {0} MB, riba – {1} MB"},
+	{"The picture has {0} MP; the limit is {1} MP", "Paveikslėlis yra {0} MP, riba – {1} MP"},
+	{"The TV could not open the picture. Use JPG or PNG", "Televizorius negalėjo atidaryti paveikslėlio. Naudokite JPG arba PNG"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_LV[] = {
@@ -14643,6 +14708,11 @@ static const Entry LOCALE_LV[] = {
 	{"OK opens Home Chooser", "OK atver Home Chooser"},
 	{"OK switches this way off", "OK izslēdz šo veidu"},
 	{"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens", "Home Chooser + “{0}”. Iestatījumi → Sākuma ekrāns → Kā atveras palaidējs"},
+	{"Could not show the picture", "Attēlu neizdevās parādīt"},
+	{"The picture cannot be read", "Attēlu nevar nolasīt"},
+	{"The picture is {0} MB; the limit is {1} MB", "Attēls ir {0} MB, ierobežojums ir {1} MB"},
+	{"The picture has {0} MP; the limit is {1} MP", "Attēlam ir {0} MP, ierobežojums ir {1} MP"},
+	{"The TV could not open the picture. Use JPG or PNG", "Televizors nevarēja atvērt attēlu. Izmantojiet JPG vai PNG"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_NL[] = {
@@ -15345,6 +15415,11 @@ static const Entry LOCALE_NL[] = {
 	{"OK opens Home Chooser", "OK opent Home Chooser"},
 	{"OK switches this way off", "OK schakelt deze manier uit"},
 	{"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens", "Home Chooser + “{0}”. Instellingen → Startscherm → Hoe de launcher opent"},
+	{"Could not show the picture", "De afbeelding kon niet worden getoond"},
+	{"The picture cannot be read", "De afbeelding kan niet worden gelezen"},
+	{"The picture is {0} MB; the limit is {1} MB", "De afbeelding is {0} MB; de limiet is {1} MB"},
+	{"The picture has {0} MP; the limit is {1} MP", "De afbeelding heeft {0} MP; de limiet is {1} MP"},
+	{"The TV could not open the picture. Use JPG or PNG", "De tv kon de afbeelding niet openen. Gebruik JPG of PNG"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_NO[] = {
@@ -16047,6 +16122,11 @@ static const Entry LOCALE_NO[] = {
 	{"OK opens Home Chooser", "OK åpner Home Chooser"},
 	{"OK switches this way off", "OK slår av denne måten"},
 	{"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens", "Home Chooser + “{0}”. Innstillinger → Startskjerm → Hvordan launcheren åpnes"},
+	{"Could not show the picture", "Bildet kunne ikke vises"},
+	{"The picture cannot be read", "Bildet kan ikke leses"},
+	{"The picture is {0} MB; the limit is {1} MB", "Bildet er {0} MB; grensen er {1} MB"},
+	{"The picture has {0} MP; the limit is {1} MP", "Bildet har {0} MP; grensen er {1} MP"},
+	{"The TV could not open the picture. Use JPG or PNG", "TV-en kunne ikke åpne bildet. Bruk JPG eller PNG"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_PL[] = {
@@ -18355,6 +18435,11 @@ static const Entry LOCALE_RO[] = {
 	{"OK opens Home Chooser", "OK deschide Home Chooser"},
 	{"OK switches this way off", "OK dezactivează acest mod"},
 	{"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens", "Home Chooser + “{0}”. Setări → Ecran principal → Cum se deschide lansatorul"},
+	{"Could not show the picture", "Imaginea nu a putut fi afișată"},
+	{"The picture cannot be read", "Imaginea nu poate fi citită"},
+	{"The picture is {0} MB; the limit is {1} MB", "Imaginea are {0} MB; limita este {1} MB"},
+	{"The picture has {0} MP; the limit is {1} MP", "Imaginea are {0} MP; limita este {1} MP"},
+	{"The TV could not open the picture. Use JPG or PNG", "Televizorul nu a putut deschide imaginea. Folosiți JPG sau PNG"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_SK[] = {
@@ -19057,6 +19142,11 @@ static const Entry LOCALE_SK[] = {
 	{"OK opens Home Chooser", "OK otvorí Home Chooser"},
 	{"OK switches this way off", "OK vypne tento spôsob"},
 	{"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens", "Home Chooser + “{0}”. Nastavenia → Domovská obrazovka → Ako sa launcher otvára"},
+	{"Could not show the picture", "Obrázok sa nepodarilo zobraziť"},
+	{"The picture cannot be read", "Obrázok sa nedá prečítať"},
+	{"The picture is {0} MB; the limit is {1} MB", "Obrázok má {0} MB, limit je {1} MB"},
+	{"The picture has {0} MP; the limit is {1} MP", "Obrázok má {0} MP, limit je {1} MP"},
+	{"The TV could not open the picture. Use JPG or PNG", "Televízor nedokázal obrázok otvoriť. Použite JPG alebo PNG"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_SL[] = {
@@ -19759,6 +19849,11 @@ static const Entry LOCALE_SL[] = {
 	{"OK opens Home Chooser", "OK odpre Home Chooser"},
 	{"OK switches this way off", "OK izklopi ta način"},
 	{"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens", "Home Chooser + “{0}”. Nastavitve → Domači zaslon → Kako se zaganjalnik odpre"},
+	{"Could not show the picture", "Slike ni bilo mogoče prikazati"},
+	{"The picture cannot be read", "Slike ni mogoče prebrati"},
+	{"The picture is {0} MB; the limit is {1} MB", "Slika ima {0} MB, omejitev je {1} MB"},
+	{"The picture has {0} MP; the limit is {1} MP", "Slika ima {0} MP, omejitev je {1} MP"},
+	{"The TV could not open the picture. Use JPG or PNG", "Televizor ni mogel odpreti slike. Uporabite JPG ali PNG"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_SR[] = {
@@ -20461,6 +20556,11 @@ static const Entry LOCALE_SR[] = {
 	{"OK opens Home Chooser", "OK otvara Home Chooser"},
 	{"OK switches this way off", "OK isključuje ovaj način"},
 	{"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens", "Home Chooser + “{0}”. Podešavanja → Početni ekran → Kako se pokretač otvara"},
+	{"Could not show the picture", "Slika nije mogla da se prikaže"},
+	{"The picture cannot be read", "Slika ne može da se pročita"},
+	{"The picture is {0} MB; the limit is {1} MB", "Slika ima {0} MB, ograničenje je {1} MB"},
+	{"The picture has {0} MP; the limit is {1} MP", "Slika ima {0} MP, ograničenje je {1} MP"},
+	{"The TV could not open the picture. Use JPG or PNG", "Televizor nije mogao da otvori sliku. Koristite JPG ili PNG"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_SV[] = {
@@ -21163,6 +21263,11 @@ static const Entry LOCALE_SV[] = {
 	{"OK opens Home Chooser", "OK öppnar Home Chooser"},
 	{"OK switches this way off", "OK stänger av det här sättet"},
 	{"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens", "Home Chooser + “{0}”. Inställningar → Startskärm → Hur startprogrammet öppnas"},
+	{"Could not show the picture", "Bilden kunde inte visas"},
+	{"The picture cannot be read", "Bilden kan inte läsas"},
+	{"The picture is {0} MB; the limit is {1} MB", "Bilden är {0} MB; gränsen är {1} MB"},
+	{"The picture has {0} MP; the limit is {1} MP", "Bilden har {0} MP; gränsen är {1} MP"},
+	{"The TV could not open the picture. Use JPG or PNG", "TV:n kunde inte öppna bilden. Använd JPG eller PNG"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_TR[] = {
@@ -23471,6 +23576,11 @@ static const Entry LOCALE_VI[] = {
 	{"OK opens Home Chooser", "OK mở Home Chooser"},
 	{"OK switches this way off", "OK tắt cách này"},
 	{"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens", "Home Chooser + “{0}”. Cài đặt → Màn hình chính → Cách trình khởi chạy mở ra"},
+	{"Could not show the picture", "Không thể hiển thị ảnh"},
+	{"The picture cannot be read", "Không thể đọc ảnh"},
+	{"The picture is {0} MB; the limit is {1} MB", "Ảnh nặng {0} MB; giới hạn là {1} MB"},
+	{"The picture has {0} MP; the limit is {1} MP", "Ảnh có {0} MP; giới hạn là {1} MP"},
+	{"The TV could not open the picture. Use JPG or PNG", "TV không mở được ảnh. Hãy dùng JPG hoặc PNG"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_ZH[] = {

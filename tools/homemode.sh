@@ -24,6 +24,9 @@
 # The run takes the launcher away from the screen for a moment with "mount" (and when "mount" is switched off), so the
 # launcher does not wait for the answer: it reads $RESULT (one line: "ok <mode>" or "failed <mode>: <why>").
 
+# On webOS 5 luna-send ends before the reply when its input is at the end, as a background script's is; /dev/zero never is.
+exec </dev/zero
+
 HERE=$(cd "$(dirname "$0")" && pwd)
 TAKEOVER_DIR=/media/developer/launcher-takeover
 DEFAULT_DIR=/media/developer/launcher-defaulthome
@@ -203,7 +206,7 @@ case "$1" in
 		date +%s > "$LOCK"
 		rm -f "$RESULT"
 		if chooser_first "$2" > "$RESULT.new"; then mv -f "$RESULT.new" "$RESULT"; rm -f "$LOCK"; echo started; exit 0; fi
-		( fdclean; set_mode "$2" > "$RESULT.new" 2>&1; guard_sync; tail -n 1 "$RESULT.new" > "$RESULT"; rm -f "$RESULT.new" "$LOCK"; log "result: $(cat "$RESULT")" ) </dev/null >/dev/null 2>&1 &
+		( fdclean; set_mode "$2" > "$RESULT.new" 2>&1; guard_sync; tail -n 1 "$RESULT.new" > "$RESULT"; rm -f "$RESULT.new" "$LOCK"; log "result: $(cat "$RESULT")" ) </dev/zero >/dev/null 2>&1 &
 		echo started
 		;;
 	*) echo "usage: sh $0 status | chooser | set <none|default|mount> | run <none|default|mount>"; exit 1 ;;

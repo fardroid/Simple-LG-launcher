@@ -697,5 +697,10 @@
 	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Yang diubahnya di TV dikembalikan. Home Chooser tetap menentukan apa yang dibuka tombol Home.",
 	"OK opens Home Chooser": "OK membuka Home Chooser",
 	"OK switches this way off": "OK menonaktifkan cara ini",
-	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Pengaturan → Layar utama → Cara peluncur dibuka"
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Pengaturan → Layar utama → Cara peluncur dibuka",
+	"Could not show the picture": "Gambar tidak dapat ditampilkan",
+	"The picture cannot be read": "Gambar tidak dapat dibaca",
+	"The picture is {0} MB; the limit is {1} MB": "Ukuran gambar {0} MB; batasnya {1} MB",
+	"The picture has {0} MP; the limit is {1} MP": "Gambar {0} MP; batasnya {1} MP",
+	"The TV could not open the picture. Use JPG or PNG": "TV tidak dapat membuka gambar. Gunakan JPG atau PNG"
 }

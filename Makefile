@@ -93,7 +93,10 @@ install: package
 	sh scripts/install.sh
 
 # ---- tests on this computer: the pure logic only ----
-TEST_SRCS := src/data/rows.cpp src/data/order.cpp src/data/config.cpp src/data/prefs.cpp src/data/gallery.cpp src/data/homemode.cpp src/data/quick.cpp src/data/uninstall.cpp src/ui/boardlayout.cpp src/ui/arrange.cpp src/ui/plates.cpp src/gfx/mono.cpp src/ui/saver.cpp src/i18n/dates.cpp src/i18n/i18n.cpp src/data/weather.cpp src/data/ics.cpp src/data/tz.cpp src/data/calendar.cpp src/data/htmltext.cpp src/data/feeds.cpp src/data/quote.cpp src/core/unicode.cpp src/core/sha256.cpp src/data/update.cpp src/data/storage.cpp src/data/cities.cpp src/data/inputs.cpp src/data/sun.cpp src/data/collection.cpp src/data/collection_store.cpp src/data/phone.cpp src/sys/web_server.cpp src/sys/http.cpp src/sys/fs.cpp src/sys/sound_tick.cpp src/core/log.cpp tests/stubs.cpp tests/tests.cpp
+BREW     := $(shell brew --prefix 2>/dev/null || echo /usr/local)
+JPEG_INC := -I$(BREW)/opt/jpeg-turbo/include -I$(BREW)/opt/libpng/include
+JPEG_LIB := -L$(BREW)/opt/jpeg-turbo/lib -L$(BREW)/opt/libpng/lib
+TEST_SRCS := src/data/rows.cpp src/data/order.cpp src/data/config.cpp src/data/prefs.cpp src/data/gallery.cpp src/data/homemode.cpp src/data/quick.cpp src/data/uninstall.cpp src/ui/boardlayout.cpp src/ui/arrange.cpp src/ui/plates.cpp src/gfx/mono.cpp src/ui/saver.cpp src/i18n/dates.cpp src/i18n/i18n.cpp src/data/weather.cpp src/data/ics.cpp src/data/tz.cpp src/data/calendar.cpp src/data/htmltext.cpp src/data/feeds.cpp src/data/quote.cpp src/core/unicode.cpp src/core/sha256.cpp src/data/update.cpp src/data/storage.cpp src/data/cities.cpp src/data/inputs.cpp src/data/sun.cpp src/data/collection.cpp src/data/collection_store.cpp src/data/phone.cpp src/sys/web_server.cpp src/sys/http.cpp src/sys/fs.cpp src/sys/rootfile.cpp src/sys/sound_tick.cpp src/core/log.cpp tests/stubs.cpp tests/tests.cpp
 build/tests: $(patsubst %.cpp,build/host/%.o,$(TEST_SRCS))
 	c++ -o $@ $^ -lcurl -liconv
 build/test-running-apps: tests/test-running-apps.cpp src/data/running_apps.cpp src/data/running_apps.h src/sys/luna.h
@@ -108,25 +111,29 @@ build/test-popups: tests/test-popups.cpp src/ui/app_menu.cpp src/ui/notices.cpp 
 build/test-tasks: tests/test-tasks.cpp src/core/tasks.cpp src/core/tasks.h
 	@mkdir -p build
 	c++ -std=c++17 -O1 -Wall -Isrc -I.sdk/sdl2/include/SDL2 -idirafter .sdk/toolchain/arm-webos-linux-gnueabi/sysroot/usr/include -o $@ $(filter %.cpp,$^)
-build/test-icons: tests/test-icons.cpp src/ui/icons.cpp src/ui/icons.h src/sys/fs.cpp src/core/log.cpp src/gfx/gfx.h src/gfx/ground.h
+build/test-icons: tests/test-icons.cpp src/ui/icons.cpp src/ui/icons.h src/sys/fs.cpp src/sys/rootfile.cpp src/core/log.cpp src/gfx/gfx.h src/gfx/ground.h
 	@mkdir -p build
 	c++ -std=c++17 -O1 -Wall -Isrc -Ithird_party -I.sdk/sdl2/include/SDL2 -idirafter .sdk/toolchain/arm-webos-linux-gnueabi/sysroot/usr/include -o $@ $(filter %.cpp,$^)
 build/test-wallpaper: tests/test-wallpaper.cpp src/ui/wallpaper.cpp src/sys/fs.cpp src/ui/wallpaper.h src/ui/deck.h src/gfx/gfx.h src/gfx/image.h
 	@mkdir -p build
 	c++ -std=c++17 -O1 -Wall -Isrc -Ithird_party -I.sdk/sdl2/include/SDL2 -idirafter .sdk/toolchain/arm-webos-linux-gnueabi/sysroot/usr/include -o $@ $(filter %.cpp,$^)
-test: build/tests build/test-tasks build/test-icons build/test-running-apps build/test-apps build/test-popups build/test-wallpaper
+build/test-image: tests/test-image.cpp src/gfx/image.cpp src/gfx/image.h src/sys/fs.cpp
+	@mkdir -p build
+	c++ -std=c++17 -O1 -Wall -Isrc $(JPEG_INC) -o $@ $(filter %.cpp,$^) $(JPEG_LIB) -lturbojpeg -lpng16
+test: build/tests build/test-image build/test-tasks build/test-icons build/test-running-apps build/test-apps build/test-popups build/test-wallpaper
 	./build/tests
 	./build/test-tasks
 	./build/test-icons
 	./build/test-popups
 	./build/test-wallpaper
+	./build/test-image
 	./build/test-running-apps
 	./build/test-apps
 	node scripts/check-i18n.mjs
 	sh tests/test-homehook.sh
 	python3 tests/test-homekey.py
 	sh tests/test-takeover.sh
-	sh tests/test-undo.sh
+	@for p in 1 2 3 4; do PART=$$p sh tests/test-undo.sh > build/undo-$$p.log 2>&1 & pids="$$pids $$!"; done; bad=0; for p in $$pids; do wait $$p || bad=1; done; cat build/undo-?.log; exit $$bad
 
 # the phone's page on this computer, with made-up apps: http://127.0.0.1:8788 (its data is in build/phone-demo)
 PHONE_SRCS := $(filter-out tests/stubs.cpp tests/tests.cpp,$(TEST_SRCS))

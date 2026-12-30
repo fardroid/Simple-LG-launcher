@@ -18,5 +18,9 @@ std::string luna_call_sync (const std::string &uri, const std::string &payload, 
 /** A shell command as root through the Homebrew Channel's service (worker threads only); its standard output, or "" on failure. */
 std::string hbc_exec (const std::string &command, int timeout_ms = 15000, bool *ok = nullptr, std::string *why = nullptr);
 
+/** A file only root may read, by way of a copy in `dir` (a folder of the launcher's), removed at once (worker threads only). Not
+ *  through the command's output: the Homebrew Channel cuts that at 200 KB on webOS 6 and older. */
+bool read_as_root (const std::string &path, const std::string &dir, std::string &out, size_t max_bytes);
+
 /** A value quoted for a POSIX shell. */
 std::string shell_quote (const std::string &value);

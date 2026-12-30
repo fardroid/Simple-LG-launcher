@@ -697,5 +697,10 @@
 	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Es desfà el que va canviar al televisor. Home Chooser continua decidint què obre el botó Home.",
 	"OK opens Home Chooser": "OK obre Home Chooser",
 	"OK switches this way off": "OK desactiva aquesta manera",
-	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Configuració → Pantalla d’inici → Com s’obre el llançador"
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Configuració → Pantalla d’inici → Com s’obre el llançador",
+	"Could not show the picture": "No s’ha pogut mostrar la imatge",
+	"The picture cannot be read": "No es pot llegir la imatge",
+	"The picture is {0} MB; the limit is {1} MB": "La imatge pesa {0} MB; el límit és {1} MB",
+	"The picture has {0} MP; the limit is {1} MP": "La imatge té {0} MP; el límit és {1} MP",
+	"The TV could not open the picture. Use JPG or PNG": "El televisor no ha pogut obrir la imatge. Feu servir JPG o PNG"
 }

@@ -697,5 +697,10 @@
 	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Wat die op de tv heeft veranderd, wordt teruggezet. Home Chooser blijft bepalen wat de Home-knop opent.",
 	"OK opens Home Chooser": "OK opent Home Chooser",
 	"OK switches this way off": "OK schakelt deze manier uit",
-	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Instellingen → Startscherm → Hoe de launcher opent"
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Instellingen → Startscherm → Hoe de launcher opent",
+	"Could not show the picture": "De afbeelding kon niet worden getoond",
+	"The picture cannot be read": "De afbeelding kan niet worden gelezen",
+	"The picture is {0} MB; the limit is {1} MB": "De afbeelding is {0} MB; de limiet is {1} MB",
+	"The picture has {0} MP; the limit is {1} MP": "De afbeelding heeft {0} MP; de limiet is {1} MP",
+	"The TV could not open the picture. Use JPG or PNG": "De tv kon de afbeelding niet openen. Gebruik JPG of PNG"
 }

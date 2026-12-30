@@ -13,6 +13,9 @@
 #
 # This file is the native version's own (scripts/gen-tools.sh copies it with the id and folders of the build).
 
+# On webOS 5 luna-send ends before the reply when its input is at the end, as a background script's is; /dev/zero never is.
+exec </dev/zero
+
 HERE=$(cd "$(dirname "$0")" && pwd)
 HOOK=/media/developer/launcher-homehook
 HOOK_LINK=/var/lib/webosbrew/init.d/48-launcher-homehook
@@ -104,7 +107,7 @@ case "$1" in
 			esac
 			guard_sync
 			tail -n 1 "$RESULT.new" > "$RESULT"; rm -f "$RESULT.new" "$LOCK"; log "result: $(cat "$RESULT")"
-		) </dev/null >/dev/null 2>&1 &
+		) </dev/zero >/dev/null 2>&1 &
 		echo started
 		;;
 	enable) enable; r=$?; guard_sync; exit $r ;;

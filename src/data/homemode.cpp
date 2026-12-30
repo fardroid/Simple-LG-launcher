@@ -118,6 +118,7 @@ ModeNote mode_note (const std::string &mode, const std::optional<HomeModeInfo> &
 }
 
 std::string tools_dir (const std::string &app_id) { return "/media/developer/apps/usr/palm/applications/" + app_id + "/tools"; }
+std::string chooser_command (const std::string &app_id) { return "sh '" + tools_dir(app_id) + "/homemode.sh' chooser"; }
 std::string status_command (const std::string &app_id) { return "sh '" + tools_dir(app_id) + "/homemode.sh' status"; }
 // the helper is switched on by its own script (it copies its files to their folder after homemode.sh has switched the rest off)
 std::string run_command (const std::string &app_id, const std::string &mode) {
