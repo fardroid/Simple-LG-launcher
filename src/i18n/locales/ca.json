@@ -298,6 +298,7 @@
 	"Nothing runs and nothing is changed on the TV": "No s’executa res i no es canvia res al televisor",
 	"The Home button and waking up show LG Home": "El botó Home i l’activació mostren LG Home",
 	"On this webOS only the Home button opens the launcher, not switching the TV on": "En aquest webOS només el botó Home obre el llançador, no l’encesa del televisor",
+	"On this webOS the first way works better": "En aquest webOS funciona millor la primera manera",
 	"This way does not exist on this TV's webOS": "Aquesta manera no existeix al webOS d’aquest televisor",
 	"This TV does not let you choose a Home app": "Aquest televisor no permet triar una aplicació Home",
 	"Swap": "Substitució",
@@ -696,5 +697,10 @@
 	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Es desfà el que va canviar al televisor. Home Chooser continua decidint què obre el botó Home.",
 	"OK opens Home Chooser": "OK obre Home Chooser",
 	"OK switches this way off": "OK desactiva aquesta manera",
-	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Configuració → Pantalla d’inici → Com s’obre el llançador"
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Configuració → Pantalla d’inici → Com s’obre el llançador",
+	"Could not show the picture": "No s’ha pogut mostrar la imatge",
+	"The picture cannot be read": "No es pot llegir la imatge",
+	"The picture is {0} MB; the limit is {1} MB": "La imatge pesa {0} MB; el límit és {1} MB",
+	"The picture has {0} MP; the limit is {1} MP": "La imatge té {0} MP; el límit és {1} MP",
+	"The TV could not open the picture. Use JPG or PNG": "El televisor no ha pogut obrir la imatge. Feu servir JPG o PNG"
 }

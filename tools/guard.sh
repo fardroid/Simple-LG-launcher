@@ -27,6 +27,9 @@
 #
 # This file is the native version's own (scripts/gen-tools.sh copies it with the id and folders of the build).
 
+# On webOS 5 luna-send ends before the reply when its input is at the end, as a background script's is; /dev/zero never is.
+exec </dev/zero
+
 APP_ID=${GUARD_ID:-tld.my.simplelauncher}
 APPS=${GUARD_APPS:-/media/developer/apps/usr/palm/applications}
 LAUNCHER=${LAUNCHER:-$APPS/$APP_ID}
@@ -53,7 +56,7 @@ BOOTD=/var/luna/preferences/bootd.json
 # would stay black then
 IDLE=${GUARD_IDLE:-/var/webos-profile/override/$(echo "$APP_ID" | tr . _)_profile.json}
 SYSPROFILE=luna://com.webos.service.systemprofile
-profile_rescan () { luna-send -n 1 -w 10000 "$SYSPROFILE/debug/rescan" '{}' </dev/null >/dev/null 2>&1; }
+profile_rescan () { luna-send -n 1 -w 10000 "$SYSPROFILE/debug/rescan" '{}' </dev/zero >/dev/null 2>&1; }
 SETTINGS=luna://com.webos.settingsservice
 AM=luna://com.webos.applicationManager
 INSTALL=luna://com.webos.appInstallService
@@ -91,7 +94,7 @@ ours_bootd () { [ -f "$BOOTD" ] && grep -q "\"$APP_ID\"" "$BOOTD"; }
 
 # The app manager's list of apps: printed when it answered and is complete (LG Home is in it), nothing otherwise.
 app_list () {
-	out=$(luna-send -n 1 -w 20000 "$AM/listApps" '{}' </dev/null 2>/dev/null)
+	out=$(luna-send -n 1 -w 20000 "$AM/listApps" '{}' </dev/zero 2>/dev/null)
 	case "$out" in *'"returnValue":true'*|*'"returnValue": true'*) ;; *) return 1 ;; esac
 	echo "$out" | grep -q "\"id\"[[:space:]]*:[[:space:]]*\"$HOME_ID\"" || return 1
 	echo "$out"
@@ -133,10 +136,10 @@ setting () { echo "$2" | sed -n "s/.*\"$1\"[[:space:]]*:[[:space:]]*\"\([^\"]*\)
 lastinput_back () {
 	[ -s "$LASTINPUT" ] || return 0
 	o=$(cat "$LASTINPUT")
-	now=$(luna-send -n 1 "$SETTINGS/getSystemSettings" '{"category":"general","keys":["lastInputApp","physicalLastInputApp"]}' </dev/null 2>/dev/null)
+	now=$(luna-send -n 1 "$SETTINGS/getSystemSettings" '{"category":"general","keys":["lastInputApp","physicalLastInputApp"]}' </dev/zero 2>/dev/null)
 	last=$(setting lastInputApp "$now")
 	if { [ "$last" = "$APP_ID" ] || [ "$last" = "$HOME_ID" ]; } && [ -n "$(setting lastInputApp "$o")" ]; then
-		act luna-send -n 1 "$SETTINGS/setSystemSettings" "{\"category\":\"general\",\"settings\":{\"lastInputApp\":\"$(setting lastInputApp "$o")\",\"physicalLastInputApp\":\"$(setting physicalLastInputApp "$o")\"}}" </dev/null >/dev/null 2>&1
+		act luna-send -n 1 "$SETTINGS/setSystemSettings" "{\"category\":\"general\",\"settings\":{\"lastInputApp\":\"$(setting lastInputApp "$o")\",\"physicalLastInputApp\":\"$(setting physicalLastInputApp "$o")\"}}" </dev/zero >/dev/null 2>&1
 		log "the last input put back ($(setting lastInputApp "$o"))"
 	fi
 }
@@ -180,8 +183,9 @@ clean_up () {
 		log "Home app: LG Home is the TV's Home again"
 	}
 	[ -f "$TK_DIR/enabled" ] && [ -f "$TK_DIR/takeover.sh" ] && { act sh "$TK_DIR/takeover.sh" disable >/dev/null 2>&1; log "Swap: LG Home is back in its place"; }
-	grep -q " /usr/palm/applications/$HOME_ID " /proc/mounts 2>/dev/null && act umount -l "/usr/palm/applications/$HOME_ID"
-	# the Swap of webOS 6 to 24, over LG Home's program: ours only (another launcher may have its own there)
+	# a Swap left without being on: ours only (another launcher may have its own there), over LG Home's folder (webOS 25 and
+	# newer) and over its program (webOS 6 to 24)
+	grep " /usr/palm/applications/$HOME_ID " /proc/self/mountinfo 2>/dev/null | tail -n 1 | grep -q "${TK_DIR#/media/developer}/app[/ ]" && act umount -l "/usr/palm/applications/$HOME_ID"
 	grep " /usr/bin/$HOME_ID " /proc/self/mountinfo 2>/dev/null | tail -n 1 | grep -q "${GATE#/tmp}" && act umount -l "/usr/bin/$HOME_ID"
 	helper_stop
 	[ -f "$ACCESS_DIR/webos26-access.sh" ] && act sh "$ACCESS_DIR/webos26-access.sh" remove >/dev/null 2>&1
@@ -242,7 +246,7 @@ watching () { pid=$(cat "$WATCH_PID" 2>/dev/null); [ -n "$pid" ] && kill -0 "$pi
 watch_start () {
 	watching && return 0
 	[ -f "$DIR/guard.sh" ] || return 0
-	( fdclean; setsid nohup sh "$DIR/guard.sh" watch </dev/null >/dev/null 2>&1 & )
+	( fdclean; setsid nohup sh "$DIR/guard.sh" watch </dev/zero >/dev/null 2>&1 & )
 }
 watch_stop () { pid=$(cat "$WATCH_PID" 2>/dev/null); [ -n "$pid" ] && kill "$pid" 2>/dev/null; rm -f "$WATCH_PID"; }
 watch_loop () {
@@ -295,19 +299,19 @@ ways_off () {
 # a full restart through the TV's power service (as its own menu does), the root shell's reboot if it says no
 restart_tv () {
 	[ -n "$DRY_RUN" ] && { log "would restart the TV"; return 0; }
-	luna-send -n 1 -w 10000 luna://com.webos.service.tvpower/power/reboot '{"reason":"reset"}' </dev/null 2>/dev/null | grep -q '"returnValue":true' || reboot
+	luna-send -n 1 -w 10000 luna://com.webos.service.tvpower/power/reboot '{"reason":"reset"}' </dev/zero 2>/dev/null | grep -q '"returnValue":true' || reboot
 }
-relaunch () { luna-send -n 1 "$AM/launch" "{\"id\":\"$APP_ID\"}" </dev/null >/dev/null 2>&1; }
+relaunch () { luna-send -n 1 "$AM/launch" "{\"id\":\"$APP_ID\"}" </dev/zero >/dev/null 2>&1; }
 
 case "${1:-boot}" in
 	sync) sync_files "$2" ;;
-	boot) ( fdclean; setsid nohup sh "$0" check </dev/null >/dev/null 2>&1 & ) ;;
+	boot) ( fdclean; setsid nohup sh "$0" check </dev/zero >/dev/null 2>&1 & ) ;;
 	check) check ;;
 	watch) watching && [ "$(cat "$WATCH_PID")" != $$ ] && exit 0; watch_loop ;;
 	watch-start) watch_needed && watch_start ;;
 	reset)
 		# after the launcher has closed: as if just installed (no way on, "Delete the data" on, nothing of the person's)
-		[ -n "$GUARD_NOW" ] || { ( fdclean; GUARD_NOW=1 setsid nohup sh "$0" reset </dev/null >/dev/null 2>&1 & ); echo started; exit 0; }
+		[ -n "$GUARD_NOW" ] || { ( fdclean; GUARD_NOW=1 setsid nohup sh "$0" reset </dev/zero >/dev/null 2>&1 & ); echo started; exit 0; }
 		sleep 2
 		log "reset: every way off, the launcher's data and the person's files deleted"
 		ways_off
@@ -322,12 +326,12 @@ case "${1:-boot}" in
 		;;
 	uninstall)
 		# from a copy in /tmp, detached: the app folder (and this script's folder) go during the run
-		case "$0" in /tmp/*) ;; *) cp -f "$0" /tmp/launcher-guard-uninstall.sh; ( fdclean; setsid nohup sh /tmp/launcher-guard-uninstall.sh uninstall </dev/null >/dev/null 2>&1 & ); echo started; exit 0 ;; esac
+		case "$0" in /tmp/*) ;; *) cp -f "$0" /tmp/launcher-guard-uninstall.sh; ( fdclean; setsid nohup sh /tmp/launcher-guard-uninstall.sh uninstall </dev/zero >/dev/null 2>&1 & ); echo started; exit 0 ;; esac
 		sleep 2
 		log "uninstall: every way off, then the launcher uninstalled"
 		ways_off
 		for service in dev/remove remove; do
-			luna-send -n 1 -w 30000 "$INSTALL/$service" "{\"id\":\"$APP_ID\",\"subscribe\":false}" </dev/null >> "$LOG" 2>&1
+			luna-send -n 1 -w 30000 "$INSTALL/$service" "{\"id\":\"$APP_ID\",\"subscribe\":false}" </dev/zero >> "$LOG" 2>&1
 			i=0; while [ "$i" -lt 30 ] && [ -f "$LAUNCHER/appinfo.json" ]; do sleep 1; i=$((i + 1)); done
 			[ -f "$LAUNCHER/appinfo.json" ] || break
 		done

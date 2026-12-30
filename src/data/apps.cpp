@@ -2,6 +2,7 @@
 
 #include "core/log.h"
 #include "core/tasks.h"
+#include "data/inputs.h"
 #include "sys/fs.h"
 #include "sys/luna.h"
 
@@ -81,6 +82,24 @@ void ask_as_root (const std::string &uri, const std::string &payload, const char
 	});
 }
 
+const char *INPUTS_URI = "luna://com.webos.service.eim/getAllInputStatus";
+std::string inputs_seen;                             // the TV's last reply about its inputs
+
+/** The inputs as they are now, for a launch that waits for them: `done` with the reply, or with the last one when the TV does not
+ *  answer at once. On webOS 26 the Homebrew Channel is called straight, not from a worker (those may be busy with slower jobs). */
+void inputs_now (std::function<void(const std::string &)> done) {
+	auto take = [done] (const std::string &r) {
+		if (!with_key(r, INPUTS_URI, "devices", "for a launch").is_null()) inputs_seen = r;
+		done(inputs_seen);
+	};
+	if (release < ROOT_FIRST) { luna_call(INPUTS_URI, "{}", take, 400); return; }
+	std::string command = std::string("/usr/bin/luna-send -n 1 -w 600 ") + INPUTS_URI + " '{}' </dev/zero";
+	luna_call("luna://org.webosbrew.hbchannel.service/exec", json({{"command", command}}).dump(), [take] (const std::string &r) {
+		json j = json::parse(r, nullptr, false);
+		take(j.is_object() && j.contains("stdoutString") && j["stdoutString"].is_string() ? j["stdoutString"].get<std::string>() : r);
+	}, 700);
+}
+
 void ask_tv (const std::string &uri, const std::string &payload, const char *key, int timeout_ms, Reply done) {
 	with_release([=] {
 		bool root_first = release >= ROOT_FIRST;
@@ -137,8 +156,9 @@ void list_apps (std::function<void(std::vector<AppEntry>)> done) {
 }
 
 void list_inputs (const std::string &live_tv_label, const std::string &launcher_label, std::function<void(std::optional<std::vector<InputSource>>)> done) {
-	ask_tv("luna://com.webos.service.eim/getAllInputStatus", "{}", "devices", 8000, [=] (const json &j) {
+	ask_tv(INPUTS_URI, "{}", "devices", 8000, [=] (const json &j) {
 		if (!j.is_object() || !j["devices"].is_array()) { done(std::nullopt); return; }
+		inputs_seen = j.dump();
 		std::vector<InputSource> external;
 		for (auto &d : j["devices"]) {
 			std::string app = d.value("appId", std::string()), label = d.value("label", std::string());
@@ -204,17 +224,41 @@ void cache_apps (const std::string &file, const std::vector<AppEntry> &apps) {
 	write_file(file, j.dump());
 }
 
-static void launch (const std::string &id, const json &request, std::function<void(bool)> done) {
+/** `refused`: called instead of `done` when the TV says no (not when it says nothing: it may be opening the app already). */
+static void launch (const std::string &id, const json &request, std::function<void(bool)> done, std::function<void()> refused = nullptr) {
 	logf("launch %s", id.c_str());
-	luna_call("luna://com.webos.applicationManager/launch", request.dump(), [done, id] (const std::string &r) {
+	luna_call("luna://com.webos.applicationManager/launch", request.dump(), [done, refused, id] (const std::string &r) {
 		json j = json::parse(r, nullptr, false);
 		bool ok = j.is_object() && j.value("returnValue", false);
 		if (!ok) logf("launch %s: %s", id.c_str(), r.substr(0, 200).c_str());
+		if (!ok && refused && !(j.is_object() && j.value("errorText", std::string()) == "timeout")) { refused(); return; }
 		if (done) done(ok);
 	});
 }
 
-void launch_app (const std::string &id, std::function<void(bool)> done) { launch(id, {{"id", id}, {"params", json::object()}}, done); }
+// An HDMI input with a player behind a soundbar or receiver is opened with that player named, as LG's own input list does: the
+// receiver switches to it and it wakes up. A TV that refuses the address gets the device's id alone, then the plain input.
+static void launch_input (const std::string &id, std::function<void(bool)> done) {
+	inputs_now([id, done] (const std::string &reply) {
+		auto plain = [id, done] { launch(id, {{"id", id}, {"params", json::object()}}, done); };
+		std::string player = player_behind(reply, id);
+		if (player.empty()) { plain(); return; }
+		logf("%s: the player behind the receiver: %s", id.c_str(), player.c_str());
+		json params = json::parse(player);
+		std::function<void()> next = plain;
+		if (params.contains("PhysicalAddress")) {
+			json bare = params;
+			bare.erase("PhysicalAddress");
+			next = [id, done, bare, plain] { launch(id, {{"id", id}, {"params", bare}}, done, plain); };
+		}
+		launch(id, {{"id", id}, {"params", params}}, done, next);
+	});
+}
+
+void launch_app (const std::string &id, std::function<void(bool)> done) {
+	if (hdmi_port(id)) launch_input(id, done);
+	else launch(id, {{"id", id}, {"params", json::object()}}, done);
+}
 
 void launch_entry (const AppEntry &a, std::function<void(bool)> done) {
 	if (!a.bookmark()) { launch_app(a.id, done); return; }

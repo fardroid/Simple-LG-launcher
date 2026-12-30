@@ -35,8 +35,12 @@ PIDFILE = os.environ.get('KEYPIDFILE', '/tmp/launcher-homekey.pid')
 LOG = os.environ.get('LOG', '/tmp/launcher-homehook.log')
 ALLOW = os.environ.get('ALLOW', '/tmp/launcher-allow-stock-home')   # exists while the user asked for LG's own Home
 TAKEOVER = os.environ.get('TAKEOVER', '/media/developer/launcher-takeover/enabled')   # the launcher is the TV's Home itself (tools/takeover.sh)
-HOME_APP = 'com.webos.app.home'
-HOME_CODES = (1198, 102)          # the Magic Remote's Home key, and the standard KEY_HOME (a keyboard)
+SYSAPPS = os.environ.get('SYSAPPS', '/usr/palm/applications')
+FULL_HOME = 'com.webos.app.fullhome'      # what the Home key opens on webOS 4.x: LG Home drawn over the app in front
+HOME_APPS = ('com.webos.app.home',) + ((FULL_HOME,) if os.path.isfile(SYSAPPS + '/' + FULL_HOME + '/appinfo.json') else ())
+# The Magic Remote's Home key on newer TVs, the standard KEY_HOME (a keyboard), and LG's Home keys on older TVs (webOS 3.4 to
+# 7.6): RF_HOME, HOME_US and HOME
+HOME_CODES = (1198, 102, 773, 774, 125)
 EVENT = '@llHHi'                  # struct input_event: time (2 longs), type, code, value
 EVSIZE = struct.calcsize(EVENT)
 CLOSE_AT = (0.05, 0.10, 0.16, 0.24, 0.34, 0.46, 0.60, 0.78, 1.0, 1.3)   # seconds after the key: ask for LG Home to be closed
@@ -89,14 +93,15 @@ def pressed(source):
             last = at
             if os.path.exists(ALLOW):
                 return
-            luna('closeByAppId', '{"id":"%s"}' % HOME_APP)
+            for app in HOME_APPS:
+                luna('closeByAppId', '{"id":"%s"}' % app)
 
     threading.Thread(target=close_home, daemon=True).start()
 
 
 def home_starting(line):
     """True for the TV's announcement that LG Home is about to come to the screen."""
-    if '"appId":"%s"' % HOME_APP not in line or 'preload' in line:
+    if not any('"appId":"%s"' % app in line for app in HOME_APPS) or 'preload' in line:
         return False
     return '"event":"splash"' in line or ('"event":"launch"' in line and '"reason":"boot"' in line)
 
@@ -130,7 +135,7 @@ def open_if_idle(why):
     if not wanted():
         return False
     front = foreground()
-    if front == HOME_APP:
+    if front in HOME_APPS:
         pressed('%s, %s in front' % (why, front))
         return True
     return False
@@ -146,6 +151,15 @@ def after_boot():
     if up < 300:
         time.sleep(2.0)
         open_if_idle('TV started')
+
+
+def home_down(data):
+    """True when these input events have the Home key going down."""
+    for i in range(0, len(data) - EVSIZE + 1, EVSIZE):
+        _s, _u, kind, code, value = struct.unpack(EVENT, data[i:i + EVSIZE])
+        if kind == 1 and value == 1 and code in HOME_CODES:
+            return True
+    return False
 
 
 def main():
@@ -186,10 +200,8 @@ def main():
                     os.close(fd)
                     del fds[fd]
                 continue
-            for i in range(0, len(data) - EVSIZE + 1, EVSIZE):
-                _s, _u, kind, code, value = struct.unpack(EVENT, data[i:i + EVSIZE])
-                if kind == 1 and value == 1 and code in HOME_CODES:
-                    pressed(fds[fd])             # one press can show up on several devices: pressed() takes the first
+            if home_down(data):
+                pressed(fds[fd])                 # one press can show up on several devices: pressed() takes the first
 
 
 if __name__ == '__main__':

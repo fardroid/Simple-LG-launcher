@@ -298,6 +298,7 @@
 	"Nothing runs and nothing is changed on the TV": "Нищо не работи и нищо не се променя на телевизора",
 	"The Home button and waking up show LG Home": "Бутонът Home и събуждането показват LG Home",
 	"On this webOS only the Home button opens the launcher, not switching the TV on": "На тази webOS само бутонът Home отваря стартера, а не включването на телевизора",
+	"On this webOS the first way works better": "На тази webOS първият начин работи по-добре",
 	"This way does not exist on this TV's webOS": "Този начин не съществува на webOS на този телевизор",
 	"This TV does not let you choose a Home app": "Този телевизор не позволява избор на Home приложение",
 	"Swap": "Подмяна",
@@ -696,5 +697,10 @@
 	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Промененото от него на телевизора се връща. Какво отваря бутонът Home, продължава да решава Home Chooser.",
 	"OK opens Home Chooser": "OK отваря Home Chooser",
 	"OK switches this way off": "OK изключва този начин",
-	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Настройки → Начален екран → Как се отваря стартерът"
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Настройки → Начален екран → Как се отваря стартерът",
+	"Could not show the picture": "Картината не може да се покаже",
+	"The picture cannot be read": "Картината не може да се прочете",
+	"The picture is {0} MB; the limit is {1} MB": "Картината е {0} MB, ограничението е {1} MB",
+	"The picture has {0} MP; the limit is {1} MP": "Картината е {0} MP, ограничението е {1} MP",
+	"The TV could not open the picture. Use JPG or PNG": "Телевизорът не можа да отвори картината. Използвайте JPG или PNG"
 }

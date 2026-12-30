@@ -391,6 +391,7 @@
 	"Nothing runs and nothing is changed on the TV": "バックグラウンドでは何も動かず、テレビも何も変わりません",
 	"The Home button and waking up show LG Home": "Home ボタンと電源オンで LG Home が表示されます",
 	"On this webOS only the Home button opens the launcher, not switching the TV on": "この webOS ではホームボタンだけがランチャーを開き、テレビの電源オンでは開きません",
+	"On this webOS the first way works better": "この webOS では 1 番目の方法のほうがうまく動きます",
 	"This way does not exist on this TV's webOS": "このテレビの webOS ではこの方法は使えません",
 	"This TV does not let you choose a Home app": "このテレビではホームアプリを選べません",
 	"Tried only on webOS 25 so far": "今のところ webOS 25 でのみ試しています",

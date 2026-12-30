@@ -12,6 +12,9 @@
 #
 # This file is the native version's own (scripts/gen-tools.sh copies it with the id and folders of the build).
 
+# On webOS 5 luna-send ends before the reply when its input is at the end, as a background script's is; /dev/zero never is.
+exec </dev/zero
+
 ORIG=/media/developer/launcher-lastinput.json
 APP_ID=tld.my.simplelauncher
 HOME_ID=com.webos.app.home

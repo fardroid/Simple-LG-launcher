@@ -42,6 +42,8 @@ ModeNote mode_note (const std::string &mode, const std::optional<HomeModeInfo> &
 
 /** The TV-side commands, for the app installed under `app_id`. */
 std::string tools_dir (const std::string &app_id);
+/** Prints the launcher chosen in Home Chooser, or nothing: quick, for asking again and again. */
+std::string chooser_command (const std::string &app_id);
 std::string status_command (const std::string &app_id);
 std::string run_command (const std::string &app_id, const std::string &mode);
 std::string refresh_command (const std::string &app_id);

@@ -1,5 +1,7 @@
 #include "data/update.h"
 
+#include "sys/luna.h"
+
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -70,4 +72,34 @@ std::string whats_new_url (const std::string &feed) {
 	const std::string name = "apps.json";
 	if (feed.size() < name.size() || feed.compare(feed.size() - name.size(), name.size(), name) != 0) return "";
 	return feed.substr(0, feed.size() - name.size()) + "whatsnew.json";
+}
+
+std::string install_script (const std::string &file, const std::string &version, const std::string &appinfo, const std::string &result, const std::string &open_id) {
+	const std::string payload = json({{"id", "com.ares.defaultName"}, {"ipkUrl", file}, {"subscribe", true}}).dump(), log = result + ".log", ended = result + ".ended", pid = result + ".pid";
+	std::string dots;                                      // the version in a pattern: its dots are dots
+	for (char c : version) dots += c == '.' ? std::string("\\.") : std::string(1, c);
+	const std::string there = "grep -q '\"version\": *\"" + dots + "\"' " + shell_quote(appinfo) + " 2>/dev/null";
+	// (a package the TV cannot install is told by "state":"install failed" with a "reason", in a subscription that goes on; a call it
+	// refuses by an errorText)
+	// (on webOS 5 luna-send ends before the reply when its input is at the end: /dev/zero never is. The installer may go on all
+	// the same, so the 30 s)
+	return "rm -f " + ended + " " + pid + "; "
+		"( luna-send -w 300000 -i luna://com.webos.appInstallService/dev/install " + shell_quote(payload) + " > " + log + " 2>&1 </dev/zero & echo $! > " + pid + "; wait $!; echo > " + ended + " ) & "
+		"i=0; quiet=0; "
+		"until " + there + " || grep -qE " + shell_quote(R"(errorText|"state" *: *"[^"]*fail)") + " " + log + " || [ $i -ge 240 ] || [ $quiet -ge 30 ]; do sleep 1; i=$((i + 1)); [ -f " + ended + " ] && quiet=$((quiet + 1)); done; "
+		"sleep 2; kill $(cat " + pid + ") 2>/dev/null; "
+		"if " + there + "; then echo installed > " + result + "; rm -f " + shell_quote(file) + "; "
+		"luna-send -n 1 luna://com.webos.applicationManager/launch " + shell_quote(json({{"id", open_id}}).dump()) + " </dev/zero; "
+		"else why=$(grep -E 'errorText|fail' " + log + " | sed -n -e 's/.*\"errorText\" *: *\"\\([^\"]*\\)\".*/\\1/p' -e 's/.*\"reason\" *: *\"\\([^\"]*\\)\".*/\\1/p' | tail -n 1 | cut -c 1-120); echo \"failed $why\" > " + result + "; fi; "
+		"rm -f " + ended + " " + pid;
+}
+
+int install_result (const std::string &line, std::string &why) {
+	why.clear();
+	if (line.rfind("installed", 0) == 0) return 1;
+	if (line.rfind("failed", 0) != 0) return -1;
+	why = line.substr(6);
+	while (!why.empty() && isspace((unsigned char)why.back())) why.pop_back();
+	while (!why.empty() && isspace((unsigned char)why.front())) why.erase(why.begin());
+	return 0;
 }

@@ -298,6 +298,7 @@
 	"Nothing runs and nothing is changed on the TV": "Nu rulează nimic și nu se schimbă nimic pe televizor",
 	"The Home button and waking up show LG Home": "Butonul Home și trezirea afișează LG Home",
 	"On this webOS only the Home button opens the launcher, not switching the TV on": "Pe acest webOS doar butonul Home deschide lansatorul, nu și pornirea televizorului",
+	"On this webOS the first way works better": "Pe acest webOS funcționează mai bine prima metodă",
 	"This way does not exist on this TV's webOS": "Acest mod nu există pe webOS-ul acestui televizor",
 	"This TV does not let you choose a Home app": "Acest televizor nu permite alegerea unei aplicații Home",
 	"Swap": "Înlocuire",
@@ -696,5 +697,10 @@
 	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Ce a schimbat pe televizor revine la loc. Home Chooser decide în continuare ce deschide butonul Home.",
 	"OK opens Home Chooser": "OK deschide Home Chooser",
 	"OK switches this way off": "OK dezactivează acest mod",
-	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Setări → Ecran principal → Cum se deschide lansatorul"
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Setări → Ecran principal → Cum se deschide lansatorul",
+	"Could not show the picture": "Imaginea nu a putut fi afișată",
+	"The picture cannot be read": "Imaginea nu poate fi citită",
+	"The picture is {0} MB; the limit is {1} MB": "Imaginea are {0} MB; limita este {1} MB",
+	"The picture has {0} MP; the limit is {1} MP": "Imaginea are {0} MP; limita este {1} MP",
+	"The TV could not open the picture. Use JPG or PNG": "Televizorul nu a putut deschide imaginea. Folosiți JPG sau PNG"
 }

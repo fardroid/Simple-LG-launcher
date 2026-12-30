@@ -15,8 +15,6 @@ namespace {
 const double FADE_MS = 1400;                   // WALLPAPER.fadeMs
 const double RETURN_GRACE_MS = 12000;          // WALLPAPER.returnGraceMs
 const size_t MAX_FILES = 400;
-const long MAX_BYTES = 8L * 1024 * 1024;
-const long MAX_PIXELS = 25000000;
 
 std::mt19937 &rng () { static std::mt19937 r{std::random_device{}()}; return r; }
 
@@ -79,7 +77,7 @@ void Wallpaper::own_cache () {
 }
 
 void Wallpaper::make_ahead (int frost) {
-	if (!cur_.small || frost < ranges::frost.min || frost > ranges::frost.max || glass_cache_.count(frost) || glass_making_.count(frost)) return;
+	if (!ahead_ || !cur_.small || frost < ranges::frost.min || frost > ranges::frost.max || glass_cache_.count(frost) || glass_making_.count(frost)) return;
 	glass_making_.insert(frost);
 	auto small = cur_.small;
 	run_soon([this, small, frost] {
@@ -87,7 +85,7 @@ void Wallpaper::make_ahead (int frost) {
 		post_main([this, small, frost, f] {
 			if (cache_of_ != small.get()) return;
 			glass_making_.erase(frost);
-			glass_cache_[frost] = make_texture(*f);
+			if (ahead_) glass_cache_[frost] = make_texture(*f);
 		});
 	});
 }
@@ -136,6 +134,7 @@ void Wallpaper::configure (const WallpaperConfig &c, const std::string &theme, i
 	if (key == key_) return;
 	key_ = key;
 	generation_++;
+	loading_ = false;          // a picture being read is for the old settings: it is dropped when it comes, and must not hold the slideshow up
 	files_.clear();
 	deck_.clear();
 	next_at_ = -1;
@@ -157,7 +156,7 @@ void Wallpaper::configure (const WallpaperConfig &c, const std::string &theme, i
 				if (e.dir || !is_picture(e.name)) continue;
 				std::string f = join_path(cfg.path, e.name);
 				long size = file_size(f);
-				if (size > 0 && size <= MAX_BYTES) files.push_back(f);
+				if (size > 0 && size <= LARGE_FILE) files.push_back(f);
 				if (files.size() >= MAX_FILES) break;
 			}
 		} else
@@ -220,24 +219,30 @@ void Wallpaper::load (const std::string &path) {
 		std::string data, why;
 		std::shared_ptr<Pixels> fitted, small, frost;
 		BrightnessMap map;
-		if (read_file(path, data, MAX_BYTES * 2)) {
+		Problem bad;
+		long bytes = file_size(path);
+		if (bytes > LARGE_FILE) { why = "too large a file"; bad = {Problem::file, bytes, LARGE_FILE}; }
+		else if (read_file(path, data, LARGE_FILE)) {
 			int w, h;
 			image_size(data, w, h);
-			if ((long)w * h > MAX_PIXELS) why = "too large";
-			else {
-				auto px = decode_memory(data, 1920, 1080, &why);
-				if (px) fitted = cover(*px, 1920, 1080);
-			}
+			auto px = decode_memory(data, 1920, 1080, &why);
+			if (px) fitted = cover(*px, 1920, 1080);
+			else if ((long)w * h > most_pixels(data)) bad = {Problem::pixels, (long)w * h, most_pixels(data)};
+			else bad.kind = Problem::format;
 		} else why = "cannot read";
 		if (fitted) {
 			small = resize(*fitted, 960, 540);
 			map = map_from_pixels(resize(*small, 64, 36)->rgba.data());
 			frost = frost_of(*small, strength);
 		}
-		post_main([this, gen, path, strength, fitted, small, frost, map, why] {
+		post_main([this, gen, path, strength, fitted, small, frost, map, why, bad] {
 			if (gen != generation_) return;
 			loading_ = false;
-			if (!fitted) { logf("wallpaper %s: %s", path.c_str(), why.c_str()); return; }
+			if (!fitted) {
+				logf("wallpaper %s: %s", path.c_str(), why.c_str());
+				if (on_failed) on_failed(path, bad);
+				return;
+			}
 			logf("wallpaper: %s", path.c_str());
 			shown_ = path;
 			prev_ = cur_;
@@ -254,7 +259,11 @@ void Wallpaper::load (const std::string &path) {
 
 bool Wallpaper::update (double now) {
 	if (next_at_ > 0 && now >= next_at_ && paused_at_ < 0 && !loading_) advance(now);
-	return now - cur_.shown_at < FADE_MS;
+	// the picture before is let go when its change is really over (10 MB of video memory with its glass); here and not as it is drawn,
+	// as nothing may be drawn for a minute after the change
+	if (now - cur_.shown_at < FADE_MS) return true;
+	prev_ = Layer();
+	return false;
 }
 
 // the screen saver changes the picture of a slideshow every 30 s
@@ -304,8 +313,6 @@ void Wallpaper::draw (double now, float shade) {
 	if (cur_.tex) gfx::image(*cur_.tex, screen, fade);
 	// Settings → Wallpaper → Dim the picture
 	if (dim() > 0) gfx::rect(screen, 0, {0, 0, 0, dim()});
-	// the previous picture is let go when its change is really over (settled, a card drawn live still fades from its glass)
-	if (now - cur_.shown_at >= FADE_MS) { prev_.tex.reset(); prev_.glass = Glass(); prev_.small.reset(); }
 	// .wallpaper__scrim
 	GradientStop scrim[] = {{{0, 0, 0, 0.22f}, 0}, {{0, 0, 0, 0.08f}, 0.35f}, {{0, 0, 0, 0}, 0.55f}, {{0, 0, 0, 0.5f}, 1}};
 	if (shade > 0) gfx::gradient(screen, 180, scrim, 4, shade);

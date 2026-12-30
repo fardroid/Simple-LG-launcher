@@ -298,6 +298,7 @@
 	"Nothing runs and nothing is changed on the TV": "Midagi ei tööta taustal ja teleris ei muudeta midagi",
 	"The Home button and waking up show LG Home": "Home-nupp ja ärkamine näitavad LG Home’i",
 	"On this webOS only the Home button opens the launcher, not switching the TV on": "Selles webOS-is avab käivitaja ainult Home-nupp, mitte teleri sisselülitamine",
+	"On this webOS the first way works better": "Selles webOS-is töötab esimene viis paremini",
 	"This way does not exist on this TV's webOS": "Seda viisi selle teleri webOS-is pole",
 	"This TV does not let you choose a Home app": "See teler ei lase Home-rakendust valida",
 	"Swap": "Asendus",
@@ -696,5 +697,10 @@
 	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Teleris muudetu taastatakse. Home-nupu üle otsustab edasi Home Chooser.",
 	"OK opens Home Chooser": "OK avab Home Chooseri",
 	"OK switches this way off": "OK lülitab selle viisi välja",
-	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Seaded → Avakuva → Kuidas käivitaja avaneb"
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Seaded → Avakuva → Kuidas käivitaja avaneb",
+	"Could not show the picture": "Pilti ei saanud näidata",
+	"The picture cannot be read": "Pilti ei saa lugeda",
+	"The picture is {0} MB; the limit is {1} MB": "Pildi maht on {0} MB, piir on {1} MB",
+	"The picture has {0} MP; the limit is {1} MP": "Pildil on {0} MP, piir on {1} MP",
+	"The TV could not open the picture. Use JPG or PNG": "Teler ei saanud pilti avada. Kasutage JPG- või PNG-faili"
 }

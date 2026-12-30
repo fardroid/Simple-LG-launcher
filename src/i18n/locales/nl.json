@@ -298,6 +298,7 @@
 	"Nothing runs and nothing is changed on the TV": "Er is niets actief en er verandert niets op de tv",
 	"The Home button and waking up show LG Home": "De Home-knop en ontwaken tonen LG Home",
 	"On this webOS only the Home button opens the launcher, not switching the TV on": "Op deze webOS opent alleen de Home-knop de launcher, niet het inschakelen van de tv",
+	"On this webOS the first way works better": "Op deze webOS werkt de eerste manier beter",
 	"This way does not exist on this TV's webOS": "Deze manier bestaat niet op de webOS van deze tv",
 	"This TV does not let you choose a Home app": "Op deze tv kunt u geen Home-app kiezen",
 	"Swap": "Vervanging",
@@ -696,5 +697,10 @@
 	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Wat die op de tv heeft veranderd, wordt teruggezet. Home Chooser blijft bepalen wat de Home-knop opent.",
 	"OK opens Home Chooser": "OK opent Home Chooser",
 	"OK switches this way off": "OK schakelt deze manier uit",
-	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Instellingen → Startscherm → Hoe de launcher opent"
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Instellingen → Startscherm → Hoe de launcher opent",
+	"Could not show the picture": "De afbeelding kon niet worden getoond",
+	"The picture cannot be read": "De afbeelding kan niet worden gelezen",
+	"The picture is {0} MB; the limit is {1} MB": "De afbeelding is {0} MB; de limiet is {1} MB",
+	"The picture has {0} MP; the limit is {1} MP": "De afbeelding heeft {0} MP; de limiet is {1} MP",
+	"The TV could not open the picture. Use JPG or PNG": "De tv kon de afbeelding niet openen. Gebruik JPG of PNG"
 }

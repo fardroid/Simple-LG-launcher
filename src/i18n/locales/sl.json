@@ -298,6 +298,7 @@
 	"Nothing runs and nothing is changed on the TV": "Nič ne teče in na televizorju se nič ne spremeni",
 	"The Home button and waking up show LG Home": "Gumb Home in prebujanje pokažeta LG Home",
 	"On this webOS only the Home button opens the launcher, not switching the TV on": "V tej različici webOS zaganjalnik odpre samo gumb Home, ne vklop televizorja",
+	"On this webOS the first way works better": "V tej različici webOS bolje deluje prvi način",
 	"This way does not exist on this TV's webOS": "V webOS tega televizorja tega načina ni",
 	"This TV does not let you choose a Home app": "Ta televizor ne omogoča izbire aplikacije Home",
 	"Swap": "Zamenjava",
@@ -696,5 +697,10 @@
 	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Kar je spremenil na televizorju, se povrne. O tem, kaj odpre gumb Home, še naprej odloča Home Chooser.",
 	"OK opens Home Chooser": "OK odpre Home Chooser",
 	"OK switches this way off": "OK izklopi ta način",
-	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Nastavitve → Domači zaslon → Kako se zaganjalnik odpre"
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Nastavitve → Domači zaslon → Kako se zaganjalnik odpre",
+	"Could not show the picture": "Slike ni bilo mogoče prikazati",
+	"The picture cannot be read": "Slike ni mogoče prebrati",
+	"The picture is {0} MB; the limit is {1} MB": "Slika ima {0} MB, omejitev je {1} MB",
+	"The picture has {0} MP; the limit is {1} MP": "Slika ima {0} MP, omejitev je {1} MP",
+	"The TV could not open the picture. Use JPG or PNG": "Televizor ni mogel odpreti slike. Uporabite JPG ali PNG"
 }

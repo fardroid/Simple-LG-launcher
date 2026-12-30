@@ -298,6 +298,7 @@
 	"Nothing runs and nothing is changed on the TV": "Heç nə işləmir və TV-də heç nə dəyişmir",
 	"The Home button and waking up show LG Home": "Home düyməsi və oyanma LG Home-u göstərir",
 	"On this webOS only the Home button opens the launcher, not switching the TV on": "Bu webOS-da launcher-i TV-nin yandırılması yox, yalnız Home düyməsi açır",
+	"On this webOS the first way works better": "Bu webOS-da birinci üsul daha yaxşı işləyir",
 	"This way does not exist on this TV's webOS": "Bu TV-nin webOS-unda bu üsul yoxdur",
 	"This TV does not let you choose a Home app": "Bu TV Home tətbiqi seçməyə imkan vermir",
 	"Swap": "Əvəzləmə",
@@ -696,5 +697,10 @@
 	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Onun TV-də dəyişdikləri geri qaytarılır. Home düyməsinin nəyi açacağına yenə Home Chooser qərar verir.",
 	"OK opens Home Chooser": "OK Home Chooser tətbiqini açır",
 	"OK switches this way off": "OK bu üsulu söndürür",
-	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Ayarlar → Əsas ekran → Launcher necə açılır"
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Ayarlar → Əsas ekran → Launcher necə açılır",
+	"Could not show the picture": "Şəkli göstərmək olmadı",
+	"The picture cannot be read": "Şəkli oxumaq olmur",
+	"The picture is {0} MB; the limit is {1} MB": "Şəklin həcmi {0} MB-dır, hədd {1} MB-dır",
+	"The picture has {0} MP; the limit is {1} MP": "Şəkildə {0} MP var, hədd {1} MP-dir",
+	"The TV could not open the picture. Use JPG or PNG": "TV şəkli aça bilmədi. JPG və ya PNG istifadə edin"
 }

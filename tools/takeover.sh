@@ -29,6 +29,9 @@
 #
 # This file is the native version's own (scripts/gen-tools.sh copies it with the id and folders of the build).
 
+# On webOS 5 luna-send ends before the reply when its input is at the end, as a background script's is; /dev/zero never is.
+exec </dev/zero
+
 DIR=/media/developer/launcher-takeover
 STAGE=$DIR/app
 FLAG=$DIR/enabled
@@ -49,6 +52,7 @@ GATE_DIR=/tmp/launcher-gate
 GATE=$GATE_DIR/home-gate
 GATE_ROOT=${GATE#/tmp}                   # how the mount table names it when /tmp is a file system of its own
 MOUNTINFO=/proc/self/mountinfo
+STAGE_ROOT=${STAGE#/media/developer}     # the end of the stage's path, however /media is mounted
 PROC=/proc
 RELEASE_FILE=/etc/starfish-release
 BLOCK_SCHEMA=/etc/palm/schemas/sam/applicationManager.blockSystemApp.schema
@@ -74,8 +78,14 @@ method () {
 	fi
 }
 
-folder_mounted () { grep -q " $APPDIR " /proc/mounts; }
-mounted () { if [ "$METHOD" = gate ]; then [ "$(gate_state)" = ours ]; else folder_mounted; fi; }
+# What covers LG Home's app folder now (the last mount there is the one seen): ours | foreign | none. Ours: our stage by the
+# mount table, or our name in the appinfo.json seen there. Anything else is another launcher's, and never taken off.
+folder_state () {
+	root=$(awk -v d="$APPDIR" '$5 == d { root = $4 } END { sub(/\/\/deleted$/, "", root); print root }' "$MOUNTINFO")
+	case "$root" in '') echo none; return ;; *"$STAGE_ROOT") echo ours; return ;; esac
+	grep -q "\"vendor\"[[:space:]]*:[[:space:]]*\"$APP_ID\"" "$APPDIR/appinfo.json" 2>/dev/null && echo ours || echo foreign
+}
+mounted () { if [ "$METHOD" = gate ]; then [ "$(gate_state)" = ours ]; else [ "$(folder_state)" = ours ]; fi; }
 
 # Is the launcher what the app manager has for Home now (its native manifest, not LG's)?
 is_ours () { luna-send -n 1 "$SAM/getAppInfo" "{\"id\":\"$HOME_ID\"}" 2>/dev/null | grep -q '"main"[[:space:]]*:[[:space:]]*"[^"]*'"$PROGRAM"'"'; }
@@ -305,6 +315,7 @@ give_back_gate () {
 }
 
 give_back () {
+	[ "$(folder_state)" = foreign ] && { log "another launcher is in LG Home's place: left alone"; return 0; }
 	if mounted; then umount "$APPDIR" 2>/dev/null || umount -l "$APPDIR"; fi
 	reread
 	wait_ours no || log "the app manager has not reported LG Home back yet"
@@ -313,6 +324,7 @@ give_back () {
 }
 
 take () {
+	[ "$(folder_state)" = foreign ] && { log "another launcher is in LG Home's place: left alone"; return 1; }
 	stage || return 1
 	if ! mounted; then
 		mount --bind "$STAGE" "$APPDIR" || { log "the mount did not take"; return 1; }
@@ -366,7 +378,7 @@ case "$1" in
 		[ -L "$HOOK_LINK" ] && mv -f "$HOOK_LINK" "$DIR/48-launcher-homehook.off"
 		if [ "$METHOD" = gate ]; then
 			take_gate || { rm -f "$FLAG" "$LINK"; exit 1; }
-			( clear_stock ) </dev/null >/dev/null 2>&1 &
+			( clear_stock ) </dev/zero >/dev/null 2>&1 &
 			exit 0
 		fi
 		take || { rm -f "$FLAG" "$LINK"; exit 1; }
@@ -395,12 +407,14 @@ case "$1" in
 	disable)
 		rm -f "$FLAG" "$LINK"
 		was=$(front)
+		# with the gate the launcher is an app of its own and keeps the screen, and so it is when the folder is another launcher's;
+		# otherwise it was Home itself, and goes with it
+		stays=no; { [ "$METHOD" = gate ] || [ "$(folder_state)" = foreign ]; } && [ "$was" = "$APP_ID" ] && stays=yes
 		if [ "$METHOD" = gate ]; then give_back_gate; else give_back; fi
 		[ -e "$DIR/48-launcher-homehook.off" ] && mv -f "$DIR/48-launcher-homehook.off" "$HOOK_LINK"
 		[ -x "$HOOK/apply.sh" ] && sh "$HOOK/apply.sh" >/dev/null 2>&1
-		# with the gate the launcher is an app of its own and keeps the screen; in the folder way it was Home, and went with it
-		[ "$METHOD" = gate ] && [ "$was" = "$APP_ID" ] && [ -f "$LAUNCHER/appinfo.json" ] || luna-send -n 1 -w 10000 "$SAM/launch" "{\"id\":\"$HOME_ID\"}" >/dev/null 2>&1
-		log "LG Home is back in its place"
+		[ "$stays" = yes ] && [ -f "$LAUNCHER/appinfo.json" ] || luna-send -n 1 -w 10000 "$SAM/launch" "{\"id\":\"$HOME_ID\"}" >/dev/null 2>&1
+		log "the Swap is off"
 		;;
 	refresh)
 		# at each start of the launcher, while it is on: the copy the boot link runs brought up to the installed launcher's (an

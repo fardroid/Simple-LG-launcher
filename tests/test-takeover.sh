@@ -43,6 +43,7 @@ case "$*" in
 	*getSystemSettings*defaultApps*) printf '{"returnValue":true,"settings":{"defaultApps":%s}}\n' "$(cat "$T/record")" ;;
 	*setSystemSettings*defaultApps*) [ -f "$T/record-fails" ] && { echo '{"returnValue":false}'; exit 0; }; echo "$*" | sed -n 's/.*"defaultApps":\({[^}]*}\).*/\1/p' > "$T/record"; echo '{"returnValue":true}' ;;
 	*launchDefaultApp*) sed -n 's/.*"home":"\([^"]*\)".*/\1/p' "$T/record" > "$T/front"; echo '{"returnValue":true}' ;;
+	*getAppInfo*com.webos.app.home*) if grep -q "/launcher-takeover/app $T/apps/com.webos.app.home " "$T/mountinfo"; then echo '{"returnValue":true,"appInfo":{"main":"simplelauncher"}}'; else echo '{"returnValue":true,"appInfo":{"main":"/usr/bin/com.webos.app.home","appCategory":["home"]}}'; fi ;;
 	*getAppInfo*) echo '{"returnValue":true,"appInfo":{"appCategory":["home"]}}' ;;
 	*) echo '{"returnValue":true}' ;;
 esac
@@ -131,6 +132,25 @@ check "swap: another launcher's mount is left alone" "$(tk enable >/dev/null; ec
 fresh; touch "$T/no-mount"
 check "swap: no mount: failed, off" "$(tk enable >/dev/null; echo $?)$([ -e "$T/takeover/enabled" ] && echo on)" "1"
 fresh
+
+# webOS 25 and newer: the folder. The launcher's own is known by the mount table; another launcher's is never taken off
+sed "s#^DIR=[^;]*; STAGE=[^;]*;#DIR=\"$T/launcher-takeover\"; STAGE=\$DIR/app; STAGE_ROOT=/launcher-takeover/app;#" "$T/env" > "$T/env.folder"
+release 10.3.2-33; HOMEDIR="$T/apps/com.webos.app.home"
+tf () { PATH="$T/bin:$PATH" TAKEOVER_TEST="$T/env.folder" sh "$S/takeover.sh" "$@"; }
+infront () { echo "$1" > "$T/front"; : > "$T/calls"; }
+infront netflix
+check "swap, webOS 25: on, over LG Home's folder" "$(tf enable >/dev/null; echo $?)$(grep -c "/launcher-takeover/app $HOMEDIR " "$T/mountinfo")$(tf status | grep -c '^mounted: yes')" "011"
+check "swap, webOS 25: a full start does not mount it twice" "$(tf apply >/dev/null; grep -c "$HOMEDIR " "$T/mountinfo")" "1"
+check "swap, webOS 25: off: LG Home's folder is seen again" "$(tf disable >/dev/null; grep -c "$HOMEDIR " "$T/mountinfo")" "0"
+echo "1 1 8:1 /developer/luma/home $HOMEDIR rw" > "$T/mountinfo"; infront tld.my.simplelauncher
+check "swap, webOS 25: another launcher is in that place: refused, left alone" "$(tf enable >/dev/null; echo $?)$(grep -c '/luma/home' "$T/mountinfo")$([ -e "$T/launcher-takeover/enabled" ] && echo on)" "11"
+check "swap, webOS 25: and the app manager is not asked about Home" "$(grep -ci 'block\|closeByAppId\|/launch ' "$T/calls")" "0"
+check "swap, webOS 25: the reason is said last (homemode.sh shows it)" "$(tf enable 2>&1 | tail -n 1 | grep -c 'another launcher')" "1"
+infront tld.my.simplelauncher
+check "swap, webOS 25: off leaves the other one, and the launcher on the screen" "$(tf disable >/dev/null; grep -c '/luma/home' "$T/mountinfo")$(grep -c '/launch ' "$T/calls")" "10"
+sed 's/"type"/"vendor": "tld.my.simplelauncher", "type"/' "$HOMEDIR/appinfo.json" > "$T/v"; cp "$HOMEDIR/appinfo.json" "$T/keep"; cp "$T/v" "$HOMEDIR/appinfo.json"
+check "swap, webOS 25: a mount that says it is ours is taken off, whatever the table calls it" "$(tf disable >/dev/null; grep -c "$HOMEDIR " "$T/mountinfo")" "0"
+cp "$T/keep" "$HOMEDIR/appinfo.json"; rm -rf "$T/launcher-takeover"; : > "$T/mountinfo"
 
 # ---- forceBlockSystemApp (webOS 26) ----
 reread () { : > "$T/calls"; ( sed -n '/^reread () {/,/^}/p' "$S/takeover.sh"; echo 'log () { :; }'; echo "SAM=luna://com.webos.applicationManager; HOME_ID=com.webos.app.home; BLOCK_SCHEMA=$T/schema"; echo reread ) | PATH="$T/bin:$PATH" sh; grep -c 'forceBlockSystemApp":false' "$T/calls"; grep -c '/releaseBlockSystemApp' "$T/calls"; }

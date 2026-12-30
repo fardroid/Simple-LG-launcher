@@ -1125,6 +1125,9 @@ static void homemode () {
 		auto old = parse_mode_status("mode=none\ncan_default=yes\ncan_mount=no\nrelease=5.6.1\nrestart=no\n");
 		eq(old && mode_note("mount", old).blocked, true, "webOS 5: no Swap there");
 		eq(old && !mode_note("default", old).blocked && !mode_note("default", old).text.empty(), true, "webOS 5: the Home app way, with what it does not do");
+		eq(old && mode_note("helper", old).text.empty(), true, "webOS 5: nothing to say about the Helper");
+		auto four = parse_mode_status("mode=none\ncan_default=yes\ncan_mount=no\nrelease=4.10.2\nrestart=no\n");
+		eq(four && !mode_note("helper", four).blocked ? mode_note("helper", four).text : "", std::string("On this webOS the first way works better"), "webOS 4.5: the Helper points to the Home app way");
 		auto gate = parse_mode_status("mode=none\ncan_default=no\ncan_mount=yes\nrelease=7.6.0\nrestart=no\n");
 		eq(gate && !mode_note("mount", gate).blocked && mode_note("default", gate).blocked, true, "webOS 22: the Swap, and no Home app to choose");
 		auto now = parse_mode_status("mode=none\ncan_default=yes\nrelease=10.3.2\n");
@@ -1209,6 +1212,35 @@ static void updates () {
 		eq(whats_new_url("https://raw.githubusercontent.com/a/b/main/repo/apps.json"), std::string("https://raw.githubusercontent.com/a/b/main/repo/whatsnew.json"), "what is new lies beside the feed");
 		eq(whats_new_url("file:///tmp/feed.json"), std::string(""), "a feed not named apps.json has none");
 	}
+	{
+		// the script that installs, run with a stand-in for the TV's installer and no waiting
+		char dir[] = "/tmp/launcher-install-XXXXXX";
+		std::string d = mkdtemp(dir), result = d + "/r", why;
+		auto run = [&] (const std::string &installer) {
+			write_file(d + "/luna-send", "#!/bin/sh\ncase \"$*\" in *dev/install*) " + installer + " ;; *) echo opened >> " + d + "/opened ;; esac\n");
+			write_file(d + "/sleep", "#!/bin/sh\necho x >> " + d + "/slept\nexec /bin/sleep 0.01\n");
+			write_file(d + "/appinfo.json", "{\n\t\"version\": \"2.8.2\"\n}\n");
+			write_file(d + "/new.ipk", "x");
+			for (const char *f : {"/r", "/opened", "/slept"}) unlink((d + f).c_str());
+			std::string cmd = "chmod +x " + d + "/luna-send " + d + "/sleep; PATH=" + d + ":$PATH sh -c " + "\"$S\"";
+			setenv("S", install_script(d + "/new.ipk", "2.8.3", d + "/appinfo.json", result, "me").c_str(), 1);
+			if (system(cmd.c_str()) != 0) return std::string("the script failed");
+			std::string line, slept;
+			read_file(result, line);
+			read_file(d + "/slept", slept);
+			int r = install_result(line, why);
+			return std::to_string(r) + "|" + why + "|" + (file_exists(d + "/opened") ? "opened" : "not opened") + "|" + (file_exists(d + "/new.ipk") ? "kept" : "gone") + (slept.size() / 2 > 60 ? "|slow" : "");
+		};
+		const std::string set = "/usr/bin/sed 's/2.8.2/2.8.3/' " + d + "/appinfo.json > " + d + "/n; cp " + d + "/n " + d + "/appinfo.json";
+		eq(run(set + "; echo '{\"state\":\"installed\"}'; exec /bin/sleep 5"), std::string("1||opened|gone"), "update: installed: the launcher is opened, the package deleted");
+		eq(run("echo '{\"returnValue\":false,\"errorText\":\"not enough space\"}'"), std::string("0|not enough space|not opened|kept"), "update: refused: the installer's own reason, at once");
+		// as webOS 10.3.2 says it, with the subscription going on
+		eq(run("echo '{\"statusValue\":24,\"details\":{\"errorCode\":-5,\"simpleStatus\":\"install\",\"state\":\"install failed\",\"reason\":\"IPK Extraction Failure\"},\"id\":\"x\"}'; exec /bin/sleep 5"), std::string("0|IPK Extraction Failure|not opened|kept"), "update: a broken package: the reason, with no wait");
+		eq(run("exit 0"), std::string("0||not opened|kept"), "update: the installer ends without a word: said after 30 s, not 4 minutes");
+		eq(run("( /bin/sleep 0.1; " + set + " ) & exit 0"), std::string("1||opened|gone"), "update: luna-send ends early, the TV installs all the same");
+		eq(install_result("", why), -1, "update: nothing yet");
+		if (system(("rm -rf " + d).c_str()) != 0) printf("left behind: %s\n", d.c_str());
+	}
 	eq(update_file("/d", "2.0.1; rm"), std::string("/d/update-2.0.1rm.ipk"), "the file's name from the version, made safe");
 	// a download (from a file here, through the same code)
 	char dir[] = "/tmp/update-test-XXXXXX";
@@ -1266,6 +1298,27 @@ static void v210 () {
 	auto dn = device_names(R"({"returnValue":true,"cec":{"cecDeviceList":[{"osdName":" Fire TV Stick ","portId":1},{"osdName":"PlayStation 5","physicalAddr":8192},{"osdName":"Second","portId":1},{"osdName":"","portId":3},{"portId":4}]}})");
 	eq((int)dn.size(), 2, "input devices: the named ones");
 	eq(dn[1] + "|" + dn[2], std::string("Fire TV Stick|PlayStation 5"), "input devices: by port id or physical address, the first on a port");
+	{
+		// the reply of an LG NANO916NA with a box behind a soundbar on HDMI 3, and what is made of others
+		auto inputs = [] (const std::string &list) { return R"({"returnValue":true,"devices":[{"appId":"com.webos.app.hdmi1","subList":[{"id":"URCU"}]},{"appId":"com.webos.app.hdmi2","subList":[{"id":"SIMPLINK","depth":1,"cecpDevType":4,"uniqueId":8,"physicalAddress":8192}]},{"appId":"com.webos.app.hdmi3","subList":[)" + list + "]}]}"; };
+		auto on3 = [&] (const std::string &list) { return player_behind(inputs(list), "com.webos.app.hdmi3"); };
+		const std::string bar = R"({"id":"SIMPLINK","depth":1,"cecpDevType":5,"uniqueId":5,"physicalAddress":12288})", bar_no = R"({"id":"SIMPLINK","depth":1,"cecpDevType":5,"uniqueId":5})";
+		auto box = [] (const std::string &rest) { return R"({"id":"SIMPLINK",)" + rest + "}"; };
+		const std::string full = R"({"PhysicalAddress":"3100","id":"uniqueId","value":"1"})", bare = R"({"id":"uniqueId","value":"1"})", none;
+		eq(on3(box(R"("depth":2,"cecpDevType":1,"uniqueId":1,"physicalAddress":12544)") + "," + bar), full, "HDMI: the one player behind a soundbar");
+		eq(on3(box(R"("depth":"2","cecpDevType":"4","uniqueId":"1","physicalAddress":"0x3100")") + "," + bar), full, "HDMI: numbers given as text");
+		for (const char *a : {"\"3.1.0.0\"", "\"3100\"", "\"12544\""}) eq(on3(box(std::string(R"("depth":2,"cecpDevType":4,"uniqueId":1,"physicalAddress":)") + a) + "," + bar), full, "HDMI: an address written another way");
+		eq(on3(box(R"("cecpDevType":4,"uniqueId":1,"physicalAddress":12544)")), full, "HDMI: the address alone says it is behind something");
+		eq(on3(bar_no + "," + box(R"("depth":2,"cecpDevType":4,"uniqueId":1)")), bare, "HDMI: no addresses, the receiver in the list");
+		eq(player_behind(inputs(""), "com.webos.app.hdmi1") + player_behind(inputs(""), "com.webos.app.hdmi2") + on3("") + on3(bar), none, "HDMI: nothing behind a receiver: the plain input");
+		eq(on3(bar + "," + box(R"("depth":2,"cecpDevType":4,"uniqueId":1,"physicalAddress":12544)") + "," + box(R"("depth":2,"cecpDevType":4,"uniqueId":2,"physicalAddress":12800)")), none, "HDMI: two players: not chosen between");
+		for (const char *bad : {R"("depth":2,"cecpDevType":5,"uniqueId":1,"physicalAddress":12544)", R"("depth":3,"cecpDevType":4,"uniqueId":1,"physicalAddress":12544)", R"("depth":2,"cecpDevType":4,"uniqueId":5,"physicalAddress":12544)",
+				R"("depth":2,"cecpDevType":4,"uniqueId":255,"physicalAddress":12544)", R"("depth":2,"cecpDevType":4,"uniqueId":-1,"physicalAddress":12544)", R"("depth":2,"cecpDevType":4,"physicalAddress":12544)", R"("depth":2,"cecpDevType":4,"uniqueId":[1],"physicalAddress":12544)",
+				R"("depth":2,"cecpDevType":4,"uniqueId":1,"physicalAddress":8448)", R"("depth":2,"cecpDevType":4,"uniqueId":1,"physicalAddress":12560)", R"("depth":2,"cecpDevType":4,"uniqueId":1,"physicalAddress":"junk")", R"("depth":2,"cecpDevType":4,"uniqueId":1,"physicalAddress":65535)"})
+			eq(on3(bar + "," + box(bad)), none, "HDMI: a device that is not clear: the plain input");
+		eq(on3(R"(null,5,{"id":"SIMPLINK"})") + player_behind("no json", "com.webos.app.hdmi3") + player_behind(R"({"devices":5})", "com.webos.app.hdmi3") + player_behind(R"({"devices":[{"appId":"com.webos.app.hdmi3","subList":"x"}]})", "com.webos.app.hdmi3"), none, "HDMI: other replies");
+		eq(hdmi_port("com.webos.app.hdmi4") * 100 + hdmi_port("com.webos.app.livetv") + hdmi_port("com.webos.app.hdmi") + hdmi_port("com.webos.app.hdmi12"), 400, "HDMI: which apps are inputs");
+	}
 	eq((int)device_names("** Message: something\n{\"returnValue\":false}").size() + (int)device_names("").size() + (int)device_names("{\"cec\":5}").size(), 0, "input devices: another reply gives none");
 
 	// 21 June 2026 12:00 UTC and 21 December 2026 00:00 UTC over Berlin; the equinox at noon on the equator

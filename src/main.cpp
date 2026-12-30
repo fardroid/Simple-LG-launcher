@@ -136,6 +136,9 @@ struct App {
 	Notices notices;                 // the banners at the top, over every screen
 	Saver saver;                     // the screen saver over the home screen
 	double last_input = 0;           // the last key, pointer move or click (the screen saver counts from it)
+	bool wallpaper_chosen = false;   // the wallpaper was just chosen: a picture of it that cannot be shown is said, once
+	bool mode_asking = false;        // Home Chooser's choice is being asked for (watch_mode)
+	double mode_watch = 0;           // and when it is next
 	std::set<int> swallowed;         // keys that woke the screen saver: their repeats and release do nothing else
 	std::string version;
 	bool closing_app = false;
@@ -151,7 +154,6 @@ struct App {
 	double icons_at = -1, icons_checked = -1;        // when the kept icons are compared with the apps' own, and when they last were
 	int icons_tries = 0;
 	double pictures_at = 8000;   // when the apps' start-up pictures are looked up: after the start's own work
-	std::string wanted;          // the tile whose picture was asked for last
 	bool wipe_on_exit = false;   // Settings → Reset the launcher without root: its data goes as it closes
 	int last_minute = -1;
 	// the weather: what is shown, when to fetch next, and how many tries have failed in a row
@@ -990,6 +992,8 @@ void check_update (AfterCheck after = AfterCheck::nothing) {
 }
 
 void install_update ();
+bool updated_on_disk ();
+void start_again_updated ();
 
 // For testing with no remote ({"open":"update:install"}): the question answered with Install by itself
 bool test_install = false;
@@ -1059,25 +1063,19 @@ void install_update () {
 	app.dirty = true;
 	logf("update: installing %s", version.c_str());
 	std::string result = "/tmp/" + std::string(APP_ID) + "-update", appinfo = join_path(package_dir(), "appinfo.json");
-	std::string payload = "{\"id\":\"com.ares.defaultName\",\"ipkUrl\":\"" + file + "\",\"subscribe\":true}";
-	std::string open = "{\"id\":\"" + RUN_ID + "\"}";
-	std::string script =
-		"luna-send -w 300000 -i luna://com.webos.appInstallService/dev/install " + shell_quote(payload) + " > " + result + ".log 2>&1 & p=$!; i=0; "
-		"until grep -q '\"version\": *\"" + version + "\"' " + shell_quote(appinfo) + " || grep -q errorText " + result + ".log || [ $i -ge 240 ]; do sleep 1; i=$((i + 1)); done; "
-		"sleep 2; kill $p 2>/dev/null; "
-		"if grep -q '\"version\": *\"" + version + "\"' " + shell_quote(appinfo) + "; then echo installed > " + result + "; rm -f " + shell_quote(file) + "; "
-		"luna-send -n 1 luna://com.webos.applicationManager/launch " + shell_quote(open) + "; else echo failed > " + result + "; fi";
+	std::string script = install_script(file, version, appinfo, result, RUN_ID);
 	run_background([script, result] {
 		bool ok = false;
-		hbc_exec("rm -f " + result + " " + result + ".log; ( setsid nohup sh -c " + shell_quote(script) + " </dev/null >/dev/null 2>&1 & ); echo started", 8000, &ok);
+		hbc_exec("rm -f " + result + " " + result + ".log; ( setsid nohup sh -c " + shell_quote(script) + " </dev/zero >/dev/null 2>&1 & ); echo started", 8000, &ok);
 		// still here after a while: it did not take
-		for (int i = 0; ok && i < 130; i++) {
+		std::string said;
+		for (int i = 0, r = -1; ok && r < 0 && i < 130; i++) {
 			std::this_thread::sleep_for(std::chrono::seconds(2));
-			std::string out = hbc_exec("cat " + result + " 2>/dev/null; true", 4000);
-			if (out.find("failed") != std::string::npos) { ok = false; break; }
-			if (out.find("installed") != std::string::npos) return;
+			r = install_result(hbc_exec("cat " + result + " 2>/dev/null; true", 4000), said);
+			// the installer closes the launcher, but not where it runs as the TV's Home (the Swap): there it starts again by itself
+			if (r == 1) { post_main([] { if (updated_on_disk()) start_again_updated(); }); return; }
 		}
-		std::string why = ok ? tr("no answer from the TV's installer", "установщик ТВ не ответил") : tr("the TV's installer refused it", "установщик ТВ отказал");
+		std::string why = ok && said.empty() ? tr("no answer from the TV's installer", "установщик ТВ не ответил") : tr("the TV's installer refused it", "установщик ТВ отказал") + (said.empty() ? "" : ": " + said);
 		post_main([why] {
 			logf("update: install failed: %s", why.c_str());
 			app.menu.close();
@@ -1184,7 +1182,10 @@ void update_config (const UserConfig &next) {
 	if (old.navSound != next.navSound) { if (next.navSound) sound::tick(); else sound::release(); }      // switched on: heard at once
 	const auto &a = old.wallpaper, &b = next.wallpaper;
 	if (a.mode != b.mode || a.path != b.path || a.paths != b.paths || a.intervalSec != b.intervalSec || a.shuffle != b.shuffle || old.theme != next.theme || old.frost != next.frost)
+	{
+		if (a.mode != b.mode || a.path != b.path || a.paths != b.paths) app.wallpaper_chosen = true;
 		app.wallpaper.configure(next.wallpaper, next.theme, next.frost);
+	}
 	// (on the phone's page too, what is no longer chosen is deleted only as it closes: a slip of the finger would download it all again)
 	if (a.mode != b.mode || a.path != b.path || a.paths != b.paths) sync_collection(app.screen != App::Screen::gallery && app.screen != App::Screen::phone);
 	apply_dim();
@@ -1272,6 +1273,31 @@ void read_mode () {
 				notify(NoticeKind::info, tr("Two ways of opening on Home are on", "Включены два способа открытия по Home"),
 					fmt(tr("Home Chooser + “{0}”. Settings → Home screen → How the launcher opens", "Home Chooser + «{0}». Настройки → Главный экран → Как открывается лаунчер"), mode_text(info->mode).name));
 			}
+		});
+	});
+}
+
+/** Home Chooser may be switched on, off or uninstalled while the ways are on the screen (here, on the phone's page, or in the row of
+ *  Settings that names it), and the TV tells nobody: its choice is asked for every 2 s then (one file read, no call to the TV's
+ *  services), and everything is read again when it is another. */
+bool mode_watched () {
+	if (!app.front || !app.mode_busy.empty() || !app.home_mode || app.root != Root::yes) return false;
+	return app.screen == App::Screen::home_method || app.screen == App::Screen::phone || (app.screen == App::Screen::settings && !app.home_mode->chooser.empty());
+}
+const double MODE_WATCH_MS = 2000;
+void watch_mode (double now) {
+	if (app.mode_asking || now < app.mode_watch) return;
+	app.mode_asking = true;
+	run_background([] {
+		bool ok = false;
+		std::string id = hbc_exec(chooser_command(APP_ID), 5000, &ok);
+		while (!id.empty() && isspace((unsigned char)id.back())) id.pop_back();
+		post_main([ok, id] {
+			app.mode_asking = false;
+			app.mode_watch = now_ms() + MODE_WATCH_MS;
+			if (!ok || !app.mode_busy.empty() || !app.home_mode || id == app.home_mode->chooser) return;
+			logf("Home Chooser: %s now", id.empty() ? "decides nothing" : id.c_str());
+			read_mode();
 		});
 	});
 }
@@ -2141,12 +2167,31 @@ bool updated_on_disk () {
 	return started_as.known && now.known && (now.dev != started_as.dev || now.ino != started_as.ino || now.mtime != started_as.mtime);
 }
 
+/** A new version is on the disk and this one still runs: it ends, and the TV opens the new one. */
+void start_again_updated () {
+	static bool ending = false;
+	if (ending) return;
+	ending = true;
+	logf("an update is installed: starting again as the new version");
+	run_background([] {
+		hbc_exec("( setsid nohup sh -c 'sleep 1; luna-send -n 1 luna://com.webos.applicationManager/launch \"{\\\"id\\\":\\\"" + RUN_ID + "\\\"}\"' </dev/zero >/dev/null 2>&1 & ); echo ok", 5000);
+		post_main([] { app.running = false; });
+	});
+}
+
 const double RAISE_LATEST_MS = 400;
 void raise_window () {
 	app.raise_at = -1;
 	app.raise_next = false;
 	SDL_ShowWindow(app.win);
 	SDL_RaiseWindow(app.win);
+}
+
+/** Is there a tile on the row for this app or input (a web page's is its browser's too)? */
+bool has_tile (const std::string &id) {
+	for (auto &a : shown_apps()) if ((a.bookmark() ? a.appId : a.id) == id) return true;
+	for (auto &in : shown_inputs()) if (in.appId == id) return true;
+	return false;
 }
 
 /** The tile the app over the launcher closes into, given to the home screen with the app's picture (its screen as `shot`, else its
@@ -2171,6 +2216,7 @@ void open_tile (const TileModel &t, std::string id) {
 	app.passage.leave(now_ms());
 	app.home.set_open(t.key);
 	app.behind = id;
+	pictures::want(id);
 	app.dirty = true;
 }
 
@@ -2533,9 +2579,21 @@ int main (int argc, char **argv) {
 
 	http_init();
 	// the cards are kept as a picture: new glass (Frost changed) draws them again, or they would show the step before
+	pictures::on_kept = [] { if (app.passage.away()) { app.passage.aim(aim_card()); app.dirty = true; } };
 	app.wallpaper.on_glass = [] { app.home.mark_board(); app.dirty = true; };
+	app.wallpaper.on_failed = [] (const std::string &path, const Wallpaper::Problem &p) {
+		// once after a choice: not at every start, nor at each turn of a slideshow
+		if (!app.wallpaper_chosen) return;
+		app.wallpaper_chosen = false;
+		using Problem = Wallpaper::Problem;
+		std::string why = p.kind == Problem::file ? fmt(tr("The picture is {0} MB; the limit is {1} MB", "Картинка весит {0} МБ, предел — {1} МБ"), {fmt_mb(p.is), std::to_string(p.most >> 20)})
+			: p.kind == Problem::pixels ? fmt(tr("The picture has {0} MP; the limit is {1} MP", "В картинке {0} Мп, предел — {1} Мп"), {std::to_string((p.is + 500000) / 1000000), std::to_string(p.most / 1000000)})
+			: p.kind == Problem::format ? tr("The TV could not open the picture. Use JPG or PNG", "ТВ не смог открыть картинку. Подойдут JPG и PNG") : tr("The picture cannot be read", "Картинку не удалось прочитать");
+		notify(NoticeKind::error, tr("Could not show the picture", "Не удалось показать картинку"), base_name(path) + ". " + why);
+	};
 	// the collection is set up before the settings are read: they say which of its pictures to download (what a restart left)
 	app.collection.set_data_dir(DATA_DIR);
+	set_calendar_dir(DATA_DIR);
 	// a picture of the collection came: the wallpaper takes it in (a slideshow grows as they come)
 	app.collection.on_arrived = [] (const std::string &path) {
 		app.wallpaper.files_changed(path);
@@ -2630,6 +2688,8 @@ int main (int argc, char **argv) {
 		// (LG Home coming up by itself is not where the user was, and the TV's settings lie over the app)
 		if (!id.empty() && id != RUN_ID && !opens_over(id) && (id != "com.webos.app.home" || (app.lg_home_by_us >= 0 && now_ms() - app.lg_home_by_us < 10000))) {
 			app.behind = id;
+			// opened from its tile, with a button of the remote or by voice: its picture, should it close by itself
+			if (has_tile(id)) pictures::want(id);
 			if (app.passage.away()) { app.passage.aim(aim_card()); app.dirty = true; }
 		}
 		if (id != "com.webos.app.home" || !app.default_home) return;
@@ -2682,15 +2742,10 @@ int main (int argc, char **argv) {
 			for (auto &a : shown_apps()) ids.push_back(a.bookmark() ? a.appId : a.id);
 			for (auto &in : shown_inputs()) ids.push_back(in.appId);
 			pictures::prepare(ids);
-			app.wanted.clear();
 		}
-		if (std::string key = app.home.selected_key(); app.pictures_at < 0 && key != app.wanted) {
-			app.wanted = key;
-			if (key != "settings" && key != "update" && key != TV_SETTINGS_TILE && key != LG_HOME_TILE) {
-				const AppEntry *e = running_entry(key);
-				pictures::want(e && e->bookmark() ? e->appId : key);
-			}
-		}
+		// back in front, and the card is in its tile: the app's picture has done its work
+		if (app.screen == App::Screen::home) app.wallpaper.drop_frost();
+		if (app.over == RUN_ID && !app.passage.away() && !app.passage.card_out(now)) pictures::drop();
 		if (app.passage.tick(now)) { logf("the screen comes back by itself"); app.dirty = true; }
 		if (app.screen == App::Screen::settings && app.settings.tick(now)) app.dirty = true;
 		phone_tick(now);
@@ -2708,6 +2763,8 @@ int main (int argc, char **argv) {
 		// the screen saver after the time set without a key
 		double saver_due = saver_allowed() && !app.saver.showing(now) ? app.last_input + app.cfg.saverMinutes * 60000.0 : -1;
 		if (saver_due >= 0 && now >= saver_due) { start_saver(now); moving = true; saver_due = -1; }
+		const bool watched = mode_watched();
+		if (watched) watch_mode(now);
 		// sleep until an event, the next minute or the next slideshow step; while something moves, no sleep (vsync paces it)
 		SDL_Event ev;
 		int timeout = 0;
@@ -2735,6 +2792,7 @@ int main (int argc, char **argv) {
 				if (t >= 0) until = std::min(until, t + 1);
 			if (demo && demo_step < demo_keys.size()) until = std::min(until, std::max(1.0, demo_next - now));
 			if (!test_keys.empty()) until = std::min(until, std::max(1.0, test_keys.front().first - now));
+			if (watched && !app.mode_asking) until = std::min(until, std::max(1.0, app.mode_watch - now + 1));
 			if (saver_due >= 0) until = std::min(until, std::max(1.0, saver_due - now + 1));
 			timeout = (int)std::max(1.0, std::min(until, 60000.0));
 		}
@@ -2831,9 +2889,7 @@ int main (int argc, char **argv) {
 					if (ev.window.event == SDL_WINDOWEVENT_FOCUS_GAINED || ev.window.event == SDL_WINDOWEVENT_SHOWN) {
 						if (!app.front) { mark_alive(); if (AS_HOME || app.helper_on) app.name_at = now + 3000; }
 						if (!app.front && updated_on_disk()) {
-							logf("an update is installed: starting again as the new version");
-							hbc_exec("( setsid nohup sh -c 'sleep 1; luna-send -n 1 luna://com.webos.applicationManager/launch \"{\\\"id\\\":\\\"" + RUN_ID + "\\\"}\"' </dev/null >/dev/null 2>&1 & ); echo ok", 5000);
-							app.running = false;
+							start_again_updated();
 						}
 						// the apps and inputs again: the TV adds an app of its own for a device switched on over HDMI (its CEC
 						// name, e.g. com.webos.app.hdmi2 "Xiaomi OTT") and takes it away when the device goes
@@ -2888,8 +2944,8 @@ int main (int argc, char **argv) {
 		static bool have_board = false;
 		static double changed_at = -1e9, seen_shown = -1;
 		const double FADE_MS = 1400;
-		if (!board) { board = gfx::make_target(); old_board = gfx::make_target(); }
-		bool targets = board && old_board;
+		if (!board) board = gfx::make_target();
+		bool targets = board != nullptr;
 		// the screen saver: the wallpaper drawn live (it zooms), what was over it from a picture of its own (see-through round it),
 		// fading; that picture is made only while the saver shows (8 MB of video memory). The home screen alone goes in parts (its
 		// cards in the picture, the row drawn live as it sinks); any other screen, or a menu or the quick settings open over the
@@ -2909,7 +2965,11 @@ int main (int argc, char **argv) {
 		app.wallpaper.set_settled(targets && on_home && !saver);
 		if (targets && app.wallpaper.shown_at() != seen_shown) {
 			seen_shown = app.wallpaper.shown_at();
-			if (have_board) { std::swap(board, old_board); changed_at = now; }
+			// the second picture is there for the cross-fade alone (8 MB of video memory); without room for it the change is at once
+			if (have_board && on_home && !saver) {
+				if (!old_board) old_board = gfx::make_target();
+				if (old_board) { std::swap(board, old_board); changed_at = now; }
+			}
 			have_board = false;
 		}
 		// what is drawn over the wallpaper, as on the screen (the overlays of the screen open, and the menu over any screen)
@@ -2964,13 +3024,14 @@ int main (int argc, char **argv) {
 		} else if (!on_home) app.wallpaper.draw(now);
 		else {
 			if (!targets) { app.wallpaper.draw(now); app.home.draw_board(now, lt); }
-			else if (f < 1) {
+			else if (f < 1 && old_board) {
 				gfx::image(*old_board->tex, {0, 0, 1920, 1080});
 				gfx::image(*board->tex, {0, 0, 1920, 1080}, (float)ease(Ease::ease_in_out, f));
 			} else gfx::image(*board->tex, {0, 0, 1920, 1080});
-			if (f < 1) app.dirty = true;
+			if (f < 1 && old_board) app.dirty = true;
 			app.home.draw_live(now, lt);
 		}
+		if (old_board && (saver || !on_home || f >= 1)) old_board.reset();
 		double t1 = now_ms();
 		if (saver) {
 			float r = app.saver.row(now);

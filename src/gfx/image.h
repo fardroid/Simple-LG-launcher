@@ -15,6 +15,16 @@ struct Pixels {
 std::shared_ptr<Pixels> decode_file (const std::string &path, int max_w = 0, int max_h = 0, std::string *why = nullptr);
 std::shared_ptr<Pixels> decode_memory (const std::string &data, int max_w = 0, int max_h = 0, std::string *why = nullptr);
 
+/** What decoding a picture may take. An ordinary JPEG is read at a fraction of its size (a 49 MP photo takes some 12 MB), so it
+ *  may be a phone's largest; a progressive JPEG and a PNG are held whole (25 MP: about 90 MB). */
+constexpr long LARGE_JPEG = 120000000, LARGE_OTHER = 25000000, LARGE_FILE = 40L * 1024 * 1024;
+/** How many pixels this picture may have (LARGE_JPEG or LARGE_OTHER). */
+long most_pixels (const std::string &data);
+/** The turn a camera noted in a JPEG (EXIF orientation, 1-8; 1: as it is, also when there is no note). */
+int jpeg_turn (const std::string &data);
+/** The picture as it should be seen, for such a note. */
+std::shared_ptr<Pixels> turned (std::shared_ptr<Pixels> p, int turn);
+
 /** The picture as a JPEG file's bytes (`quality` 1-100); empty on failure. */
 std::string encode_jpeg (const Pixels &p, int quality);
 

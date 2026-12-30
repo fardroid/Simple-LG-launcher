@@ -42,7 +42,8 @@ std::vector<AppEntry> with_links (std::vector<AppEntry> apps, const std::vector<
 std::vector<AppEntry> cached_apps (const std::string &file);
 void cache_apps (const std::string &file, const std::vector<AppEntry> &apps);
 
-/** Opens an app or an input; `done(ok)` on the main thread. */
+/** Opens an app or an input; `done(ok)` on the main thread. For an HDMI input the TV is first asked what is plugged in (400 ms at
+ *  most, 700 on webOS 26), to name the player behind a soundbar or receiver (player_behind in inputs.h). */
 void launch_app (const std::string &id, std::function<void(bool)> done = nullptr);
 /** Opens an app of the list, or a pinned web page in its app, as LG Home does. */
 void launch_entry (const AppEntry &a, std::function<void(bool)> done = nullptr);

@@ -16,12 +16,17 @@ bool direct_ok, root_ok;            // does each way get an answer
 std::vector<std::string> calls;     // "direct <method>" and "root <method>", in order
 int failed;
 std::string launched;               // what the app manager was last asked to open
+std::vector<std::string> launches;  // everything it was asked to open
+std::vector<std::string> says;      // its next answers ("no", "silent"); it says yes after those
+bool behind = false;                // a player behind a soundbar on HDMI 1
 
 const std::string DENIED = R"({"returnValue":false,"errorText":"Denied method call"})";
 
 std::string answer (const std::string &call) {
 	if (call.find("listLaunchPoints") != std::string::npos)
 		return R"({"returnValue":true,"launchPoints":[{"id":"netflix","title":"Netflix"},{"id":"com.webos.app.discovery","title":"Apps"},{"id":"com.webos.app.browser","launchPointId":"com.webos.app.browser_default","lptype":"default","title":"Web Browser","params":{}},{"id":"com.webos.app.browser","launchPointId":"com.webos.app.browser_1","lptype":"bookmark","title":"News","icon":"/f/1.png","params":{"target":"https://news.example/"},"removable":true},{"id":"com.webos.app.browser","launchPointId":"com.webos.app.browser_2","lptype":"bookmark","title":"Mail","params":{"target":"https://mail.example/"}},{"id":"tld.my.simplelauncher","title":"Me"}]})";
+	if (call.find("getAllInputStatus") != std::string::npos && behind)
+		return R"({"returnValue":true,"devices":[{"id":"HDMI_1","appId":"com.webos.app.hdmi1","label":"HDMI 1","port":1,"subList":[{"id":"SIMPLINK","depth":1,"cecpDevType":5,"uniqueId":5,"physicalAddress":4096},{"id":"SIMPLINK","depth":2,"cecpDevType":4,"uniqueId":7,"physicalAddress":4352}]}]})";
 	if (call.find("getAllInputStatus") != std::string::npos)
 		return R"({"returnValue":true,"devices":[{"id":"HDMI_2","appId":"com.webos.app.hdmi2","label":"HDMI 2","port":2},{"id":"HDMI_1","appId":"com.webos.app.hdmi1","label":"HDMI 1","port":1}]})";
 	if (call.find("getAppLoadStatus") != std::string::npos) return R"({"returnValue":true,"exist":true})";
@@ -49,7 +54,21 @@ std::string join_path (const std::string &a, const std::string &b) { return a + 
 std::string shell_quote (const std::string &v) { return "'" + v + "'"; }
 void luna_call (const std::string &uri, const std::string &payload, std::function<void(const std::string &)> done, int) {
 	if (uri.find("getSystemInfo") != std::string::npos) { done(sdk.empty() ? DENIED : R"({"returnValue":true,"sdkVersion":")" + sdk + "\"}"); return; }
-	if (uri.find("applicationManager/launch") != std::string::npos) { launched = payload; done(R"({"returnValue":true})"); return; }
+	if (uri.find("applicationManager/launch") != std::string::npos) {
+		launched = payload;
+		launches.push_back(payload);
+		std::string say = says.empty() ? "yes" : says.front();
+		if (!says.empty()) says.erase(says.begin());
+		done(say == "yes" ? R"({"returnValue":true})" : say == "no" ? R"({"returnValue":false,"errorText":"bad parameters"})" : R"({"returnValue":false,"errorText":"timeout"})");
+		return;
+	}
+	if (uri.find("hbchannel.service/exec") != std::string::npos) {          // the Homebrew Channel, called straight
+		calls.push_back("root " + method(payload));
+		std::string out = answer(payload), quoted;
+		for (char c : out) { if (c == '"') quoted += '\\'; quoted += c; }
+		done(root_ok ? "{\"returnValue\":true,\"stdoutString\":\"" + quoted + "\"}" : DENIED);
+		return;
+	}
 	calls.push_back("direct " + method(uri));
 	done(direct_ok ? answer(uri) : DENIED);
 }
@@ -124,5 +143,29 @@ int main (int argc, char **argv) {
 	second_ok = false;
 	read();
 	eq(inputs, "none", "an unread list is told from an empty one");
+
+	// HDMI inputs: the player behind a receiver is named, as the TV has it now
+	auto open = [&] (const std::string &id, std::vector<std::string> answers) {
+		launches.clear(); calls.clear(); says = answers;
+		int told = 0; bool ok = false;
+		launch_app(id, [&] (bool r) { told++; ok = r; });
+		std::string s;
+		for (auto &l : launches) s += l + " ";
+		return s + (told != 1 ? "told " + std::to_string(told) : ok ? "ok" : "failed");
+	};
+	const std::string plain1 = R"({"id":"com.webos.app.hdmi1","params":{}} )", id1 = R"({"id":"com.webos.app.hdmi1","params":{"id":"uniqueId","value":"7"}} )",
+		full1 = R"({"id":"com.webos.app.hdmi1","params":{"PhysicalAddress":"1100","id":"uniqueId","value":"7"}} )";
+	first_ok = second_ok = true;
+	eq(open("com.webos.app.hdmi1", {}), plain1 + "ok", "HDMI: a device plugged in directly: the plain input");
+	eq(joined(), one + "getAllInputStatus", "HDMI: the TV is asked once, the way that works on it");
+	behind = true;
+	eq(open("com.webos.app.hdmi1", {}), full1 + "ok", "HDMI: the player behind the soundbar, seen just now");
+	eq(open("com.webos.app.hdmi1", {"no"}), full1 + id1 + "ok", "HDMI: the address refused: the device alone");
+	eq(open("com.webos.app.hdmi1", {"no", "no"}), full1 + id1 + plain1 + "ok", "HDMI: that refused too: the plain input");
+	eq(open("com.webos.app.hdmi1", {"no", "no", "no"}), full1 + id1 + plain1 + "failed", "HDMI: nothing works: told once");
+	eq(open("com.webos.app.hdmi1", {"silent"}), full1 + "failed", "HDMI: no answer: not opened a second time");
+	first_ok = false;
+	eq(open("com.webos.app.hdmi1", {}), full1 + "ok", "HDMI: the inputs not read now: as they were last");
+	eq(open("com.webos.app.livetv", {}) + joined(), std::string(R"({"id":"com.webos.app.livetv","params":{}} ok)"), "Live TV and apps open with no question to the TV");
 	return failed ? 1 : 0;
 }

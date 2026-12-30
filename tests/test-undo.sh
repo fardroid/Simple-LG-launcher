@@ -2,6 +2,7 @@
 # Every way of opening the launcher on Home, switched on with the real scripts of tools/ on a stand-in TV, then taken back:
 # switched off, and uninstalled (tools/guard.sh). What is left on the TV has to be what was there before.   Run: make test
 # The scripts run as they are, with their folders moved under a temporary one; luna-send, mount and the rest are stand-ins.
+# PART=1..4 runs a part of it by itself (make test runs the four side by side; without PART: all).
 S="$(cd "$(dirname "$0")/../tools" && pwd)"
 R="$(mktemp -d)"; fail=0
 check () { if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1 (got '$2', wanted '$3')"; fail=1; fi; }
@@ -98,6 +99,7 @@ settled () { n=0; while [ -e "$T/tmp/launcher-guard.lock" ] && [ "$n" -lt 50 ]; 
 home_opens () { echo none > "$T/st/front"; if [ "$(cat "$T/st/major")" -ge 6 ] && [ "$(cat "$T/st/major")" -le 9 ]; then luna-send "luna://x/launch" '{"id":"com.webos.app.home"}' >/dev/null; else luna-send launchDefaultApp >/dev/null; fi; /bin/sleep 0.2; cat "$T/st/front"; }
 
 for c in 4.10.2-29:default 5.6.1-1:default 6.5.3-1:mount 7.6.0-1:mount 8.3.0-1:mount 9.2.4-48:mount 10.3.2-33:default 10.3.2-33:mount 11.2.0-1:default 11.2.0-1:mount; do
+	turn=$((${turn:-0} % 3 + 1)); [ "${PART:-$turn}" = "$turn" ] || continue
 	r=${c%%:*}; m=${c#*:}; stock=com.webos.app.home; case $r in 4.*|5.*) stock=com.webos.app.fullhome ;; esac
 	tv $r
 	check "webOS $r, $m: on" "$(way $m)" "ok $m"
@@ -112,9 +114,11 @@ for c in 4.10.2-29:default 5.6.1-1:default 6.5.3-1:mount 7.6.0-1:mount 8.3.0-1:m
 	tv $r; way $m >/dev/null; touch "$T/st/settings-dead"; uninstall; rm -f "$T/st/settings-dead"
 	# the next full start: the memory is empty, the start-up scripts run
 	rm -rf "$T/tmp"; mkdir -p "$T/tmp"; : > "$T/proc/self/mountinfo"; : > "$T/proc/mounts"; echo true > "$T/st/preload"
-	for l in "$T"/var/lib/webosbrew/init.d/*; do [ -f "$l" ] && WAIT_ROUNDS=2 sh "$l" >/dev/null 2>&1; done; /bin/sleep 1
+	for l in "$T"/var/lib/webosbrew/init.d/*; do [ -f "$l" ] && WAIT_ROUNDS=2 sh "$l" >/dev/null 2>&1; done; /bin/sleep 1; settled
 	check "webOS $r, $m: uninstalled while the TV's settings did not answer: right after the next full start" "$(state)" "$before"
 done
+
+[ "${PART:-4}" = 4 ] || { rm -rf "$R"; exit $fail; }
 
 # The Helper, the webOS 26 access, one way after another, and a power cut while a way is being switched on.
 for r in 6.5.3-1 10.3.2-33 11.2.0-1; do
@@ -139,6 +143,12 @@ for m in none default mount; do
 	check "webOS 25, $m: uninstalled from Settings, the TV's list late: its data deleted" "$(ls -d "$T/media/developer/simplelauncher" "$T/media/developer/launcher-guard" 2>/dev/null)" ""
 	check "webOS 25, $m: uninstalled from Settings: the TV as before, no file left" "$(state)" "$before"
 done
+# another launcher in LG Home's place (its own folder over LG Home's): neither the Swap nor an uninstall takes it off
+tv 10.3.2-33; echo "1 1 8:1 /developer/luma/home $T/usr/palm/applications/com.webos.app.home rw" > "$T/proc/self/mountinfo"; echo "x $T/usr/palm/applications/com.webos.app.home ext4 rw 0 0" > "$T/proc/mounts"; before=$(state)
+check "webOS 25, another launcher in LG Home's place: the Swap says why it does not go on" "$(way mount | sed 's/[0-9:]* takeover/takeover/')" "failed mount: takeover: another launcher is in LG Home's place: left alone"
+check "webOS 25, another launcher in LG Home's place: it is still there" "$(state | grep '^mounts=')" "$(echo "$before" | grep '^mounts=')"
+sh "$A/tools/guard.sh" sync on >/dev/null 2>&1; uninstall
+check "webOS 25, another launcher in LG Home's place: and after an uninstall, the TV as before" "$(state)" "$before"
 tv 7.6.0-1; for m in mount none mount mount; do way $m >/dev/null; done; uninstall
 check "webOS 22: the Swap off and on again, then uninstalled: the TV as before, no file left" "$(state)" "$before"
 tv 7.6.0-1; way mount >/dev/null; rm -rf "$A"; home_opens >/dev/null
