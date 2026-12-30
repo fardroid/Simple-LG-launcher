@@ -702,5 +702,17 @@
 	"The picture cannot be read": "Bildet kan ikke leses",
 	"The picture is {0} MB; the limit is {1} MB": "Bildet er {0} MB; grensen er {1} MB",
 	"The picture has {0} MP; the limit is {1} MP": "Bildet har {0} MP; grensen er {1} MP",
-	"The TV could not open the picture. Use JPG or PNG": "TV-en kunne ikke åpne bildet. Bruk JPG eller PNG"
+	"The TV could not open the picture. Use JPG or PNG": "TV-en kunne ikke åpne bildet. Bruk JPG eller PNG",
+	"Sleep timer": "Innsovningstimer",
+	"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.": "Slår av TV-en etter tiden du velger, uansett hvilken app som er åpen. Åpnes også med OK på klokken på startskjermen.",
+	"At {0}": "Kl. {0}",
+	"TV power": "TV-ens strøm",
+	"The TV did not change the sleep timer": "TV-en endret ikke innsovningstimeren",
+	"The TV switches off at {0}": "TV-en slår seg av kl. {0}",
+	"Sleep timer cancelled": "Innsovningstimer avbrutt",
+	"This TV has no sleep timer the launcher can set": "Denne TV-en har ingen innsovningstimer som launcheren kan stille",
+	"Cancel the timer": "Avbryt timeren",
+	"The TV switches off at {0}. Minutes left: {1}": "TV-en slår seg av kl. {0}. Minutter igjen: {1}",
+	"How long until the TV switches off": "Hvor lenge til TV-en slår seg av",
+	"{0} min": "{0} min"
 }

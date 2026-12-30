@@ -26,6 +26,8 @@ public:
 	std::function<void(const TileModel &)> on_long_press;
 	/** Down from the (last) row of apps: the quick settings. */
 	std::function<void()> on_quick;
+	/** OK or a click on the clock: the sleep timer. */
+	std::function<void()> on_clock;
 	// Moving a tile (after a long press the app calls lift): ← → move it along the row, OK keeps the place, Back puts it back;
 	// ↑ goes to the available actions over it (close, hide, or uninstall).
 	std::function<void(const std::vector<std::string> &keys)> on_reorder;     // every tile's key, in the new order
@@ -66,7 +68,9 @@ public:
 	/** The plates' colour over a picture with this brightness grid (empty: the theme's), by the cards' places: what the banners
 	 *  take, for the picture on the screen now even while the board is not drawn (behind Settings, plates() is the look from
 	 *  when it was drawn last, and a banner cross-fading with the wallpaper went from dark to light). */
-	PlateLook plates_for (const BrightnessMap &map) const;
+	PlateLook plates_for (const BrightnessMap &map, const Rect *also = nullptr) const;
+	/** Minutes left of the sleep timer, on the clock (0: off). */
+	void set_sleep (int minutes) { if (minutes != sleep_) { sleep_ = minutes; board_dirty_ = true; } }
 	/** The launcher is in front (the news pages turn by themselves only then). */
 	void set_front (bool front) { front_ = front; }
 	/** OLED care: the clock, the cards and the apps move a few pixels once a minute (pixelShift "auto" follows this). */
@@ -212,6 +216,7 @@ private:
 	bool ok_pointer_ = false;         // armed by the pointer's button, not the OK key
 	double ok_down_at_ = 0;
 	// OK on a widget acts on its release, as on a tile; held, the widget's edit mode opens (on that widget)
+	int sleep_ = 0;
 	std::optional<CardId> press_card_;      // the pointer's button pressed on this card (none: on a tile, or the OK key)
 	float press_x_ = 0, press_y_ = 0;
 	void card_ok (double now);

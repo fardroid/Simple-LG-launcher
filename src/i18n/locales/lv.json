@@ -702,5 +702,17 @@
 	"The picture cannot be read": "Attēlu nevar nolasīt",
 	"The picture is {0} MB; the limit is {1} MB": "Attēls ir {0} MB, ierobežojums ir {1} MB",
 	"The picture has {0} MP; the limit is {1} MP": "Attēlam ir {0} MP, ierobežojums ir {1} MP",
-	"The TV could not open the picture. Use JPG or PNG": "Televizors nevarēja atvērt attēlu. Izmantojiet JPG vai PNG"
+	"The TV could not open the picture. Use JPG or PNG": "Televizors nevarēja atvērt attēlu. Izmantojiet JPG vai PNG",
+	"Sleep timer": "Izslēgšanās taimeris",
+	"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.": "Izslēdz televizoru pēc izvēlētā laika neatkarīgi no tā, kura lietotne ir atvērta. Atveras arī, nospiežot OK uz sākuma ekrāna pulksteņa.",
+	"At {0}": "Plkst. {0}",
+	"TV power": "Televizora barošana",
+	"The TV did not change the sleep timer": "Televizors nemainīja izslēgšanās taimeri",
+	"The TV switches off at {0}": "Televizors izslēgsies plkst. {0}",
+	"Sleep timer cancelled": "Izslēgšanās taimeris atcelts",
+	"This TV has no sleep timer the launcher can set": "Šim televizoram nav izslēgšanās taimera, ko palaidējs varētu iestatīt",
+	"Cancel the timer": "Atcelt taimeri",
+	"The TV switches off at {0}. Minutes left: {1}": "Televizors izslēgsies plkst. {0}. Atlikušas minūtes: {1}",
+	"How long until the TV switches off": "Pēc cik ilga laika izslēgt televizoru",
+	"{0} min": "{0} min"
 }

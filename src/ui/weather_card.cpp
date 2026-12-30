@@ -22,11 +22,6 @@ Color icon_tint (const std::string &icon) {
 	return Color::hex("#F2F5F8");
 }
 
-void draw_icon (const std::string &icon, Rect r) {
-	TexturePtr t = icons::get(join_path(package_dir(), "glyphs/" + icon + ".png"), (int)r.w);
-	if (t) gfx::image(*t, r, 1, 0, icon_tint(icon));
-}
-
 // A line of text whose CSS line box (`line` px tall) starts at `top`.
 void line_at (const std::string &s, const TextStyle &st, float x, float top, float line, Color c, float opacity = 1) {
 	const TextLine &l = text::line(s, st);
@@ -78,6 +73,11 @@ const Texture *curve_texture (const WeatherView &v, int W) {
 
 }  // namespace
 
+void draw_weather_icon (const std::string &icon, Rect r) {
+	TexturePtr t = icons::get(join_path(package_dir(), "glyphs/" + icon + ".png"), (int)r.w);
+	if (t) gfx::image(*t, r, 1, 0, icon_tint(icon));
+}
+
 void draw_weather (const BoardCard &card, const WeatherView &v, int card_size, Face face, const std::tm &now, float focus, int level) {
 	const Theme &t = current_theme();
 	float k = card_size / 100.f;
@@ -89,7 +89,7 @@ void draw_weather (const BoardCard &card, const WeatherView &v, int card_size, F
 	if (level <= 0) y0 = card.y + std::max(26.f, std::round((card.h - now_h) / 2));      // alone: in the card's middle
 	float cy = y0 + now_h / 2;
 	float icon = 60 * k;
-	draw_icon(v.icon, {x0, cy - icon / 2, icon, icon});
+	draw_weather_icon(v.icon, {x0, cy - icon / 2, icon, icon});
 	TextStyle hero{face, t_hero, 300, -2};
 	float x = x0 + icon + 20;
 	line_at(v.temp, hero, x, cy - t_hero / 2.f, (float)t_hero, t.textPrimary);
@@ -142,7 +142,7 @@ void draw_weather (const BoardCard &card, const WeatherView &v, int card_size, F
 		const TextLine &nl = text::line(d.label, name);
 		line_at(d.label, name, mid - nl.w / 2.f, y, (float)t2, d.today ? t.accent : t.textSecondary);
 		y += t2 + 4;
-		draw_icon(d.icon, {mid - day_icon / 2, y, day_icon, day_icon});
+		draw_weather_icon(d.icon, {mid - day_icon / 2, y, day_icon, day_icon});
 		y += day_icon + 4;
 		const TextLine &hl = text::line(d.high, high);
 		line_at(d.high, high, mid - hl.w / 2.f, y, (float)t1, t.textPrimary);

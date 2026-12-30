@@ -798,5 +798,17 @@
 	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Усе, що він змінив на ТБ, повернеться. Що відкриває кнопка Home, і далі вирішує Home Chooser.",
 	"OK opens Home Chooser": "OK — відкрити Home Chooser",
 	"OK switches this way off": "OK — вимкнути цей спосіб",
-	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Налаштування → Головний екран → Як відкривається лаунчер"
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Налаштування → Головний екран → Як відкривається лаунчер",
+	"Sleep timer": "Таймер сну",
+	"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.": "Вимкне телевізор через вибраний час, хоч би який застосунок був відкритий. Відкривається й натисканням OK на годиннику головного екрана.",
+	"At {0}": "О {0}",
+	"TV power": "Живлення ТВ",
+	"The TV did not change the sleep timer": "ТВ не змінив таймер сну",
+	"The TV switches off at {0}": "ТВ вимкнеться о {0}",
+	"Sleep timer cancelled": "Таймер сну скасовано",
+	"This TV has no sleep timer the launcher can set": "На цьому ТВ немає таймера сну, доступного лаунчеру",
+	"Cancel the timer": "Скасувати таймер",
+	"The TV switches off at {0}. Minutes left: {1}": "ТВ вимкнеться о {0}. Залишилося хвилин: {1}",
+	"How long until the TV switches off": "Через скільки вимкнути телевізор",
+	"{0} min": "{0} хв"
 }

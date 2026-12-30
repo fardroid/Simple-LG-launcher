@@ -13,6 +13,7 @@
 #include "data/homemode.h"
 #include "data/inputs.h"
 #include "data/quick.h"
+#include "data/sleep_timer.h"
 #include "data/uninstall.h"
 #include "data/running_apps.h"
 #include "data/storage.h"
@@ -47,8 +48,11 @@
 #include "ui/settings.h"
 #include "ui/notices.h"
 #include "ui/passage.h"
+#include "ui/under_glass.h"
 #include "ui/pictures.h"
+#include "ui/card.h"
 #include "ui/saver.h"
+#include "ui/saver_plate.h"
 #include "ui/wallpaper.h"
 
 #include <SDL.h>
@@ -132,6 +136,11 @@ struct App {
 	std::optional<std::vector<std::string>> running_apps;     // Running Apps: what it lists (none: not read)
 	bool reading_running_apps = false;
 	QuickPanel quick;                // over the home screen: Down from the row
+	double sleep_end = 0;            // the TV's sleep timer: when it ends (wall_ms), 0: it is off
+	int sleep_minutes = 0;           // the minutes left, as shown (show_sleep: every minute)
+	bool no_sleep_timer = false;     // the TV did not say what is left of it: it has none
+	bool sleep_busy = false;         // it is being read or set
+	double sleep_at = -1;            // when it is read next: as the launcher starts, and comes to the front (it can be changed elsewhere)
 	std::string menu_key;            // the tile it is for
 	Notices notices;                 // the banners at the top, over every screen
 	Saver saver;                     // the screen saver over the home screen
@@ -144,6 +153,7 @@ struct App {
 	bool closing_app = false;
 	bool first_start = false;        // just installed: never started before
 	bool manual_refresh = false;     // the "Refresh list" button: say what was found
+	bool over_dirty = false;         // to be drawn again too, but nothing under the dialogs and the quick settings changed
 	bool dirty = true, running = true, front = true;
 	Passage passage;             // the motion of opening an app and of coming back
 	std::string behind;          // the app that is, or was last, over the launcher: it closes into its tile
@@ -790,6 +800,17 @@ void apply_tv_zone () {
 
 // ---------- Settings (app.tsx: the tabs, changeOption, onToggle, onReorder and the pickers' choices) ----------
 
+/** When the sleep timer switches the TV off, as the clock shows it; empty: it is off (or its time has passed). */
+std::string sleep_end_text () {
+	if (app.sleep_end <= wall_ms()) return "";
+	// (the nearest minute: the seconds between setting it and reading it back must not make it a minute early)
+	std::time_t t = (std::time_t)((app.sleep_end + 30000) / 1000);
+	std::tm lt;
+	localtime_r(&t, &lt);
+	TimeParts p = time_parts(lt, app.h24);
+	return p.period.empty() ? p.time : p.time + " " + p.period;
+}
+
 SystemInfo system_info () {
 	SystemInfo info;
 	info.version = app.version;
@@ -798,6 +819,8 @@ SystemInfo system_info () {
 	info.root = (int)app.root;
 	info.root_detail = app.root_detail;
 	info.home_mode = way_on(app.home_mode);
+	info.sleep_at = sleep_end_text();
+	info.no_sleep_timer = app.no_sleep_timer;
 	// a photo of the collection goes by its title, not its file name (m246aac5f.jpg)
 	if (app.cfg.wallpaper.mode == "image")
 		if (const CollectionPhoto *p = app.collection.photo(app.collection.id_of(app.cfg.wallpaper.path))) info.picture_title = p->title;
@@ -1306,6 +1329,8 @@ void open_phone ();
 void close_phone ();
 void reset_launcher ();
 void restart_tv ();
+void open_sleep_timer ();
+void refresh_sleep ();
 /** Does the TV keep the Home app way's start-up rules in memory (it read them at its last full start)? */
 bool rules_in_memory () { return file_exists(rules_mark_file(APP_ID)); }
 void uninstall_launcher ();
@@ -1331,6 +1356,7 @@ void change_option (const std::string &id, Press press) {
 			app.dirty = true;
 		}
 
+		else if (id == "sleepTimer") open_sleep_timer();
 		else if (id == "update") update_pressed();
 		else if (id == "arrange") {
 			// out of Settings onto the home screen, in the edit mode of the widgets
@@ -1871,13 +1897,17 @@ void switch_home_way (const std::string &mode) {
 
 // ---------- quick settings ----------
 
-/** A luna call to the TV's settings with the app's own access, and through the root shell when that gives nothing. */
-std::string settings_call (const std::string &method, const std::string &payload, bool (*good) (const std::string &)) {
-	std::string r = luna_call_sync("luna://com.webos.settingsservice/" + method, payload, 4000);
+/** A luna call to one of the TV's services with the app's own access, and through the root shell when that gives nothing. */
+std::string tv_call (const std::string &uri, const std::string &payload, bool (*good) (const std::string &)) {
+	std::string r = luna_call_sync(uri, payload, 4000);
 	if (good(r)) return r;
-	std::string out = hbc_exec("luna-send -n 1 luna://com.webos.settingsservice/" + method + " '" + payload + "'", 8000);
+	std::string out = hbc_exec("luna-send -n 1 " + uri + " '" + payload + "'", 8000);
 	size_t b = out.find('{');
 	return b == std::string::npos ? "" : out.substr(b);
+}
+
+std::string settings_call (const std::string &method, const std::string &payload, bool (*good) (const std::string &)) {
+	return tv_call("luna://com.webos.settingsservice/" + method, payload, good);
 }
 
 std::string read_setting (const QuickSetting &s) {
@@ -1905,12 +1935,13 @@ void read_quick_values () {
 }
 
 void setup_quick () {
-	app.home.on_quick = [] { app.quick.open(now_ms()); read_quick_values(); app.dirty = true; };
+	app.home.on_quick = [] { app.quick.open(now_ms()); read_quick_values(); refresh_sleep(); app.dirty = true; };
 	app.quick.on_close = [] { app.quick.close(now_ms()); app.dirty = true; };
 	app.quick.on_activate = [] (const std::string &id) {
 		double now = now_ms();
 		if (id == "tvsettings") { app.quick.close(now); launch_system_settings(); return; }
 		if (id == "runningapps") { open_running_apps(); return; }
+		if (id == "sleep") { open_sleep_timer(); return; }
 		if (id == "screenoff") {
 			// the picture off, the sound on: the TV's power service (energySaving "screen_off" is not on this model); the TV
 			// itself turns it back on at a key
@@ -1947,12 +1978,94 @@ void setup_quick () {
 	};
 }
 
+// ---------- the sleep timer (data/sleep_timer.h): OK on the clock, the quick settings, or Settings → Home screen ----------
+
+/** The minutes left, on the clock of the home screen, on the timer's tile of the quick settings and over the screen saver. */
+void show_sleep () {
+	app.sleep_minutes = app.sleep_end > wall_ms() ? sleep_minutes_left((int)((app.sleep_end - wall_ms()) / 1000)) : 0;
+	app.home.set_sleep(app.sleep_minutes);
+	app.quick.set_sleep(!app.no_sleep_timer, app.sleep_minutes);
+}
+
+/** What is left of it, kept (none: the TV has no such timer). */
+void take_sleep (std::optional<int> left) {
+	app.no_sleep_timer = !left;
+	app.sleep_end = left && *left > 0 ? wall_ms() + *left * 1000.0 : 0;
+	show_sleep();
+	refresh_settings();
+	app.dirty = true;
+}
+
+std::optional<int> read_sleep () { return sleep_left(tv_call(SLEEP_LEFT_URI, "{}", reply_ok)); }
+
+void refresh_sleep () {
+	run_background([] { auto left = read_sleep(); post_main([left] { if (!app.sleep_busy) take_sleep(left); }); });
+}
+
+/** `minutes` from now; 0: cancelled. What the TV then has is read back, and said. */
+void set_sleep (int minutes) {
+	if (app.sleep_busy) return;
+	app.sleep_busy = true;
+	run_background([minutes] {
+		bool taken = reply_ok(tv_call(SLEEP_SET_URI, sleep_payload(minutes), reply_ok));
+		auto left = read_sleep();
+		logf("sleep timer: %d min %s, %d s left", minutes, taken ? "taken" : "refused", left.value_or(-1));
+		post_main([minutes, left] {
+			app.sleep_busy = false;
+			if (left) take_sleep(left);
+			if (!left || (*left > 0) != (minutes > 0)) notify(NoticeKind::error, tr("The TV did not change the sleep timer", "ТВ не изменил таймер сна"));
+			else if (minutes > 0) notify(NoticeKind::done, tr("Sleep timer", "Таймер сна"), fmt(tr("The TV switches off at {0}", "ТВ выключится в {0}"), sleep_end_text()));
+			else notify(NoticeKind::done, tr("Sleep timer cancelled", "Таймер сна отменён"));
+		});
+	});
+}
+
+/** The times to choose from, and Cancel first while it runs. What is left is read before, so the dialog comes in with it. */
+void open_sleep_timer () {
+	if (app.sleep_busy || active_menu()) return;
+	app.sleep_busy = true;
+	auto from = app.screen;
+	const bool quick = app.quick.is_open();       // from its tile: the strip stays up meanwhile, and goes as the dialog comes
+	run_background([from, quick] {
+		auto left = read_sleep();
+		post_main([from, quick, left] {
+			app.sleep_busy = false;
+			take_sleep(left);
+			// left meanwhile (Back, Home, another app): it does not pop up later
+			if (app.screen != from || !app.front || active_menu() || app.quick.is_open() != quick || app.home.arranging()) return;
+			if (quick) app.quick.close(now_ms());
+			if (!left) { notify(NoticeKind::error, tr("This TV has no sleep timer the launcher can set", "На этом ТВ нет таймера сна, доступного лаунчеру")); return; }
+			std::vector<AppMenu::Row> rows;
+			if (*left > 0) {
+				rows.emplace_back("0", tr("Cancel the timer", "Отменить таймер"));
+				rows.back().glyph = "close";
+			}
+			for (int m : SLEEP_MINUTES) rows.emplace_back(std::to_string(m), count(m, "minute", "minutes", "минута", "минуты", "минут"));
+			if (*left > 0) rows[1].separated = true;
+			std::string hint = *left > 0 ? fmt(tr("The TV switches off at {0}. Minutes left: {1}", "ТВ выключится в {0}. Осталось минут: {1}"), {sleep_end_text(), std::to_string(sleep_minutes_left(*left))})
+				: tr("How long until the TV switches off", "Через сколько выключить телевизор");
+			app.menu.open_list(tr("Sleep timer", "Таймер сна"), hint, std::move(rows), now_ms());
+			app.dirty = true;
+		});
+	});
+}
+
+void setup_sleep_timer () {
+	app.home.on_clock = open_sleep_timer;
+	app.menu.on_select = [] (const std::string &key) {
+		app.menu.close();
+		app.dirty = true;
+		set_sleep(std::atoi(key.c_str()));
+	};
+}
+
 void open_settings () {
 	app.screen = App::Screen::settings;
 	if (app.cfg.glass) app.wallpaper.prepare_frost();
 	refresh_settings();
 	app.settings.open(now_ms());
 	read_mode();
+	refresh_sleep();
 	app.dirty = true;
 }
 
@@ -2375,6 +2488,17 @@ bool saver_input (double now, int key = -1) {
 	return true;
 }
 
+/** The plate over the screen saver: the time, the date, the weather now and the sleep timer, as the widgets look. */
+void draw_saver_clock (const std::tm &lt, double now, const gfx::GlassView &view) {
+	SaverPlate p{lt, app.lang, app.h24, app.sleep_minutes, "", "", ""};
+	if (app.cfg.weather.on && app.weather) {
+		WeatherView w = weather_view(*app.weather, app.cfg.weather.unit, "", 0);
+		p.weather_icon = w.icon; p.weather_temp = w.temp; p.weather_text = w.text;
+	}
+	draw_saver_plate(p, app.cfg, app.wallpaper, app.home.plates_for(app.wallpaper.glass().map, &SAVER_PLATE_AREA),
+		app.home.plates_for(app.wallpaper.old_glass().map, &SAVER_PLATE_AREA), app.wallpaper.change(now), view, app.saver.progress(now));
+}
+
 /** Where the focus is on what is open now: the same before and after a key that moved nothing. */
 std::string focus_mark () {
 	if (auto menu = active_menu()) return "menu " + menu->focus_mark();
@@ -2389,17 +2513,22 @@ std::string focus_mark () {
 
 bool arrow_key (int sc) { return sc == SDL_SCANCODE_LEFT || sc == SDL_SCANCODE_RIGHT || sc == SDL_SCANCODE_UP || sc == SDL_SCANCODE_DOWN; }
 
-bool screen_moving (double now) {
+/** Something moves on the screen that is open, but for the quick settings: what lies under the dialogs and the banners. */
+bool under_moving (double now) {
 	if (app.saver.animating(now)) return true;
 	if (app.passage.moving(now)) return true;
-	if (app.notices.animating(now)) return true;         // a banner comes, goes or moves, over any screen
-	if (app.menu.animating(now) || app.running_menu.animating(now)) return true;      // over any screen (Restart the TV is asked over Settings)
 	if (app.screen == App::Screen::settings) return app.settings.animating(now);
 	if (app.screen == App::Screen::picker) return app.picker.animating(now);
 	if (app.screen == App::Screen::gallery) return app.gallery.animating(now);
 	if (app.screen == App::Screen::home_method) return app.home_method.animating(now);
 	if (app.screen == App::Screen::phone) return false;
-	return app.home.animating(now) || app.quick.animating(now);
+	return app.home.animating(now);
+}
+
+bool screen_moving (double now) {
+	if (app.notices.animating(now)) return true;         // a banner comes, goes or moves, over any screen
+	if (app.menu.animating(now) || app.running_menu.animating(now)) return true;      // over any screen (Restart the TV is asked over Settings)
+	return under_moving(now) || (app.screen == App::Screen::home && app.quick.animating(now));
 }
 }  // namespace
 
@@ -2553,6 +2682,10 @@ int main (int argc, char **argv) {
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
 	SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+	// no depth nor stencil (SDL asks for 16 bits of depth by itself): nothing here uses them, and the first glass made of the screen
+	// in the middle of a frame (a dialog, a banner, the screen saver's plate) made the driver keep a buffer for them for good
+	SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 0);
+	SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 0);
 	app.win = SDL_CreateWindow("Simple launcher", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, 1920, 1080, SDL_WINDOW_FULLSCREEN | SDL_WINDOW_OPENGL);
 	if (!app.win) { logf("window: %s", SDL_GetError()); return 1; }
 	SDL_GLContext gl = SDL_GL_CreateContext(app.win);
@@ -2562,6 +2695,11 @@ int main (int argc, char **argv) {
 	SDL_GL_GetDrawableSize(app.win, &dw, &dh);
 	SDL_GetWindowSize(app.win, &ww, &wh);
 	logf("window %dx%d, drawable %dx%d", ww, wh, dw, dh);
+	int depth = -1, stencil = -1, samples = -1;
+	SDL_GL_GetAttribute(SDL_GL_DEPTH_SIZE, &depth);
+	SDL_GL_GetAttribute(SDL_GL_STENCIL_SIZE, &stencil);
+	SDL_GL_GetAttribute(SDL_GL_MULTISAMPLESAMPLES, &samples);
+	logf("window: depth %d, stencil %d, samples %d", depth, stencil, samples);
 	if (!gfx::init(dw, dh)) return 1;
 	SDL_StopTextInput();           // SDL starts with text input on, which would take the first OK
 	text::init(join_path(cwd, "fonts"));
@@ -2622,6 +2760,8 @@ int main (int argc, char **argv) {
 	setup_running_apps();
 	setup_home_method();
 	setup_quick();
+	setup_sleep_timer();
+	app.sleep_at = now_ms() + 2000;          // after the start's own work
 	{
 		std::string raw;
 		json info = read_file(join_path(cwd, "appinfo.json"), raw) ? json::parse(raw, nullptr, false) : json();
@@ -2728,13 +2868,14 @@ int main (int argc, char **argv) {
 		std::time_t tt = std::time(nullptr);
 		std::tm lt;
 		localtime_r(&tt, &lt);
-		if (lt.tm_min != app.last_minute) { app.last_minute = lt.tm_min; app.dirty = true; app.home.mark_board(); apply_dim(); app.collection.tick(); }
+		if (lt.tm_min != app.last_minute) { app.last_minute = lt.tm_min; app.dirty = true; app.home.mark_board(); show_sleep(); apply_dim(); app.collection.tick(); }
 		weather_tick(now);
 		calendar_tick(now);
 		news_tick(now);
 		quote_tick(now);
 		if (app.home.tick(now)) app.dirty = true;
 		if (app.raise_at >= 0 && now >= app.raise_at) { logf("the app's last screen is late: not waited for"); raise_window(); }
+		if (app.sleep_at >= 0 && now >= app.sleep_at) { app.sleep_at = -1; if (app.front) refresh_sleep(); }
 		if (app.icons_at >= 0 && now >= app.icons_at) { app.icons_at = -1; refresh_icons(); }
 		if (app.pictures_at >= 0 && now >= app.pictures_at) {
 			app.pictures_at = -1;
@@ -2786,7 +2927,7 @@ int main (int argc, char **argv) {
 			if (banner >= 0) until = std::min(until, banner + 1);
 			double passage = app.passage.next_event(now);
 			if (passage >= 0) until = std::min(until, passage + 1);
-			for (double at : {app.raise_at, app.pictures_at, app.icons_at}) if (at >= 0) until = std::min(until, std::max(1.0, at - now + 1));
+			for (double at : {app.raise_at, app.pictures_at, app.icons_at, app.sleep_at}) if (at >= 0) until = std::min(until, std::max(1.0, at - now + 1));
 			for (double t : {app.screen == App::Screen::settings ? app.settings.next_event(now) : -1.0, app.name_at >= 0 ? std::max(0.0, app.name_at - now) : -1.0,
 					app.screen == App::Screen::phone ? std::max(0.0, app.phone_checked + 1000 - now) : -1.0})
 				if (t >= 0) until = std::min(until, t + 1);
@@ -2815,6 +2956,9 @@ int main (int argc, char **argv) {
 						app.dirty = true;
 						break;
 					}
+					// an arrow in a dialog or in the quick settings moves only their own focus: nothing under them changes. On the home screen
+					// too: what it moves there is seen by itself (under_moving, board_needed)
+					(arrow_key(ev.key.keysym.scancode) && (active_menu() || app.screen == App::Screen::home) ? app.over_dirty : app.dirty) = true;
 					bool ticks = app.cfg.navSound && arrow_key(ev.key.keysym.scancode);
 					std::string focus = ticks ? focus_mark() : std::string();
 					if (auto menu = active_menu()) menu->key_down(ev.key.keysym.scancode, ev.key.repeat != 0, now);      // over any screen
@@ -2827,7 +2971,6 @@ int main (int argc, char **argv) {
 					else app.home.key(ev.key.keysym.scancode, ev.key.repeat != 0, now);
 					if (ticks && focus_mark() != focus) sound::tick();
 					else if (ticks) sound::prepare();
-					app.dirty = true;
 					break;
 				}
 				case SDL_KEYUP:
@@ -2896,7 +3039,7 @@ int main (int argc, char **argv) {
 						if (!app.front) refresh_apps();
 						// and their icons, once an hour at most: an app may have been updated while the launcher stayed loaded
 						if (!app.front && app.icons_at < 0 && now - app.icons_checked > 3600000) app.icons_at = now;
-						if (!app.front) app.last_input = now;
+						if (!app.front) { app.last_input = now; app.sleep_at = now + 1000; }
 						app.front = true;
 						if (app.cfg.navSound) sound::prepare();
 						if (!app.cfg.pointer) hide_pointer();      // the app before may have left it up
@@ -2930,32 +3073,47 @@ int main (int argc, char **argv) {
 		if (icons::upload_ready()) { app.dirty = true; app.home.mark_board(); }
 		now = now_ms();
 		offer_banner();
-		moving = screen_moving(now) | app.wallpaper.update(now);
+		const bool wall_moving = app.wallpaper.update(now);
+		moving = screen_moving(now) || wall_moving;
 		bool ended = was_moving && !moving;
 		was_moving = moving;
-		if (!app.dirty && !moving && !ended) continue;
-		app.dirty = false;
+		if (!app.dirty && !app.over_dirty && !moving && !ended) continue;
+		// what is under a dialog or a banner may look different in this frame: anything but their own motion
+		static bool under_moved = false;
+		const bool under_moves = wall_moving || under_moving(now);
+		bool under_changed = app.dirty || under_moves || under_moved;
+		under_moved = under_moves;
+		bool board_drawn = false;
+		// A dialog comes or goes, or a banner, over a screen kept as one picture (`still`, below): what changed on it meanwhile (the timer
+		// just set, on the clock) waits those 0.2 s. Made anew half-way, the cards held the dialog up by 40-60 ms
+		static std::unique_ptr<Target> still;
+		static bool have_still = false;
+		static App::Screen still_of = App::Screen::home;
+		const bool frozen = have_still && still_of == app.screen && !under_moves && !app.saver.showing(now)
+			&& (app.menu.sliding(now) || app.running_menu.sliding(now) || app.notices.animating(now));
+		if (frozen && under_changed) { under_changed = false; under_moved = true; }
+		app.dirty = app.over_dirty = false;
 
 		// The wallpaper and the board go into a picture of their own, made again only when something on them changed or moves;
 		// a frame is then that picture, the app row and what is over them. When the wallpaper changes, the board is drawn once for
 		// the new picture and the two pictures cross-fade (1.4 s, as the wallpaper's own fade), instead of drawing it all every frame.
 		double t0 = now_ms();
 		static std::unique_ptr<Target> board, old_board;
-		static bool have_board = false;
+		static bool have_board = false, have_flat = false;
 		static double changed_at = -1e9, seen_shown = -1;
 		const double FADE_MS = 1400;
-		if (!board) board = gfx::make_target();
-		bool targets = board != nullptr;
 		// the screen saver: the wallpaper drawn live (it zooms), what was over it from a picture of its own (see-through round it),
-		// fading; that picture is made only while the saver shows (8 MB of video memory). The home screen alone goes in parts (its
-		// cards in the picture, the row drawn live as it sinks); any other screen, or a menu or the quick settings open over the
-		// home screen, goes whole, as one picture (`whole`, decided as it starts: nothing on the screen changes under it)
+		// fading. The home screen alone goes in parts (its cards in the picture, the row drawn live as it sinks); any other screen, or
+		// a menu or the quick settings open over the home screen, goes whole, as one picture (`whole`, decided as it starts: nothing
+		// on the screen changes under it)
 		static std::unique_ptr<Target> cards;
 		static bool have_cards = false, whole = false;
+		// (the board is not drawn meanwhile: its picture is lent for that)
+		if (!board && !cards) board = gfx::make_target();
+		bool targets = board || cards;
 		bool saver = targets && app.saver.showing(now);
-		if (saver && !cards) { cards = gfx::make_target(); have_cards = false; }
-		if (!saver && cards) { cards.reset(); have_cards = false; }
-		saver = saver && cards;
+		if (saver && !cards) { cards = std::move(board); have_cards = have_board = false; }
+		if (!saver && cards) { board = std::move(cards); have_cards = have_board = false; }
 		// Settings and the screens opened from it cover the whole screen, 90 % opaque (SCREEN_OPACITY), over the wallpaper alone;
 		// the home screen is drawn only while Settings steps aside to show a change on it (its peek)
 		float peek = app.screen == App::Screen::settings ? app.settings.peek(now) : 0;
@@ -2985,7 +3143,7 @@ int main (int argc, char **argv) {
 			else if (app.screen == App::Screen::gallery) app.gallery.draw(now);
 			else if (app.screen == App::Screen::home_method) app.home_method.draw(now);
 			else if (app.screen == App::Screen::phone) app.phone_screen.draw();
-			if (app.screen == App::Screen::home) app.quick.draw(app.cfg.theme, now);
+			if (app.screen == App::Screen::home) { app.quick.draw(app.cfg.theme, now); app.quick.draw_list(app.cfg.theme, now); }
 			app.running_menu.draw(app.cfg.theme, now);
 			app.menu.draw(app.cfg.theme, now);
 		};
@@ -3003,80 +3161,156 @@ int main (int argc, char **argv) {
 				have_cards = true;
 				have_board = false;
 			}
-		} else if (on_home && targets && (!have_board || app.home.board_needed(now))) {
+		} else if (on_home && targets && (!have_board || (app.home.board_needed(now) && !app.passage.moving(now) && !frozen))) {
+			// (not while an app opens or goes back into its tile: drawing all the cards took 30-180 ms of a frame there. The picture is
+			// at most a minute old, and it is made again right after)
 			gfx::begin_frame(theme_named(app.cfg.theme).bg, board.get());
 			app.wallpaper.draw(now);
 			app.home.draw_board(now, lt);
 			have_board = true;
+			have_flat = false;
+			under_changed = board_drawn = true;
 		}
-		gfx::begin_frame(theme_named(app.cfg.theme).bg);
-		bool card_out = app.passage.card_out(now);
-		if (!card_out) app.home.set_open("");
-		gfx::set_view(app.passage.view(now));
-		double f = (now - changed_at) / FADE_MS;
-		if (saver) {
-			float cx, cy, k;
-			app.saver.view(now, cx, cy, k);
-			gfx::set_grow(cx, cy, k);
-			app.wallpaper.draw(now, 1 - app.saver.progress(now));
-			gfx::set_grow(0, 0, 1);
-			if (saver_fade < 1) gfx::layer(*cards->tex, {0, 0, 1920, 1080}, 1 - saver_fade);
-		} else if (!on_home) app.wallpaper.draw(now);
-		else {
-			if (!targets) { app.wallpaper.draw(now); app.home.draw_board(now, lt); }
-			else if (f < 1 && old_board) {
-				gfx::image(*old_board->tex, {0, 0, 1920, 1080});
-				gfx::image(*board->tex, {0, 0, 1920, 1080}, (float)ease(Ease::ease_in_out, f));
-			} else gfx::image(*board->tex, {0, 0, 1920, 1080});
-			if (f < 1 && old_board) app.dirty = true;
-			app.home.draw_live(now, lt);
-		}
-		if (old_board && (saver || !on_home || f >= 1)) old_board.reset();
-		double t1 = now_ms();
-		if (saver) {
-			float r = app.saver.row(now);
-			if (!whole && r < 1) {
-				gfx::set_shift(0, Saver::ROW_SINK * r);
-				gfx::set_outer_alpha(1 - r);
+		// an app goes back into its tile: the home screen under it (the cards and the row) is one picture, made as Home is pressed,
+		// before the window comes to the front. All its layers drawn anew under a card as large as the screen took the GPU more
+		// than a frame (seen on webOS 10.3.2: every third one late)
+		static std::unique_ptr<Target> flat;
+		const float card_open = app.passage.open(now);
+		const bool flying = targets && have_board && on_home && !saver && app.screen == App::Screen::home && card_open > 0
+			&& (app.passage.moving(now) || app.passage.next_event(now) >= 0) && !(old_board && now - changed_at < FADE_MS);
+		static bool flat_off = false;      // something on the home screen moves meanwhile (a key): drawn live to the end of the way
+		if (!flying) { flat.reset(); have_flat = flat_off = false; }
+		else if (app.home.animating(now)) { have_flat = false; flat_off = app.passage.moving(now); }
+		else if (!have_flat && !flat_off) {
+			if (!flat) flat = gfx::make_target();
+			if (flat) {
+				gfx::begin_frame(theme_named(app.cfg.theme).bg, flat.get());
+				gfx::image(*board->tex, {0, 0, 1920, 1080});
+				app.home.draw_live(now, lt);
 				app.home.draw_row(now);
 				app.home.draw_overlay(now);
-				gfx::set_shift(0, 0);
-				gfx::set_outer_alpha(1);
+				gfx::flush();
+				have_flat = true;
 			}
-		} else if (on_home) {
-			app.home.draw_row(now);
-			app.home.draw_overlay(now);
 		}
-		if (!saver) {
+		bool card_out = app.passage.card_out(now);
+		if (!card_out) app.home.set_open("");
+		const double f = (now - changed_at) / FADE_MS;
+		float saver_x = 0, saver_y = 0, saver_k = 1;
+		if (saver) app.saver.view(now, saver_x, saver_y, saver_k);
+		// everything under the quick settings, the dialogs, the lists and the banners
+		auto draw_under = [&] () {
+			gfx::set_view(app.passage.view(now));
+			if (saver) {
+				gfx::set_grow(saver_x, saver_y, saver_k);
+				app.wallpaper.draw(now, 1 - app.saver.progress(now));
+				gfx::set_grow(0, 0, 1);
+				if (saver_fade < 1) gfx::layer(*cards->tex, {0, 0, 1920, 1080}, 1 - saver_fade);
+				draw_saver_clock(lt, now, {saver_x, saver_y, saver_k, app.saver.progress(now)});
+				float r = app.saver.row(now);
+				if (!whole && r < 1) {
+					gfx::set_shift(0, Saver::ROW_SINK * r);
+					gfx::set_outer_alpha(1 - r);
+					app.home.draw_row(now);
+					app.home.draw_overlay(now);
+					gfx::set_shift(0, 0);
+					gfx::set_outer_alpha(1);
+				}
+				return;
+			}
+			if (!on_home) app.wallpaper.draw(now);
+			else if (have_flat) {
+				// (the darkness over it too, in the same go. Under a card that covers the screen too: first used as the card began to
+				// move, it held that frame up by 80-125 ms on the TV)
+				const float lit = 1 - app.passage.veil(now);
+				gfx::image(*flat->tex, {0, 0, 1920, 1080}, 1, 0, {lit, lit, lit, 1});
+			} else {
+				if (!targets) { app.wallpaper.draw(now); app.home.draw_board(now, lt); }
+				else if (f < 1 && old_board) {
+					gfx::image(*old_board->tex, {0, 0, 1920, 1080});
+					gfx::image(*board->tex, {0, 0, 1920, 1080}, (float)ease(Ease::ease_in_out, f));
+				} else gfx::image(*board->tex, {0, 0, 1920, 1080});
+				app.home.draw_live(now, lt);
+				app.home.draw_row(now);
+				app.home.draw_overlay(now);
+			}
 			if (app.screen == App::Screen::settings) app.settings.draw(now);      // fades itself, all but the changed row, while it peeks
 			else if (app.screen == App::Screen::picker) app.picker.draw(now);
 			else if (app.screen == App::Screen::gallery) app.gallery.draw(now);
 			else if (app.screen == App::Screen::home_method) app.home_method.draw(now);
 			else if (app.screen == App::Screen::phone) app.phone_screen.draw();
-			if (app.screen == App::Screen::home) app.quick.draw(app.cfg.theme, now, &app.cfg);
+		};
+		const bool popup = !saver && (app.menu.showing(now) || app.running_menu.showing(now) || (app.screen == App::Screen::home && app.quick.list_showing(now)));
+		const bool over = popup || app.notices.showing();
+		// While a dialog or a list is there, or a banner moves, and nothing under it does, all of that is one picture (8 MB of video memory,
+		// given back as it goes): drawn anew under them it took the GPU more than a frame, and they came in jerks (seen on webOS 10.3.2)
+		const bool stands = (popup || (over && app.notices.animating(now))) && !saver && targets && !under_moves && !flying && !(f < 1 && old_board);
+		if (!over) { still.reset(); have_still = false; }
+		if (!stands) have_still = false;
+		else if (!have_still || under_changed) {
+			if (!still) still = gfx::make_target();
+			have_still = still != nullptr;
+			still_of = app.screen;
+			if (still) {
+				gfx::begin_frame(theme_named(app.cfg.theme).bg, still.get());
+				draw_under();
+				gfx::flush();
+			}
+		}
+		auto draw_ground = [&] () { if (have_still) gfx::image(*still->tex, {0, 0, 1920, 1080}); else draw_under(); };
+		// their glass, made of it once, and again when something there changed. The quick settings are in it while they are open (a
+		// list's), not on their way out: a dialog opened from them outlives them, and was made anew in every frame of that
+		static UnderGlass under_glass;
+		const bool on_quick = app.screen == App::Screen::home && !saver, with_quick = on_quick && app.quick.is_open();
+		const float blur = under_blur(app.cfg, popup);
+		// (a banner alone, while the focus goes along the row or the cards: once, as it stops)
+		const bool row_only = !popup && !saver && app.screen == App::Screen::home && app.home.animating(now) && !wall_moving && !app.passage.moving(now) && !board_drawn;
+		if (row_only) under_moved = true;
+		if (under_glass.due(over, (under_changed && !row_only) || (with_quick && app.quick.tiles_moving(now)), blur)) {
+			if (gfx::begin_under(theme_named(app.cfg.theme).bg, blur)) {
+				draw_ground();
+				if (with_quick) app.quick.draw(app.cfg.theme, now);
+				set_under_glass(gfx::end_under(blur));
+			} else set_under_glass(nullptr);
+		} else if (!over) { set_under_glass(nullptr); gfx::release_under(); }
+		double t1 = now_ms();
+		gfx::begin_frame(theme_named(app.cfg.theme).bg);
+		draw_ground();
+		if (on_quick) app.quick.draw(app.cfg.theme, now);
+		if (f < 1 && old_board && on_home && !saver) app.dirty = true;
+		if (old_board && (saver || !on_home || f >= 1)) old_board.reset();
+		if (!saver) {
+			if (app.screen == App::Screen::home) app.quick.draw_list(app.cfg.theme, now, &app.cfg);
 			app.running_menu.draw(app.cfg.theme, now, &app.cfg);
 			app.menu.draw(app.cfg.theme, now, &app.cfg);
 		}
 		gfx::set_view(1);
-		bool popup = !saver && (app.menu.showing(now) || app.running_menu.showing(now) || (app.screen == App::Screen::home && app.quick.list_showing(now)));
-		app.notices.draw(now, &app.wallpaper, app.cfg, app.home.plates_for(app.wallpaper.glass().map), app.home.plates_for(app.wallpaper.old_glass().map), popup);
+		app.notices.draw(now, &app.wallpaper, app.cfg, app.home.plates_for(app.wallpaper.glass().map), app.home.plates_for(app.wallpaper.old_glass().map),
+			saver ? 0 : 1 - (1 - app.menu.dim(now)) * (1 - app.running_menu.dim(now)));
 		// opening an app: the screen darker, the pressed tile over it; coming back: the app's screen on its way into its tile
-		if (float veil = app.passage.veil(now); veil > 0) gfx::rect({0, 0, 1920, 1080}, 0, {0, 0, 0, veil});
+		if (float veil = app.passage.veil(now); veil > 0 && !have_flat) gfx::rect({0, 0, 1920, 1080}, 0, {0, 0, 0, veil});
 		if (card_out && !saver && app.screen == App::Screen::home) app.home.draw_open(now, app.passage.open(now), app.passage.press(now));
 		double t2 = now_ms();
 		SDL_GL_SwapWindow(app.win);
 		double t3 = now_ms();
 		app.passage.presented(t3);
+		app.menu.presented(now, t3);
+		app.running_menu.presented(now, t3);
+		app.quick.presented(now, t3);
 		if (app.raise_next) raise_window();
 		// how smooth it was, for the log
 		static int passage_frames = 0;
 		static double passage_from = 0, passage_worst = 0, passage_last = 0;
+		static char passage_parts[96] = "";
 		if (app.passage.moving(now)) {
 			if (!passage_frames++) { passage_from = t3; passage_worst = 0; }
-			else passage_worst = std::max(passage_worst, t3 - passage_last);
+			else if (t3 - passage_last > passage_worst) {
+				passage_worst = t3 - passage_last;
+				snprintf(passage_parts, sizeof passage_parts, "frame %d: before %.0f, pictures %.0f, drawing %.0f, swap %.0f", passage_frames, t0 - passage_last, t1 - t0, t2 - t1, t3 - t2);
+			}
 			passage_last = t3;
 		} else if (passage_frames) {
-			logf("motion: %d frames in %.0f ms, the longest %.0f ms", passage_frames, passage_last - passage_from, passage_worst);
+			logf("motion: %d frames in %.0f ms, the longest %.0f ms (%s)", passage_frames, passage_last - passage_from, passage_worst, passage_parts);
 			passage_frames = 0;
 		}
 		static double last_end = 0;

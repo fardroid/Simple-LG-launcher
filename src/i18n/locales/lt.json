@@ -702,5 +702,17 @@
 	"The picture cannot be read": "Paveikslėlio nepavyksta perskaityti",
 	"The picture is {0} MB; the limit is {1} MB": "Paveikslėlis yra {0} MB, riba – {1} MB",
 	"The picture has {0} MP; the limit is {1} MP": "Paveikslėlis yra {0} MP, riba – {1} MP",
-	"The TV could not open the picture. Use JPG or PNG": "Televizorius negalėjo atidaryti paveikslėlio. Naudokite JPG arba PNG"
+	"The TV could not open the picture. Use JPG or PNG": "Televizorius negalėjo atidaryti paveikslėlio. Naudokite JPG arba PNG",
+	"Sleep timer": "Išjungimo laikmatis",
+	"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.": "Išjungia televizorių po pasirinkto laiko, kad ir kokia programa būtų atverta. Atsidaro ir paspaudus OK ant pradžios ekrano laikrodžio.",
+	"At {0}": "{0}",
+	"TV power": "Televizoriaus maitinimas",
+	"The TV did not change the sleep timer": "Televizorius nepakeitė išjungimo laikmačio",
+	"The TV switches off at {0}": "Televizorius išsijungs {0}",
+	"Sleep timer cancelled": "Išjungimo laikmatis atšauktas",
+	"This TV has no sleep timer the launcher can set": "Šis televizorius neturi išjungimo laikmačio, kurį paleidyklė galėtų nustatyti",
+	"Cancel the timer": "Atšaukti laikmatį",
+	"The TV switches off at {0}. Minutes left: {1}": "Televizorius išsijungs {0}. Liko minučių: {1}",
+	"How long until the TV switches off": "Po kiek laiko išjungti televizorių",
+	"{0} min": "{0} min."
 }

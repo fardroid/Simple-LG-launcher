@@ -702,5 +702,17 @@
 	"The picture cannot be read": "Không thể đọc ảnh",
 	"The picture is {0} MB; the limit is {1} MB": "Ảnh nặng {0} MB; giới hạn là {1} MB",
 	"The picture has {0} MP; the limit is {1} MP": "Ảnh có {0} MP; giới hạn là {1} MP",
-	"The TV could not open the picture. Use JPG or PNG": "TV không mở được ảnh. Hãy dùng JPG hoặc PNG"
+	"The TV could not open the picture. Use JPG or PNG": "TV không mở được ảnh. Hãy dùng JPG hoặc PNG",
+	"Sleep timer": "Hẹn giờ tắt",
+	"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.": "Tắt TV sau khoảng thời gian bạn chọn, dù đang mở ứng dụng nào. Cũng mở được bằng OK trên đồng hồ ở màn hình chính.",
+	"At {0}": "Lúc {0}",
+	"TV power": "Nguồn TV",
+	"The TV did not change the sleep timer": "TV không thay đổi hẹn giờ tắt",
+	"The TV switches off at {0}": "TV sẽ tắt lúc {0}",
+	"Sleep timer cancelled": "Đã hủy hẹn giờ tắt",
+	"This TV has no sleep timer the launcher can set": "TV này không có hẹn giờ tắt mà trình khởi chạy đặt được",
+	"Cancel the timer": "Hủy hẹn giờ",
+	"The TV switches off at {0}. Minutes left: {1}": "TV sẽ tắt lúc {0}. Số phút còn lại: {1}",
+	"How long until the TV switches off": "Bao lâu nữa thì tắt TV",
+	"{0} min": "{0} phút"
 }

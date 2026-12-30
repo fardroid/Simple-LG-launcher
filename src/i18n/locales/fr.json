@@ -798,5 +798,17 @@
 	"What it changed on the TV is put back. Home Chooser goes on deciding what the Home button opens.": "Ce qu’elle a changé sur le téléviseur est rétabli. Home Chooser continue de décider ce qu’ouvre le bouton Home.",
 	"OK opens Home Chooser": "OK ouvre Home Chooser",
 	"OK switches this way off": "OK désactive cette manière",
-	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Réglages → Écran d’accueil → Comment s'ouvre le lanceur"
+	"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens": "Home Chooser + “{0}”. Réglages → Écran d’accueil → Comment s'ouvre le lanceur",
+	"Sleep timer": "Minuterie de veille",
+	"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.": "Éteint le TV après la durée choisie, quelle que soit l'application ouverte. S'ouvre aussi avec OK sur l'horloge de l'écran d'accueil.",
+	"At {0}": "À {0}",
+	"TV power": "Alimentation du TV",
+	"The TV did not change the sleep timer": "Le TV n'a pas modifié la minuterie de veille",
+	"The TV switches off at {0}": "Le TV s'éteindra à {0}",
+	"Sleep timer cancelled": "Minuterie de veille annulée",
+	"This TV has no sleep timer the launcher can set": "Ce TV n'a pas de minuterie de veille que le lanceur puisse régler",
+	"Cancel the timer": "Annuler la minuterie",
+	"The TV switches off at {0}. Minutes left: {1}": "Le TV s'éteindra à {0}. Minutes restantes : {1}",
+	"How long until the TV switches off": "Dans combien de temps éteindre le TV",
+	"{0} min": "{0} min"
 }

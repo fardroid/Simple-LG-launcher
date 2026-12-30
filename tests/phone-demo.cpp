@@ -122,7 +122,7 @@ int main (int argc, char **argv) {
 	h.icon = [] (const std::string &p, std::string &d) { return read_file(p, d); };
 	h.logo = logo;
 	static SystemInfo info;
-	info.version = "2.8.3";
+	info.version = "2.9.0";
 	info.tv_tag = "ru-RU";
 	info.root = (int)Root::yes;
 	info.home_mode = "default";

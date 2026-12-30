@@ -99,7 +99,7 @@ install: package
 BREW     := $(shell brew --prefix 2>/dev/null || echo /usr/local)
 JPEG_INC := -I$(BREW)/opt/jpeg-turbo/include -I$(BREW)/opt/libpng/include
 JPEG_LIB := -L$(BREW)/opt/jpeg-turbo/lib -L$(BREW)/opt/libpng/lib
-TEST_SRCS := src/data/rows.cpp src/data/order.cpp src/data/config.cpp src/data/prefs.cpp src/data/gallery.cpp src/data/homemode.cpp src/data/quick.cpp src/data/uninstall.cpp src/ui/boardlayout.cpp src/ui/arrange.cpp src/ui/plates.cpp src/gfx/mono.cpp src/ui/saver.cpp src/i18n/dates.cpp src/i18n/i18n.cpp src/data/weather.cpp src/data/ics.cpp src/data/tz.cpp src/data/calendar.cpp src/data/htmltext.cpp src/data/feeds.cpp src/data/quote.cpp src/core/unicode.cpp src/core/sha256.cpp src/data/update.cpp src/data/storage.cpp src/data/cities.cpp src/data/inputs.cpp src/data/sun.cpp src/data/collection.cpp src/data/collection_store.cpp src/data/phone.cpp src/sys/web_server.cpp src/sys/http.cpp src/sys/fs.cpp src/sys/rootfile.cpp src/sys/sound_tick.cpp src/core/log.cpp tests/stubs.cpp tests/tests.cpp
+TEST_SRCS := src/data/rows.cpp src/data/order.cpp src/data/config.cpp src/data/prefs.cpp src/data/gallery.cpp src/data/homemode.cpp src/data/quick.cpp src/data/sleep_timer.cpp src/data/uninstall.cpp src/ui/boardlayout.cpp src/ui/arrange.cpp src/ui/plates.cpp src/gfx/mono.cpp src/ui/saver.cpp src/i18n/dates.cpp src/i18n/i18n.cpp src/data/weather.cpp src/data/ics.cpp src/data/tz.cpp src/data/calendar.cpp src/data/htmltext.cpp src/data/feeds.cpp src/data/quote.cpp src/core/unicode.cpp src/core/sha256.cpp src/data/update.cpp src/data/storage.cpp src/data/cities.cpp src/data/inputs.cpp src/data/sun.cpp src/data/collection.cpp src/data/collection_store.cpp src/data/phone.cpp src/sys/web_server.cpp src/sys/http.cpp src/sys/fs.cpp src/sys/rootfile.cpp src/sys/sound_tick.cpp src/core/log.cpp tests/stubs.cpp tests/tests.cpp
 build/tests: $(patsubst %.cpp,build/host/%.o,$(TEST_SRCS))
 	c++ -o $@ $^ -lcurl -liconv
 build/test-running-apps: tests/test-running-apps.cpp src/data/running_apps.cpp src/data/running_apps.h src/sys/luna.h
@@ -108,7 +108,7 @@ build/test-running-apps: tests/test-running-apps.cpp src/data/running_apps.cpp s
 build/test-apps: tests/test-apps.cpp src/data/apps.cpp src/data/inputs.cpp src/data/apps.h src/data/inputs.h src/data/catalog.inc src/sys/luna.h src/core/tasks.h
 	@mkdir -p build
 	c++ -std=c++17 -O1 -Wall -Isrc -Ithird_party -o $@ $(filter %.cpp,$^)
-build/test-popups: tests/test-popups.cpp src/ui/app_menu.cpp src/ui/notices.cpp src/ui/app_menu.h src/ui/notices.h src/ui/anim.h src/ui/card.h src/gfx/gfx.h src/gfx/text.h
+build/test-popups: tests/test-popups.cpp src/ui/app_menu.cpp src/ui/notices.cpp src/ui/quick_panel.cpp src/ui/saver_plate.cpp src/data/quick.cpp src/i18n/dates.cpp src/ui/quick_panel.h src/ui/saver_plate.h src/data/quick.h src/ui/app_menu.h src/ui/notices.h src/ui/anim.h src/ui/under_glass.h src/ui/card.h src/gfx/gfx.h src/gfx/text.h
 	@mkdir -p build
 	c++ -std=c++17 -O1 -Wall -Isrc -Ithird_party -I.sdk/sdl2/include/SDL2 -idirafter .sdk/toolchain/arm-webos-linux-gnueabi/sysroot/usr/include -o $@ $(filter %.cpp,$^)
 build/test-tasks: tests/test-tasks.cpp src/core/tasks.cpp src/core/tasks.h

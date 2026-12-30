@@ -702,5 +702,17 @@
 	"The picture cannot be read": "Малюнак не ўдалося прачытаць",
 	"The picture is {0} MB; the limit is {1} MB": "Малюнак важыць {0} МБ, мяжа — {1} МБ",
 	"The picture has {0} MP; the limit is {1} MP": "У малюнку {0} Мп, мяжа — {1} Мп",
-	"The TV could not open the picture. Use JPG or PNG": "Тэлевізар не змог адкрыць малюнак. Падыдуць JPG і PNG"
+	"The TV could not open the picture. Use JPG or PNG": "Тэлевізар не змог адкрыць малюнак. Падыдуць JPG і PNG",
+	"Sleep timer": "Таймер сну",
+	"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.": "Выключыць тэлевізар праз выбраны час, якая б праграма ні была адкрыта. Адкрываецца і націсканнем OK на гадзінніку галоўнага экрана.",
+	"At {0}": "У {0}",
+	"TV power": "Сілкаванне тэлевізара",
+	"The TV did not change the sleep timer": "Тэлевізар не змяніў таймер сну",
+	"The TV switches off at {0}": "Тэлевізар выключыцца ў {0}",
+	"Sleep timer cancelled": "Таймер сну скасаваны",
+	"This TV has no sleep timer the launcher can set": "У гэтым тэлевізары няма таймера сну, даступнага лаўнчару",
+	"Cancel the timer": "Скасаваць таймер",
+	"The TV switches off at {0}. Minutes left: {1}": "Тэлевізар выключыцца ў {0}. Засталося хвілін: {1}",
+	"How long until the TV switches off": "Праз колькі выключыць тэлевізар",
+	"{0} min": "{0} хв"
 }

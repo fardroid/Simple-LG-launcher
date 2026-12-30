@@ -702,5 +702,17 @@
 	"The picture cannot be read": "Gambar tidak dapat dibaca",
 	"The picture is {0} MB; the limit is {1} MB": "Ukuran gambar {0} MB; batasnya {1} MB",
 	"The picture has {0} MP; the limit is {1} MP": "Gambar {0} MP; batasnya {1} MP",
-	"The TV could not open the picture. Use JPG or PNG": "TV tidak dapat membuka gambar. Gunakan JPG atau PNG"
+	"The TV could not open the picture. Use JPG or PNG": "TV tidak dapat membuka gambar. Gunakan JPG atau PNG",
+	"Sleep timer": "Pengatur waktu tidur",
+	"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.": "Mematikan TV setelah waktu yang Anda pilih, aplikasi apa pun yang terbuka. Bisa juga dibuka dengan OK pada jam di layar utama.",
+	"At {0}": "Pukul {0}",
+	"TV power": "Daya TV",
+	"The TV did not change the sleep timer": "TV tidak mengubah pengatur waktu tidur",
+	"The TV switches off at {0}": "TV akan mati pukul {0}",
+	"Sleep timer cancelled": "Pengatur waktu tidur dibatalkan",
+	"This TV has no sleep timer the launcher can set": "TV ini tidak punya pengatur waktu tidur yang bisa disetel peluncur",
+	"Cancel the timer": "Batalkan pengatur waktu",
+	"The TV switches off at {0}. Minutes left: {1}": "TV akan mati pukul {0}. Sisa menit: {1}",
+	"How long until the TV switches off": "Berapa lama lagi TV dimatikan",
+	"{0} min": "{0} mnt"
 }

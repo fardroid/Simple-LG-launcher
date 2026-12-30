@@ -702,5 +702,17 @@
 	"The picture cannot be read": "Şəkli oxumaq olmur",
 	"The picture is {0} MB; the limit is {1} MB": "Şəklin həcmi {0} MB-dır, hədd {1} MB-dır",
 	"The picture has {0} MP; the limit is {1} MP": "Şəkildə {0} MP var, hədd {1} MP-dir",
-	"The TV could not open the picture. Use JPG or PNG": "TV şəkli aça bilmədi. JPG və ya PNG istifadə edin"
+	"The TV could not open the picture. Use JPG or PNG": "TV şəkli aça bilmədi. JPG və ya PNG istifadə edin",
+	"Sleep timer": "Yuxu taymeri",
+	"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.": "Hansı tətbiq açıq olsa da, seçdiyiniz vaxtdan sonra TV-ni söndürür. Əsas ekrandakı saatın üzərində OK basmaqla da açılır.",
+	"At {0}": "Saat {0}",
+	"TV power": "TV-nin qidalanması",
+	"The TV did not change the sleep timer": "TV yuxu taymerini dəyişmədi",
+	"The TV switches off at {0}": "TV saat {0} olanda sönəcək",
+	"Sleep timer cancelled": "Yuxu taymeri ləğv edildi",
+	"This TV has no sleep timer the launcher can set": "Bu TV-də launcher-in qura biləcəyi yuxu taymeri yoxdur",
+	"Cancel the timer": "Taymeri ləğv et",
+	"The TV switches off at {0}. Minutes left: {1}": "TV saat {0} olanda sönəcək. Qalan dəqiqə: {1}",
+	"How long until the TV switches off": "TV nə qədər vaxtdan sonra sönsün",
+	"{0} min": "{0} dəq"
 }

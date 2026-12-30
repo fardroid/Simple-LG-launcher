@@ -702,5 +702,17 @@
 	"The picture cannot be read": "No es pot llegir la imatge",
 	"The picture is {0} MB; the limit is {1} MB": "La imatge pesa {0} MB; el límit és {1} MB",
 	"The picture has {0} MP; the limit is {1} MP": "La imatge té {0} MP; el límit és {1} MP",
-	"The TV could not open the picture. Use JPG or PNG": "El televisor no ha pogut obrir la imatge. Feu servir JPG o PNG"
+	"The TV could not open the picture. Use JPG or PNG": "El televisor no ha pogut obrir la imatge. Feu servir JPG o PNG",
+	"Sleep timer": "Temporitzador d'apagada",
+	"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.": "Apaga el televisor passat el temps que trieu, sigui quina sigui l'aplicació oberta. També s'obre amb OK sobre el rellotge de la pantalla d'inici.",
+	"At {0}": "A les {0}",
+	"TV power": "Alimentació del televisor",
+	"The TV did not change the sleep timer": "El televisor no ha canviat el temporitzador d'apagada",
+	"The TV switches off at {0}": "El televisor s'apagarà a les {0}",
+	"Sleep timer cancelled": "Temporitzador d'apagada cancel·lat",
+	"This TV has no sleep timer the launcher can set": "Aquest televisor no té cap temporitzador d'apagada que el llançador pugui programar",
+	"Cancel the timer": "Cancel·la el temporitzador",
+	"The TV switches off at {0}. Minutes left: {1}": "El televisor s'apagarà a les {0}. Minuts restants: {1}",
+	"How long until the TV switches off": "Quant de temps fins que s'apagui el televisor",
+	"{0} min": "{0} min"
 }

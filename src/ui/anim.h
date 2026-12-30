@@ -1,6 +1,7 @@
 // Time and motion: CSS's easing curves and transitions, worked out from the clock (not from the number of frames).
 #pragma once
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 
@@ -56,5 +57,15 @@ struct Tween {
 		ms = duration > 0 ? duration : 1;
 		curve = e;
 	}
+	/** Its beginning moved by `d` ms while it runs (frame_lag). */
+	void delay (double d, double now) { if (moving(now)) start += d; }
 	void jump (double v) { from = to = v; start = -1e9; }
 };
+
+/** How far a motion's beginning is to be moved after a frame drawn for the time `drawn` came on the screen at `shown`, for the next one
+ *  to show it a whole number of the screen's frames further: one that waited long for the TV (the first few after a rest do, by 40-80
+ *  ms) counts as one frame, or it would jump ahead. */
+inline double frame_lag (double drawn, double shown) {
+	const double FRAME = 1000 / 60.0, step = shown - drawn;
+	return step - (step > 30 ? 1 : std::max(1.0, std::round(step / FRAME))) * FRAME;
+}

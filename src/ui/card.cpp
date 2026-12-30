@@ -14,9 +14,10 @@ const gfx::LiquidGlass LIQUID{60, 80, 1, 3};
 bool liquid_on (const UserConfig &cfg) { return cfg.glass && cfg.glassKind == "liquid" && gfx::liquid_available(); }
 
 // One layer of the plate: the glass (when there is one), then the colour over it, at `opacity`.
-void layer (Rect card, float radius, const TexturePtr &frost, const PlateLook &look, float opacity, float dim, bool liquid, bool shadow, const gfx::LiquidGlass &shape = LIQUID) {
+void layer (Rect card, float radius, const TexturePtr &frost, const PlateLook &look, float opacity, float dim, bool liquid, bool shadow, const gfx::LiquidGlass &shape = LIQUID, const gfx::GlassView *view = nullptr) {
 	if (opacity <= 0) return;
-	if (frost && liquid) gfx::liquid(*frost, card, radius, opacity, 1 - dim, shape);
+	if (frost && liquid) gfx::liquid(*frost, card, radius, opacity, 1 - dim, shape, view);
+	else if (frost && view && gfx::liquid_available()) gfx::liquid(*frost, card, radius, opacity, 1 - dim, gfx::FLAT_GLASS, view);
 	else if (frost) {
 		// the 960 x 540 glass is stretched over the whole screen; the card shows the part behind where it is on the screen now (a
 		// card growing in focus does not grow the picture behind it)
@@ -45,7 +46,7 @@ void rim (Rect card, bool liquid, float radius = CARD_RADIUS) {
 
 }  // namespace
 
-void draw_plate (Rect card, const Wallpaper &wp, const UserConfig &cfg, const PlateLook &look, const PlateLook &old_look, float focus, float f, float radius) {
+void draw_plate (Rect card, const Wallpaper &wp, const UserConfig &cfg, const PlateLook &look, const PlateLook &old_look, float focus, float f, float radius, const gfx::GlassView *view) {
 	if (card.w <= 0 || card.h <= 0) return;
 	// no plate: the text lies on the picture, the card the remote is on too (it only grows); no glass of any kind
 	if (cfg.plates == "none") return;
@@ -55,8 +56,8 @@ void draw_plate (Rect card, const Wallpaper &wp, const UserConfig &cfg, const Pl
 	bool liquid = liquid_on(cfg);
 	// The new layer fades in over the old one. With glass the old one stays whole until it is covered (the sharp wallpaper never
 	// shows through half-way); with the colour alone both fade.
-	if (f < 1) layer(card, radius, old_frost, old_look, frost || old_frost ? 1 : 1 - f, wp.dim(), liquid, cfg.shadows);
-	layer(card, radius, frost, look, f < 1 ? f : 1, wp.dim(), liquid, cfg.shadows);
+	if (f < 1) layer(card, radius, old_frost, old_look, frost || old_frost ? 1 : 1 - f, wp.dim(), liquid, cfg.shadows, LIQUID, view);
+	layer(card, radius, frost, look, f < 1 ? f : 1, wp.dim(), liquid, cfg.shadows, LIQUID, view);
 	if (focus > 0) gfx::rect(card, radius, color(look.focus).with_alpha(look.focus.a * focus));
 	rim(card, liquid, radius);
 }
@@ -76,7 +77,18 @@ void draw_glass_tile (Rect tile, float radius, const Wallpaper &wp, const UserCo
 	rim(tile, liquid, radius);
 }
 
-void draw_plate_over (Rect card, const TexturePtr &glass, const UserConfig &cfg, int band, float radius) {
+namespace { TexturePtr under_glass; }
+
+float under_blur (const UserConfig &cfg, bool popup) {
+	if (!cfg.glass) return 0;
+	// at least as blurred as 80 % frost: under a dialog lie the cards' words and lines, not a picture, and at the cards' own
+	// strength (20 % on the TV) they could be read through it, mixed with the dialog's own (seen on the TV)
+	return popup ? std::max(frost_blur(cfg.frost), frost_blur(80)) : frost_blur(cfg.frost);
+}
+void set_under_glass (const TexturePtr &glass) { under_glass = glass; }
+bool have_under_glass () { return under_glass != nullptr; }
+
+void draw_plate_over (Rect card, const UserConfig &cfg, float dim, float dim_open, float radius) {
 	if (card.w <= 0 || card.h <= 0) return;
 	if (cfg.shadows) gfx::shadow(card, radius, 34, 70, {0, 0, 0, 0.45f});
 	bool liquid = liquid_on(cfg);
@@ -85,24 +97,15 @@ void draw_plate_over (Rect card, const TexturePtr &glass, const UserConfig &cfg,
 	bool by_under = mode != "neutral" && mode != "light" && mode != "dark";
 	PlateLook glass_only = plate_look_at(mode, cfg.theme, 0);
 	if (by_under) glass_only.bg.a = 0;
-	layer(card, radius, cfg.glass ? glass : nullptr, glass_only, 1, 0, liquid, cfg.shadows);
+	layer(card, radius, cfg.glass ? under_glass : nullptr, glass_only, 1, dim, liquid, cfg.shadows);
 	if (by_under)
-		gfx::under_rect(card, radius, band, color(plate_look_at(mode, cfg.theme, 0).bg), color(plate_look_at(mode, cfg.theme, 1).bg),
-			LIGHT_PLATE_BELOW);
+		gfx::under_rect(card, radius, color(plate_look_at(mode, cfg.theme, 0).bg), color(plate_look_at(mode, cfg.theme, 1).bg),
+			LIGHT_PLATE_BELOW / std::max(0.01f, 1 - dim_open));
 	rim(card, liquid, radius);
 }
 
-TexturePtr popup_glass (Rect box, const UserConfig &cfg) {
-	// at least as blurred as 80 % frost: under a dialog lie the cards' words and lines, not a picture, and at the cards' own
-	// strength (20 % on the TV) they could be read through it, mixed with the dialog's own (seen on the TV)
-	float blur = std::max(frost_blur(cfg.frost), frost_blur(80));
-	TexturePtr under = gfx::frost_under(box, cfg.glass ? blur : 0);
-	if (under) gfx::measure_under({box});
-	return under;
-}
-
-void draw_popup_plate (Rect box, float radius, const TexturePtr &glass, const UserConfig &cfg, Color base) {
+void draw_popup_plate (Rect box, float radius, const UserConfig &cfg, Color base, float dim, float dim_open) {
 	// opaque under the glass: with Glass off the plate's colour alone does not hide what is under it
 	gfx::rect(box, radius, base);
-	draw_plate_over(box, glass, cfg, 0, radius);
+	draw_plate_over(box, cfg, dim, dim_open, radius);
 }

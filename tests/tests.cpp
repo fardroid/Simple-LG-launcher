@@ -13,6 +13,7 @@
 #include "data/gallery.h"
 #include "data/homemode.h"
 #include "data/quick.h"
+#include "data/sleep_timer.h"
 #include "data/uninstall.h"
 #include "data/update.h"
 #include "core/sha256.h"
@@ -913,6 +914,10 @@ static void settings () {
 		p.asked(100000);
 		eq(S{look(p, 100100), show(p.tick(100100)), show(p.tick(100000 + Passage::EXPECT_MS)), look(p, 100000 + Passage::EXPECT_MS + Passage::FADE_MS)}, S{BLACK, "false", "true", HERE},
 			"asked to the front and no word from the window: shown anyway");
+		// the dialogs' motion: even steps whatever the TV does with the frames
+		const double F16 = 1000 / 60.0;
+		eq(S{show(std::fabs(frame_lag(0, 85) - (85 - F16)) < 0.001), show(std::fabs(frame_lag(0, 7) - (7 - F16)) < 0.001), show(std::fabs(frame_lag(0, F16)) < 0.001)},
+			S{"true", "true", "true"}, "a late frame, an early one and one in time: one step each");
 	}
 	{
 		// the colour the card takes from the icon (gfx/ground.h): a white icon with a red logo in it and a dark line at its edge
@@ -939,8 +944,8 @@ static void settings () {
 	eq(S{show(l1.showLabels), show(l1.labelsSelectedOnly), show(l2.showLabels)}, S{"true", "true", "false"}, "App names: all, then only the selected one, then none");
 	S ids, hg;
 	for (auto &o : options_for("home", c0, info)) { ids.push_back(o.id); hg.push_back(o.group); }
-	eq(ids, S{"phone", "language", "pointer", "navSound", "resetLook", "homeMethod", "wipeOnUninstall", "resetLauncher", "uninstallLauncher", "about", "checkUpdates", "update", "restartTv"}, "Home screen: the phone, language, the pointer, the sound, reset, how the launcher opens, reset and removal, about, the update check and its row, and Restart the TV last");
-	eq(hg, S{"", "", "", "", "", "Запуск лаунчера", "Сброс и удаление", "Сброс и удаление", "Сброс и удаление", "О лаунчере", "О лаунчере", "О лаунчере", ""}, "Home screen: the launch row, reset and removal, and About with the update check, in their groups");
+	eq(ids, S{"phone", "language", "pointer", "navSound", "resetLook", "homeMethod", "wipeOnUninstall", "resetLauncher", "uninstallLauncher", "about", "checkUpdates", "update", "sleepTimer", "restartTv"}, "Home screen: the phone, language, the pointer, the sound, reset, how the launcher opens, reset and removal, about, the update check and its row, and Restart the TV last");
+	eq(hg, S{"", "", "", "", "", "Запуск лаунчера", "Сброс и удаление", "Сброс и удаление", "Сброс и удаление", "О лаунчере", "О лаунчере", "О лаунчере", "Питание ТВ", "Питание ТВ"}, "Home screen: the launch row, reset and removal, and About with the update check, in their groups");
 	std::string reds;
 	for (auto &o : options_for("home", c0, info)) if (o.danger) reds += o.id + ":" + o.icon + " ";
 	eq(reds, std::string("resetLauncher:reset uninstallLauncher:trash "), "Reset and Uninstall drawn in red, with their glyphs; nothing else");
@@ -1188,6 +1193,27 @@ static void quick () {
 	eq(values_from_desc(desc, "pictureMode").empty() && values_from_desc("{\"returnValue\":false}", "soundMode").empty(), true, "none for another key or a refusal");
 	eq(quick_value_name("sound", "movie"), std::string("Кино"), "the sound mode Movie");
 	eq(reply_ok("\r\n{\"returnValue\":true}\n") && !reply_ok("{\"returnValue\":false,\"errorText\":\"key is not allowed\"}") && !reply_ok(""), true, "the TV's answer read");
+	set_lang("en");
+}
+
+static void sleep_timer () {
+	set_lang("ru");
+	eq(sleep_payload(30) + sleep_payload(0), std::string("{\"sleepTimeMinute\":30}{\"sleepTimeMinute\":0}"), "the timer set, and cancelled with 0");
+	// the TV's own replies (webOS 10.3.2)
+	eq(sleep_left("{\"returnValue\":true,\"sleepTimeMinute\":29,\"sleepTimeSecond\":59}").value_or(-1), 1799, "what is left: minutes and seconds");
+	eq(sleep_left("\r\n{\"returnValue\":true,\"sleepTimeSecond\":0}").value_or(-1), 0, "no timer");
+	eq(sleep_left("{\"returnValue\":false,\"errorText\":\"Service does not exist\"}").has_value() || sleep_left("").has_value(), false, "a TV without it");
+	eq(sleep_minutes_left(1799) == 30 && sleep_minutes_left(1740) == 29 && sleep_minutes_left(1) == 1 && sleep_minutes_left(0) == 0, true, "a minute begun counts");
+	SystemInfo info;
+	auto row = [&] () -> std::optional<OptionItem> {
+		for (auto &o : options_for("home", fresh_config(), info)) if (o.id == "sleepTimer") return o;
+		return std::nullopt;
+	};
+	eq(row() && row()->valueText == "Выкл." && row()->opens, true, "Settings: the timer off");
+	info.sleep_at = "23:45";
+	eq(row() && row()->valueText == "В 23:45", true, "and on: when the TV switches off");
+	info.no_sleep_timer = true;
+	eq(row().has_value(), false, "no row on a TV without it");
 	set_lang("en");
 }
 
@@ -1597,6 +1623,7 @@ int main () {
 	collection();
 	updates();
 	quick();
+	sleep_timer();
 	homemode();
 	gallery();
 	uninstall();

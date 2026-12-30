@@ -14,19 +14,20 @@ constexpr float CARD_RADIUS = 60;
 
 /** `look` / `old_look`: the plates' colour for the current and the previous picture (they change in the wallpaper's fade).
  *  `focus`: 0-1, the stronger layer of a card the remote is on. `fade`: 0-1, how far the change from the previous picture's
- *  plate has come (Wallpaper::fade on the picture of the board, Wallpaper::change on a card drawn over it every frame). */
+ *  plate has come (`view`: where the wallpaper is, while it moves) (Wallpaper::fade on the picture of the board, Wallpaper::change on a card drawn over it every frame). */
 void draw_plate (Rect card, const Wallpaper &wallpaper, const UserConfig &cfg, const PlateLook &look, const PlateLook &old_look,
-	float focus, float fade, float radius = CARD_RADIUS);
+	float focus, float fade, float radius = CARD_RADIUS, const gfx::GlassView *view = nullptr);
 /** A tile of the same glass (Settings → Appearance → Icon style: Glass): the plates' colour, glass and shade, as their settings
  *  say, so that it looks as the cards do; on the row's own plate with a little light over it, or it would not stand out. */
 void draw_glass_tile (Rect tile, float radius, const Wallpaper &wallpaper, const UserConfig &cfg, const PlateLook &look, const PlateLook &old_look, float focus, float fade);
-/** A plate over `glass`: what is under it on the screen made into glass (gfx::frost_under), already as dark as it shows there.
- *  Its colour, in "auto" (Settings → Card background), is chosen on the GPU for how bright it is under rects[band] of
- *  gfx::measure_under, in the same frame. The banners, which come over any screen. */
-void draw_plate_over (Rect card, const TexturePtr &glass, const UserConfig &cfg, int band, float radius = CARD_RADIUS);
-/** A popup's glass (the dialogs, the list over a quick setting), as the banners': what is on the screen under `box` now, made into
- *  glass and measured for its colour. Call before anything is drawn over that part (the dimming round a dialog), then
- *  draw_popup_plate. Null where the screen cannot be copied: the caller draws its own plain box. */
-TexturePtr popup_glass (Rect box, const UserConfig &cfg);
-/** The plate of a popup over popup_glass's picture, with the cards' shadow, glass, colour and rim. */
-void draw_popup_plate (Rect box, float radius, const TexturePtr &glass, const UserConfig &cfg, Color base);
+/** How much the glass under the dialogs, the lists and the banners is blurred. `popup`: a dialog or a list is there. */
+float under_blur (const UserConfig &cfg, bool popup);
+/** The glass of what is under them (gfx::end_under), for the plates below; null: there is none, and they draw their own plain box. */
+void set_under_glass (const TexturePtr &glass);
+bool have_under_glass ();
+/** A plate over that glass. Its colour, in "auto" (Settings → Card background), is chosen on the GPU for how bright it is there.
+ *  `dim`: how much darker the screen under it is drawn now than the glass is (a dialog dims the screen as it opens), `dim_open`: and
+ *  when it is open, for the colour. The banners, which come over any screen. */
+void draw_plate_over (Rect card, const UserConfig &cfg, float dim, float dim_open, float radius = CARD_RADIUS);
+/** The plate of a dialog or a list: the same, opaque under the glass. */
+void draw_popup_plate (Rect box, float radius, const UserConfig &cfg, Color base, float dim = 0, float dim_open = 0);

@@ -1,4 +1,20 @@
 {
+	"2.9.0": {
+		"en": [
+			"Sleep timer: OK on the clock, Quick settings (↓) or Settings, and the TV switches itself off in 15 to 120 minutes",
+			"Much smoother animations: apps go back into their tiles at close to 60 frames a second",
+			"Far less work for the graphics chip: the glass of dialogs is made once, not in every frame",
+			"40% less video memory after dialogs: more room for your apps",
+			"The time, the date, the weather and the sleep timer are on the screen saver"
+		],
+		"ru": [
+			"Таймер сна: OK на часах, быстрые настройки (↓) или Настройки, и ТВ сам выключится через 15–120 минут",
+			"Анимации стали намного плавнее: приложения сворачиваются почти в 60 кадров в секунду",
+			"Видеочипу намного меньше работы: стекло окон создаётся один раз, а не на каждом кадре",
+			"На 40% меньше видеопамяти после открытия окон: больше места приложениям",
+			"Время, дата, погода и таймер сна теперь видны на заставке"
+		]
+	},
 	"2.8.3": {
 		"en": [
 			"20 MB less video memory: more room for your apps, and a smaller download",

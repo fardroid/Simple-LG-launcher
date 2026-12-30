@@ -702,5 +702,17 @@
 	"The picture cannot be read": "Slike ni mogoče prebrati",
 	"The picture is {0} MB; the limit is {1} MB": "Slika ima {0} MB, omejitev je {1} MB",
 	"The picture has {0} MP; the limit is {1} MP": "Slika ima {0} MP, omejitev je {1} MP",
-	"The TV could not open the picture. Use JPG or PNG": "Televizor ni mogel odpreti slike. Uporabite JPG ali PNG"
+	"The TV could not open the picture. Use JPG or PNG": "Televizor ni mogel odpreti slike. Uporabite JPG ali PNG",
+	"Sleep timer": "Časovnik za izklop",
+	"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.": "Izklopi televizor po izbranem času, ne glede na odprto aplikacijo. Odpre se tudi s tipko OK na uri domačega zaslona.",
+	"At {0}": "Ob {0}",
+	"TV power": "Napajanje televizorja",
+	"The TV did not change the sleep timer": "Televizor ni spremenil časovnika za izklop",
+	"The TV switches off at {0}": "Televizor se bo izklopil ob {0}",
+	"Sleep timer cancelled": "Časovnik za izklop preklican",
+	"This TV has no sleep timer the launcher can set": "Ta televizor nima časovnika za izklop, ki bi ga zaganjalnik lahko nastavil",
+	"Cancel the timer": "Prekliči časovnik",
+	"The TV switches off at {0}. Minutes left: {1}": "Televizor se bo izklopil ob {0}. Preostale minute: {1}",
+	"How long until the TV switches off": "Čez koliko časa naj se televizor izklopi",
+	"{0} min": "{0} min"
 }

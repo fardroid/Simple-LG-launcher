@@ -702,5 +702,17 @@
 	"The picture cannot be read": "De afbeelding kan niet worden gelezen",
 	"The picture is {0} MB; the limit is {1} MB": "De afbeelding is {0} MB; de limiet is {1} MB",
 	"The picture has {0} MP; the limit is {1} MP": "De afbeelding heeft {0} MP; de limiet is {1} MP",
-	"The TV could not open the picture. Use JPG or PNG": "De tv kon de afbeelding niet openen. Gebruik JPG of PNG"
+	"The TV could not open the picture. Use JPG or PNG": "De tv kon de afbeelding niet openen. Gebruik JPG of PNG",
+	"Sleep timer": "Slaaptimer",
+	"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.": "Zet de tv uit na de gekozen tijd, welke app er ook open is. Gaat ook open met OK op de klok van het startscherm.",
+	"At {0}": "Om {0}",
+	"TV power": "Voeding van de tv",
+	"The TV did not change the sleep timer": "De tv heeft de slaaptimer niet gewijzigd",
+	"The TV switches off at {0}": "De tv gaat uit om {0}",
+	"Sleep timer cancelled": "Slaaptimer geannuleerd",
+	"This TV has no sleep timer the launcher can set": "Deze tv heeft geen slaaptimer die de launcher kan instellen",
+	"Cancel the timer": "Timer annuleren",
+	"The TV switches off at {0}. Minutes left: {1}": "De tv gaat uit om {0}. Resterende minuten: {1}",
+	"How long until the TV switches off": "Hoe lang tot de tv uitgaat",
+	"{0} min": "{0} min"
 }

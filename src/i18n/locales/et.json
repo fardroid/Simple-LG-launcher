@@ -702,5 +702,17 @@
 	"The picture cannot be read": "Pilti ei saa lugeda",
 	"The picture is {0} MB; the limit is {1} MB": "Pildi maht on {0} MB, piir on {1} MB",
 	"The picture has {0} MP; the limit is {1} MP": "Pildil on {0} MP, piir on {1} MP",
-	"The TV could not open the picture. Use JPG or PNG": "Teler ei saanud pilti avada. Kasutage JPG- või PNG-faili"
+	"The TV could not open the picture. Use JPG or PNG": "Teler ei saanud pilti avada. Kasutage JPG- või PNG-faili",
+	"Sleep timer": "Unetaimer",
+	"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.": "Lülitab teleri valitud aja pärast välja, ükskõik milline rakendus on avatud. Avaneb ka OK-nupuga avakuva kellal.",
+	"At {0}": "Kell {0}",
+	"TV power": "Teleri toide",
+	"The TV did not change the sleep timer": "Teler ei muutnud unetaimerit",
+	"The TV switches off at {0}": "Teler lülitub välja kell {0}",
+	"Sleep timer cancelled": "Unetaimer tühistatud",
+	"This TV has no sleep timer the launcher can set": "Sellel teleril pole unetaimerit, mida käivitaja saaks seada",
+	"Cancel the timer": "Tühista taimer",
+	"The TV switches off at {0}. Minutes left: {1}": "Teler lülitub välja kell {0}. Minuteid jäänud: {1}",
+	"How long until the TV switches off": "Kui kaua teleri väljalülitumiseni",
+	"{0} min": "{0} min"
 }

@@ -60,12 +60,19 @@ public:
 	void close ();
 	/** Any of it is on the screen: open, or still going. */
 	bool showing (double now) const { return open_ || shown_.at(now) > 0; }
+	static constexpr float DIM = 0.5f;            // how dark the screen is under a dialog
+	/** And how dark it is now. */
+	float dim (double now) const { return DIM * (float)shown_.at(now); }
 	bool key_down (int scancode, bool repeat, double now);
 	bool key_up (int scancode, double now);
 	/** The pointer: over a row it takes the focus; a click runs it. */
 	void pointer (float x, float y, double now);
 	void click (float x, float y, double now);
 	bool animating (double now) const;
+	/** It comes in or goes. */
+	bool sliding (double now) const { return shown_.moving(now); }
+	/** The frame drawn for `now` is on the screen since `shown`: its motion goes on in even steps. */
+	void presented (double now, double shown);
 	/** `cfg`: the cards' look, for the glass made of what is under the dialog; none: a plain box (drawn off the screen). */
 	void draw (const std::string &theme, double now, const UserConfig *cfg = nullptr);
 
@@ -96,6 +103,10 @@ private:
 	bool confirm_only_ = false;   // opened as the question alone: Back closes it
 	bool ok_armed_ = false;      // OK acts on its release; the release of the hold that opened the menu is not a press
 	double focus_at_ = -1e9;
+	bool opening_ = false;       // it waits for the TV to take the frames evenly (presented)
+	double opened_ = -1;         // when its first frame came on the screen
+	int even_ = 0;
+	bool quick_ = false;
 	Tween shown_;                // 0-1: coming in, going
 	static constexpr double OPEN_MS = 220, CLOSE_MS = 180;
 	struct RowSpan { float top, bottom; int index; };

@@ -704,6 +704,18 @@ static const Entry LOCALE_AZ[] = {
 	{"The picture is {0} MB; the limit is {1} MB", "Şəklin həcmi {0} MB-dır, hədd {1} MB-dır"},
 	{"The picture has {0} MP; the limit is {1} MP", "Şəkildə {0} MP var, hədd {1} MP-dir"},
 	{"The TV could not open the picture. Use JPG or PNG", "TV şəkli aça bilmədi. JPG və ya PNG istifadə edin"},
+	{"Sleep timer", "Yuxu taymeri"},
+	{"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.", "Hansı tətbiq açıq olsa da, seçdiyiniz vaxtdan sonra TV-ni söndürür. Əsas ekrandakı saatın üzərində OK basmaqla da açılır."},
+	{"At {0}", "Saat {0}"},
+	{"TV power", "TV-nin qidalanması"},
+	{"The TV did not change the sleep timer", "TV yuxu taymerini dəyişmədi"},
+	{"The TV switches off at {0}", "TV saat {0} olanda sönəcək"},
+	{"Sleep timer cancelled", "Yuxu taymeri ləğv edildi"},
+	{"This TV has no sleep timer the launcher can set", "Bu TV-də launcher-in qura biləcəyi yuxu taymeri yoxdur"},
+	{"Cancel the timer", "Taymeri ləğv et"},
+	{"The TV switches off at {0}. Minutes left: {1}", "TV saat {0} olanda sönəcək. Qalan dəqiqə: {1}"},
+	{"How long until the TV switches off", "TV nə qədər vaxtdan sonra sönsün"},
+	{"{0} min", "{0} dəq"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_BE[] = {
@@ -1411,6 +1423,18 @@ static const Entry LOCALE_BE[] = {
 	{"The picture is {0} MB; the limit is {1} MB", "Малюнак важыць {0} МБ, мяжа — {1} МБ"},
 	{"The picture has {0} MP; the limit is {1} MP", "У малюнку {0} Мп, мяжа — {1} Мп"},
 	{"The TV could not open the picture. Use JPG or PNG", "Тэлевізар не змог адкрыць малюнак. Падыдуць JPG і PNG"},
+	{"Sleep timer", "Таймер сну"},
+	{"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.", "Выключыць тэлевізар праз выбраны час, якая б праграма ні была адкрыта. Адкрываецца і націсканнем OK на гадзінніку галоўнага экрана."},
+	{"At {0}", "У {0}"},
+	{"TV power", "Сілкаванне тэлевізара"},
+	{"The TV did not change the sleep timer", "Тэлевізар не змяніў таймер сну"},
+	{"The TV switches off at {0}", "Тэлевізар выключыцца ў {0}"},
+	{"Sleep timer cancelled", "Таймер сну скасаваны"},
+	{"This TV has no sleep timer the launcher can set", "У гэтым тэлевізары няма таймера сну, даступнага лаўнчару"},
+	{"Cancel the timer", "Скасаваць таймер"},
+	{"The TV switches off at {0}. Minutes left: {1}", "Тэлевізар выключыцца ў {0}. Засталося хвілін: {1}"},
+	{"How long until the TV switches off", "Праз колькі выключыць тэлевізар"},
+	{"{0} min", "{0} хв"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_BG[] = {
@@ -2118,6 +2142,18 @@ static const Entry LOCALE_BG[] = {
 	{"The picture is {0} MB; the limit is {1} MB", "Картината е {0} MB, ограничението е {1} MB"},
 	{"The picture has {0} MP; the limit is {1} MP", "Картината е {0} MP, ограничението е {1} MP"},
 	{"The TV could not open the picture. Use JPG or PNG", "Телевизорът не можа да отвори картината. Използвайте JPG или PNG"},
+	{"Sleep timer", "Таймер за заспиване"},
+	{"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.", "Изключва телевизора след избраното време, независимо кое приложение е отворено. Отваря се и с OK върху часовника на началния екран."},
+	{"At {0}", "В {0}"},
+	{"TV power", "Захранване на телевизора"},
+	{"The TV did not change the sleep timer", "Телевизорът не промени таймера за заспиване"},
+	{"The TV switches off at {0}", "Телевизорът ще се изключи в {0}"},
+	{"Sleep timer cancelled", "Таймерът за заспиване е отменен"},
+	{"This TV has no sleep timer the launcher can set", "Този телевизор няма таймер за заспиване, който стартерът може да зададе"},
+	{"Cancel the timer", "Отмени таймера"},
+	{"The TV switches off at {0}. Minutes left: {1}", "Телевизорът ще се изключи в {0}. Оставащи минути: {1}"},
+	{"How long until the TV switches off", "След колко време да се изключи телевизорът"},
+	{"{0} min", "{0} мин"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_CA[] = {
@@ -2825,6 +2861,18 @@ static const Entry LOCALE_CA[] = {
 	{"The picture is {0} MB; the limit is {1} MB", "La imatge pesa {0} MB; el límit és {1} MB"},
 	{"The picture has {0} MP; the limit is {1} MP", "La imatge té {0} MP; el límit és {1} MP"},
 	{"The TV could not open the picture. Use JPG or PNG", "El televisor no ha pogut obrir la imatge. Feu servir JPG o PNG"},
+	{"Sleep timer", "Temporitzador d'apagada"},
+	{"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.", "Apaga el televisor passat el temps que trieu, sigui quina sigui l'aplicació oberta. També s'obre amb OK sobre el rellotge de la pantalla d'inici."},
+	{"At {0}", "A les {0}"},
+	{"TV power", "Alimentació del televisor"},
+	{"The TV did not change the sleep timer", "El televisor no ha canviat el temporitzador d'apagada"},
+	{"The TV switches off at {0}", "El televisor s'apagarà a les {0}"},
+	{"Sleep timer cancelled", "Temporitzador d'apagada cancel·lat"},
+	{"This TV has no sleep timer the launcher can set", "Aquest televisor no té cap temporitzador d'apagada que el llançador pugui programar"},
+	{"Cancel the timer", "Cancel·la el temporitzador"},
+	{"The TV switches off at {0}. Minutes left: {1}", "El televisor s'apagarà a les {0}. Minuts restants: {1}"},
+	{"How long until the TV switches off", "Quant de temps fins que s'apagui el televisor"},
+	{"{0} min", "{0} min"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_CS[] = {
@@ -3532,6 +3580,18 @@ static const Entry LOCALE_CS[] = {
 	{"The picture is {0} MB; the limit is {1} MB", "Obrázek má {0} MB, limit je {1} MB"},
 	{"The picture has {0} MP; the limit is {1} MP", "Obrázek má {0} MP, limit je {1} MP"},
 	{"The TV could not open the picture. Use JPG or PNG", "Televize nedokázala obrázek otevřít. Použijte JPG nebo PNG"},
+	{"Sleep timer", "Časovač vypnutí"},
+	{"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.", "Vypne televizi po zvolené době, ať je otevřená jakákoli aplikace. Otevře se i stiskem OK na hodinách domovské obrazovky."},
+	{"At {0}", "V {0}"},
+	{"TV power", "Napájení televize"},
+	{"The TV did not change the sleep timer", "Televize časovač vypnutí nezměnila"},
+	{"The TV switches off at {0}", "Televize se vypne v {0}"},
+	{"Sleep timer cancelled", "Časovač vypnutí zrušen"},
+	{"This TV has no sleep timer the launcher can set", "Tato televize nemá časovač vypnutí, který by launcher mohl nastavit"},
+	{"Cancel the timer", "Zrušit časovač"},
+	{"The TV switches off at {0}. Minutes left: {1}", "Televize se vypne v {0}. Zbývá minut: {1}"},
+	{"How long until the TV switches off", "Za jak dlouho se má televize vypnout"},
+	{"{0} min", "{0} min"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_DA[] = {
@@ -4239,6 +4299,18 @@ static const Entry LOCALE_DA[] = {
 	{"The picture is {0} MB; the limit is {1} MB", "Billedet fylder {0} MB; grænsen er {1} MB"},
 	{"The picture has {0} MP; the limit is {1} MP", "Billedet har {0} MP; grænsen er {1} MP"},
 	{"The TV could not open the picture. Use JPG or PNG", "Tv’et kunne ikke åbne billedet. Brug JPG eller PNG"},
+	{"Sleep timer", "Sleeptimer"},
+	{"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.", "Slukker tv’et efter den tid, du vælger, uanset hvilken app der er åben. Åbnes også med OK på uret på startskærmen."},
+	{"At {0}", "Kl. {0}"},
+	{"TV power", "Tv’ets strøm"},
+	{"The TV did not change the sleep timer", "Tv’et ændrede ikke sleeptimeren"},
+	{"The TV switches off at {0}", "Tv’et slukker kl. {0}"},
+	{"Sleep timer cancelled", "Sleeptimer annulleret"},
+	{"This TV has no sleep timer the launcher can set", "Dette tv har ingen sleeptimer, som launcheren kan indstille"},
+	{"Cancel the timer", "Annuller timeren"},
+	{"The TV switches off at {0}. Minutes left: {1}", "Tv’et slukker kl. {0}. Minutter tilbage: {1}"},
+	{"How long until the TV switches off", "Hvor længe der går, før tv’et slukker"},
+	{"{0} min", "{0} min"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_DE[] = {
@@ -5042,6 +5114,18 @@ static const Entry LOCALE_DE[] = {
 	{"OK opens Home Chooser", "OK öffnet Home Chooser"},
 	{"OK switches this way off", "OK schaltet diese Weise aus"},
 	{"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens", "Home Chooser + “{0}”. Einstellungen → Startbildschirm → Wie sich der Launcher öffnet"},
+	{"Sleep timer", "Sleep-Timer"},
+	{"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.", "Schaltet den TV nach der gewählten Zeit aus, egal welche App offen ist. Öffnet sich auch mit OK auf der Uhr des Startbildschirms."},
+	{"At {0}", "Um {0}"},
+	{"TV power", "TV-Stromversorgung"},
+	{"The TV did not change the sleep timer", "Der TV hat den Sleep-Timer nicht geändert"},
+	{"The TV switches off at {0}", "Der TV schaltet sich um {0} aus"},
+	{"Sleep timer cancelled", "Sleep-Timer abgebrochen"},
+	{"This TV has no sleep timer the launcher can set", "Dieser TV hat keinen Sleep-Timer, den der Launcher stellen kann"},
+	{"Cancel the timer", "Timer abbrechen"},
+	{"The TV switches off at {0}. Minutes left: {1}", "Der TV schaltet sich um {0} aus. Verbleibende Minuten: {1}"},
+	{"How long until the TV switches off", "Wie lange, bis sich der TV ausschaltet"},
+	{"{0} min", "{0} Min."},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_EL[] = {
@@ -5749,6 +5833,18 @@ static const Entry LOCALE_EL[] = {
 	{"The picture is {0} MB; the limit is {1} MB", "Η εικόνα είναι {0} MB, το όριο είναι {1} MB"},
 	{"The picture has {0} MP; the limit is {1} MP", "Η εικόνα έχει {0} MP, το όριο είναι {1} MP"},
 	{"The TV could not open the picture. Use JPG or PNG", "Η τηλεόραση δεν μπόρεσε να ανοίξει την εικόνα. Χρησιμοποιήστε JPG ή PNG"},
+	{"Sleep timer", "Χρονοδιακόπτης ύπνου"},
+	{"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.", "Σβήνει την τηλεόραση μετά τον χρόνο που επιλέγετε, όποια εφαρμογή κι αν είναι ανοιχτή. Ανοίγει και με OK στο ρολόι της αρχικής οθόνης."},
+	{"At {0}", "Στις {0}"},
+	{"TV power", "Τροφοδοσία τηλεόρασης"},
+	{"The TV did not change the sleep timer", "Η τηλεόραση δεν άλλαξε τον χρονοδιακόπτη ύπνου"},
+	{"The TV switches off at {0}", "Η τηλεόραση θα σβήσει στις {0}"},
+	{"Sleep timer cancelled", "Ο χρονοδιακόπτης ύπνου ακυρώθηκε"},
+	{"This TV has no sleep timer the launcher can set", "Αυτή η τηλεόραση δεν έχει χρονοδιακόπτη ύπνου που να μπορεί να ρυθμίσει ο launcher"},
+	{"Cancel the timer", "Ακύρωση χρονοδιακόπτη"},
+	{"The TV switches off at {0}. Minutes left: {1}", "Η τηλεόραση θα σβήσει στις {0}. Λεπτά που απομένουν: {1}"},
+	{"How long until the TV switches off", "Σε πόση ώρα να σβήσει η τηλεόραση"},
+	{"{0} min", "{0} λεπ."},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_ES[] = {
@@ -6552,6 +6648,18 @@ static const Entry LOCALE_ES[] = {
 	{"OK opens Home Chooser", "OK abre Home Chooser"},
 	{"OK switches this way off", "OK desactiva esta manera"},
 	{"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens", "Home Chooser + “{0}”. Ajustes → Pantalla de inicio → Cómo se abre el launcher"},
+	{"Sleep timer", "Temporizador de apagado"},
+	{"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.", "Apaga el TV pasado el tiempo que elijas, sea cual sea la aplicación abierta. También se abre con OK sobre el reloj de la pantalla de inicio."},
+	{"At {0}", "A las {0}"},
+	{"TV power", "Encendido y apagado del TV"},
+	{"The TV did not change the sleep timer", "El TV no cambió el temporizador de apagado"},
+	{"The TV switches off at {0}", "El TV se apagará a las {0}"},
+	{"Sleep timer cancelled", "Temporizador de apagado cancelado"},
+	{"This TV has no sleep timer the launcher can set", "Este TV no tiene un temporizador de apagado que el lanzador pueda programar"},
+	{"Cancel the timer", "Cancelar el temporizador"},
+	{"The TV switches off at {0}. Minutes left: {1}", "El TV se apagará a las {0}. Minutos restantes: {1}"},
+	{"How long until the TV switches off", "Cuánto falta para que se apague el TV"},
+	{"{0} min", "{0} min"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_ET[] = {
@@ -7259,6 +7367,18 @@ static const Entry LOCALE_ET[] = {
 	{"The picture is {0} MB; the limit is {1} MB", "Pildi maht on {0} MB, piir on {1} MB"},
 	{"The picture has {0} MP; the limit is {1} MP", "Pildil on {0} MP, piir on {1} MP"},
 	{"The TV could not open the picture. Use JPG or PNG", "Teler ei saanud pilti avada. Kasutage JPG- või PNG-faili"},
+	{"Sleep timer", "Unetaimer"},
+	{"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.", "Lülitab teleri valitud aja pärast välja, ükskõik milline rakendus on avatud. Avaneb ka OK-nupuga avakuva kellal."},
+	{"At {0}", "Kell {0}"},
+	{"TV power", "Teleri toide"},
+	{"The TV did not change the sleep timer", "Teler ei muutnud unetaimerit"},
+	{"The TV switches off at {0}", "Teler lülitub välja kell {0}"},
+	{"Sleep timer cancelled", "Unetaimer tühistatud"},
+	{"This TV has no sleep timer the launcher can set", "Sellel teleril pole unetaimerit, mida käivitaja saaks seada"},
+	{"Cancel the timer", "Tühista taimer"},
+	{"The TV switches off at {0}. Minutes left: {1}", "Teler lülitub välja kell {0}. Minuteid jäänud: {1}"},
+	{"How long until the TV switches off", "Kui kaua teleri väljalülitumiseni"},
+	{"{0} min", "{0} min"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_FI[] = {
@@ -7966,6 +8086,18 @@ static const Entry LOCALE_FI[] = {
 	{"The picture is {0} MB; the limit is {1} MB", "Kuvan koko on {0} Mt, raja on {1} Mt"},
 	{"The picture has {0} MP; the limit is {1} MP", "Kuvassa on {0} MP, raja on {1} MP"},
 	{"The TV could not open the picture. Use JPG or PNG", "TV ei voinut avata kuvaa. Käytä JPG- tai PNG-kuvaa"},
+	{"Sleep timer", "Uniajastin"},
+	{"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.", "Sammuttaa TV:n valitun ajan kuluttua, oli mikä tahansa sovellus auki. Avautuu myös painamalla OK aloitusnäytön kellon kohdalla."},
+	{"At {0}", "Klo {0}"},
+	{"TV power", "TV:n virta"},
+	{"The TV did not change the sleep timer", "TV ei muuttanut uniajastinta"},
+	{"The TV switches off at {0}", "TV sammuu klo {0}"},
+	{"Sleep timer cancelled", "Uniajastin peruttu"},
+	{"This TV has no sleep timer the launcher can set", "Tässä TV:ssä ei ole uniajastinta, jonka käynnistin voisi asettaa"},
+	{"Cancel the timer", "Peru ajastin"},
+	{"The TV switches off at {0}. Minutes left: {1}", "TV sammuu klo {0}. Minuutteja jäljellä: {1}"},
+	{"How long until the TV switches off", "Kuinka pitkän ajan kuluttua TV sammuu"},
+	{"{0} min", "{0} min"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_FR[] = {
@@ -8769,6 +8901,18 @@ static const Entry LOCALE_FR[] = {
 	{"OK opens Home Chooser", "OK ouvre Home Chooser"},
 	{"OK switches this way off", "OK désactive cette manière"},
 	{"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens", "Home Chooser + “{0}”. Réglages → Écran d’accueil → Comment s'ouvre le lanceur"},
+	{"Sleep timer", "Minuterie de veille"},
+	{"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.", "Éteint le TV après la durée choisie, quelle que soit l'application ouverte. S'ouvre aussi avec OK sur l'horloge de l'écran d'accueil."},
+	{"At {0}", "À {0}"},
+	{"TV power", "Alimentation du TV"},
+	{"The TV did not change the sleep timer", "Le TV n'a pas modifié la minuterie de veille"},
+	{"The TV switches off at {0}", "Le TV s'éteindra à {0}"},
+	{"Sleep timer cancelled", "Minuterie de veille annulée"},
+	{"This TV has no sleep timer the launcher can set", "Ce TV n'a pas de minuterie de veille que le lanceur puisse régler"},
+	{"Cancel the timer", "Annuler la minuterie"},
+	{"The TV switches off at {0}. Minutes left: {1}", "Le TV s'éteindra à {0}. Minutes restantes : {1}"},
+	{"How long until the TV switches off", "Dans combien de temps éteindre le TV"},
+	{"{0} min", "{0} min"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_HR[] = {
@@ -9476,6 +9620,18 @@ static const Entry LOCALE_HR[] = {
 	{"The picture is {0} MB; the limit is {1} MB", "Slika ima {0} MB, ograničenje je {1} MB"},
 	{"The picture has {0} MP; the limit is {1} MP", "Slika ima {0} MP, ograničenje je {1} MP"},
 	{"The TV could not open the picture. Use JPG or PNG", "Televizor nije mogao otvoriti sliku. Koristite JPG ili PNG"},
+	{"Sleep timer", "Mjerač vremena za isključivanje"},
+	{"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.", "Isključuje televizor nakon odabranog vremena, bez obzira na to koja je aplikacija otvorena. Otvara se i tipkom OK na satu početnog zaslona."},
+	{"At {0}", "U {0}"},
+	{"TV power", "Napajanje televizora"},
+	{"The TV did not change the sleep timer", "Televizor nije promijenio mjerač vremena za isključivanje"},
+	{"The TV switches off at {0}", "Televizor će se isključiti u {0}"},
+	{"Sleep timer cancelled", "Mjerač vremena za isključivanje je poništen"},
+	{"This TV has no sleep timer the launcher can set", "Ovaj televizor nema mjerač vremena za isključivanje koji pokretač može postaviti"},
+	{"Cancel the timer", "Poništi mjerač vremena"},
+	{"The TV switches off at {0}. Minutes left: {1}", "Televizor će se isključiti u {0}. Preostalo minuta: {1}"},
+	{"How long until the TV switches off", "Za koliko vremena isključiti televizor"},
+	{"{0} min", "{0} min"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_HU[] = {
@@ -10183,6 +10339,18 @@ static const Entry LOCALE_HU[] = {
 	{"The picture is {0} MB; the limit is {1} MB", "A kép {0} MB, a korlát {1} MB"},
 	{"The picture has {0} MP; the limit is {1} MP", "A kép {0} MP, a korlát {1} MP"},
 	{"The TV could not open the picture. Use JPG or PNG", "A TV nem tudta megnyitni a képet. Használjon JPG vagy PNG fájlt"},
+	{"Sleep timer", "Elalvási időzítő"},
+	{"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.", "A választott idő után kikapcsolja a TV-t, bármelyik alkalmazás van is nyitva. A kezdőképernyő óráján az OK gombbal is megnyílik."},
+	{"At {0}", "Ekkor: {0}"},
+	{"TV power", "A TV ki- és bekapcsolása"},
+	{"The TV did not change the sleep timer", "A TV nem módosította az elalvási időzítőt"},
+	{"The TV switches off at {0}", "A TV ekkor kapcsol ki: {0}"},
+	{"Sleep timer cancelled", "Elalvási időzítő törölve"},
+	{"This TV has no sleep timer the launcher can set", "Ezen a TV-n nincs olyan elalvási időzítő, amelyet az indító beállíthat"},
+	{"Cancel the timer", "Időzítő törlése"},
+	{"The TV switches off at {0}. Minutes left: {1}", "A TV ekkor kapcsol ki: {0}. Hátralévő percek: {1}"},
+	{"How long until the TV switches off", "Mennyi idő múlva kapcsoljon ki a TV"},
+	{"{0} min", "{0} perc"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_ID[] = {
@@ -10890,6 +11058,18 @@ static const Entry LOCALE_ID[] = {
 	{"The picture is {0} MB; the limit is {1} MB", "Ukuran gambar {0} MB; batasnya {1} MB"},
 	{"The picture has {0} MP; the limit is {1} MP", "Gambar {0} MP; batasnya {1} MP"},
 	{"The TV could not open the picture. Use JPG or PNG", "TV tidak dapat membuka gambar. Gunakan JPG atau PNG"},
+	{"Sleep timer", "Pengatur waktu tidur"},
+	{"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.", "Mematikan TV setelah waktu yang Anda pilih, aplikasi apa pun yang terbuka. Bisa juga dibuka dengan OK pada jam di layar utama."},
+	{"At {0}", "Pukul {0}"},
+	{"TV power", "Daya TV"},
+	{"The TV did not change the sleep timer", "TV tidak mengubah pengatur waktu tidur"},
+	{"The TV switches off at {0}", "TV akan mati pukul {0}"},
+	{"Sleep timer cancelled", "Pengatur waktu tidur dibatalkan"},
+	{"This TV has no sleep timer the launcher can set", "TV ini tidak punya pengatur waktu tidur yang bisa disetel peluncur"},
+	{"Cancel the timer", "Batalkan pengatur waktu"},
+	{"The TV switches off at {0}. Minutes left: {1}", "TV akan mati pukul {0}. Sisa menit: {1}"},
+	{"How long until the TV switches off", "Berapa lama lagi TV dimatikan"},
+	{"{0} min", "{0} mnt"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_IT[] = {
@@ -11693,6 +11873,18 @@ static const Entry LOCALE_IT[] = {
 	{"OK opens Home Chooser", "OK apre Home Chooser"},
 	{"OK switches this way off", "OK disattiva questo modo"},
 	{"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens", "Home Chooser + “{0}”. Impostazioni → Schermata Home → Come si apre il launcher"},
+	{"Sleep timer", "Timer di spegnimento"},
+	{"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.", "Spegne il TV dopo il tempo scelto, qualunque app sia aperta. Si apre anche con OK sull'orologio della schermata iniziale."},
+	{"At {0}", "Alle {0}"},
+	{"TV power", "Alimentazione del TV"},
+	{"The TV did not change the sleep timer", "Il TV non ha modificato il timer di spegnimento"},
+	{"The TV switches off at {0}", "Il TV si spegnerà alle {0}"},
+	{"Sleep timer cancelled", "Timer di spegnimento annullato"},
+	{"This TV has no sleep timer the launcher can set", "Questo TV non ha un timer di spegnimento che il launcher possa impostare"},
+	{"Cancel the timer", "Annulla il timer"},
+	{"The TV switches off at {0}. Minutes left: {1}", "Il TV si spegnerà alle {0}. Minuti rimanenti: {1}"},
+	{"How long until the TV switches off", "Fra quanto tempo spegnere il TV"},
+	{"{0} min", "{0} min"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_JA[] = {
@@ -12496,6 +12688,18 @@ static const Entry LOCALE_JA[] = {
 	{"OK opens Home Chooser", "OK で Home Chooser を開く"},
 	{"OK switches this way off", "OK でこの方法をオフにする"},
 	{"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens", "Home Chooser + “{0}”. 設定 → ホーム画面 → ランチャーの開き方"},
+	{"Sleep timer", "スリープタイマー"},
+	{"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.", "どのアプリを開いていても、選んだ時間が過ぎるとテレビの電源を切ります。ホーム画面の時計でOKを押しても開きます。"},
+	{"At {0}", "{0}"},
+	{"TV power", "テレビの電源"},
+	{"The TV did not change the sleep timer", "テレビがスリープタイマーを変更しませんでした"},
+	{"The TV switches off at {0}", "テレビは{0}に電源が切れます"},
+	{"Sleep timer cancelled", "スリープタイマーを取り消しました"},
+	{"This TV has no sleep timer the launcher can set", "このテレビには、ランチャーから設定できるスリープタイマーがありません"},
+	{"Cancel the timer", "タイマーを取り消す"},
+	{"The TV switches off at {0}. Minutes left: {1}", "テレビは{0}に電源が切れます。残り{1}分"},
+	{"How long until the TV switches off", "テレビの電源が切れるまでの時間"},
+	{"{0} min", "{0}分"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_KO[] = {
@@ -13299,6 +13503,18 @@ static const Entry LOCALE_KO[] = {
 	{"OK opens Home Chooser", "OK: Home Chooser 열기"},
 	{"OK switches this way off", "OK: 이 방식 끄기"},
 	{"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens", "Home Chooser + “{0}”. 설정 → 홈 화면 → 런처가 열리는 방식"},
+	{"Sleep timer", "취침 타이머"},
+	{"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.", "어떤 앱이 열려 있든 선택한 시간이 지나면 TV를 끕니다. 홈 화면의 시계에서 OK를 눌러도 열립니다."},
+	{"At {0}", "{0}"},
+	{"TV power", "TV 전원"},
+	{"The TV did not change the sleep timer", "TV가 취침 타이머를 변경하지 않았습니다"},
+	{"The TV switches off at {0}", "TV가 {0}에 꺼집니다"},
+	{"Sleep timer cancelled", "취침 타이머가 취소되었습니다"},
+	{"This TV has no sleep timer the launcher can set", "이 TV에는 런처가 설정할 수 있는 취침 타이머가 없습니다"},
+	{"Cancel the timer", "타이머 취소"},
+	{"The TV switches off at {0}. Minutes left: {1}", "TV가 {0}에 꺼집니다. 남은 시간(분): {1}"},
+	{"How long until the TV switches off", "TV가 꺼질 때까지의 시간"},
+	{"{0} min", "{0}분"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_LT[] = {
@@ -14006,6 +14222,18 @@ static const Entry LOCALE_LT[] = {
 	{"The picture is {0} MB; the limit is {1} MB", "Paveikslėlis yra {0} MB, riba – {1} MB"},
 	{"The picture has {0} MP; the limit is {1} MP", "Paveikslėlis yra {0} MP, riba – {1} MP"},
 	{"The TV could not open the picture. Use JPG or PNG", "Televizorius negalėjo atidaryti paveikslėlio. Naudokite JPG arba PNG"},
+	{"Sleep timer", "Išjungimo laikmatis"},
+	{"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.", "Išjungia televizorių po pasirinkto laiko, kad ir kokia programa būtų atverta. Atsidaro ir paspaudus OK ant pradžios ekrano laikrodžio."},
+	{"At {0}", "{0}"},
+	{"TV power", "Televizoriaus maitinimas"},
+	{"The TV did not change the sleep timer", "Televizorius nepakeitė išjungimo laikmačio"},
+	{"The TV switches off at {0}", "Televizorius išsijungs {0}"},
+	{"Sleep timer cancelled", "Išjungimo laikmatis atšauktas"},
+	{"This TV has no sleep timer the launcher can set", "Šis televizorius neturi išjungimo laikmačio, kurį paleidyklė galėtų nustatyti"},
+	{"Cancel the timer", "Atšaukti laikmatį"},
+	{"The TV switches off at {0}. Minutes left: {1}", "Televizorius išsijungs {0}. Liko minučių: {1}"},
+	{"How long until the TV switches off", "Po kiek laiko išjungti televizorių"},
+	{"{0} min", "{0} min."},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_LV[] = {
@@ -14713,6 +14941,18 @@ static const Entry LOCALE_LV[] = {
 	{"The picture is {0} MB; the limit is {1} MB", "Attēls ir {0} MB, ierobežojums ir {1} MB"},
 	{"The picture has {0} MP; the limit is {1} MP", "Attēlam ir {0} MP, ierobežojums ir {1} MP"},
 	{"The TV could not open the picture. Use JPG or PNG", "Televizors nevarēja atvērt attēlu. Izmantojiet JPG vai PNG"},
+	{"Sleep timer", "Izslēgšanās taimeris"},
+	{"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.", "Izslēdz televizoru pēc izvēlētā laika neatkarīgi no tā, kura lietotne ir atvērta. Atveras arī, nospiežot OK uz sākuma ekrāna pulksteņa."},
+	{"At {0}", "Plkst. {0}"},
+	{"TV power", "Televizora barošana"},
+	{"The TV did not change the sleep timer", "Televizors nemainīja izslēgšanās taimeri"},
+	{"The TV switches off at {0}", "Televizors izslēgsies plkst. {0}"},
+	{"Sleep timer cancelled", "Izslēgšanās taimeris atcelts"},
+	{"This TV has no sleep timer the launcher can set", "Šim televizoram nav izslēgšanās taimera, ko palaidējs varētu iestatīt"},
+	{"Cancel the timer", "Atcelt taimeri"},
+	{"The TV switches off at {0}. Minutes left: {1}", "Televizors izslēgsies plkst. {0}. Atlikušas minūtes: {1}"},
+	{"How long until the TV switches off", "Pēc cik ilga laika izslēgt televizoru"},
+	{"{0} min", "{0} min"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_NL[] = {
@@ -15420,6 +15660,18 @@ static const Entry LOCALE_NL[] = {
 	{"The picture is {0} MB; the limit is {1} MB", "De afbeelding is {0} MB; de limiet is {1} MB"},
 	{"The picture has {0} MP; the limit is {1} MP", "De afbeelding heeft {0} MP; de limiet is {1} MP"},
 	{"The TV could not open the picture. Use JPG or PNG", "De tv kon de afbeelding niet openen. Gebruik JPG of PNG"},
+	{"Sleep timer", "Slaaptimer"},
+	{"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.", "Zet de tv uit na de gekozen tijd, welke app er ook open is. Gaat ook open met OK op de klok van het startscherm."},
+	{"At {0}", "Om {0}"},
+	{"TV power", "Voeding van de tv"},
+	{"The TV did not change the sleep timer", "De tv heeft de slaaptimer niet gewijzigd"},
+	{"The TV switches off at {0}", "De tv gaat uit om {0}"},
+	{"Sleep timer cancelled", "Slaaptimer geannuleerd"},
+	{"This TV has no sleep timer the launcher can set", "Deze tv heeft geen slaaptimer die de launcher kan instellen"},
+	{"Cancel the timer", "Timer annuleren"},
+	{"The TV switches off at {0}. Minutes left: {1}", "De tv gaat uit om {0}. Resterende minuten: {1}"},
+	{"How long until the TV switches off", "Hoe lang tot de tv uitgaat"},
+	{"{0} min", "{0} min"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_NO[] = {
@@ -16127,6 +16379,18 @@ static const Entry LOCALE_NO[] = {
 	{"The picture is {0} MB; the limit is {1} MB", "Bildet er {0} MB; grensen er {1} MB"},
 	{"The picture has {0} MP; the limit is {1} MP", "Bildet har {0} MP; grensen er {1} MP"},
 	{"The TV could not open the picture. Use JPG or PNG", "TV-en kunne ikke åpne bildet. Bruk JPG eller PNG"},
+	{"Sleep timer", "Innsovningstimer"},
+	{"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.", "Slår av TV-en etter tiden du velger, uansett hvilken app som er åpen. Åpnes også med OK på klokken på startskjermen."},
+	{"At {0}", "Kl. {0}"},
+	{"TV power", "TV-ens strøm"},
+	{"The TV did not change the sleep timer", "TV-en endret ikke innsovningstimeren"},
+	{"The TV switches off at {0}", "TV-en slår seg av kl. {0}"},
+	{"Sleep timer cancelled", "Innsovningstimer avbrutt"},
+	{"This TV has no sleep timer the launcher can set", "Denne TV-en har ingen innsovningstimer som launcheren kan stille"},
+	{"Cancel the timer", "Avbryt timeren"},
+	{"The TV switches off at {0}. Minutes left: {1}", "TV-en slår seg av kl. {0}. Minutter igjen: {1}"},
+	{"How long until the TV switches off", "Hvor lenge til TV-en slår seg av"},
+	{"{0} min", "{0} min"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_PL[] = {
@@ -16930,6 +17194,18 @@ static const Entry LOCALE_PL[] = {
 	{"OK opens Home Chooser", "OK otwiera Home Chooser"},
 	{"OK switches this way off", "OK wyłącza ten sposób"},
 	{"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens", "Home Chooser + “{0}”. Ustawienia → Ekran główny → Jak otwiera się launcher"},
+	{"Sleep timer", "Wyłącznik czasowy"},
+	{"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.", "Wyłącza TV po wybranym czasie, niezależnie od otwartej aplikacji. Otwiera się też po naciśnięciu OK na zegarze ekranu głównego."},
+	{"At {0}", "O {0}"},
+	{"TV power", "Zasilanie TV"},
+	{"The TV did not change the sleep timer", "TV nie zmienił wyłącznika czasowego"},
+	{"The TV switches off at {0}", "TV wyłączy się o {0}"},
+	{"Sleep timer cancelled", "Wyłącznik czasowy anulowany"},
+	{"This TV has no sleep timer the launcher can set", "Ten TV nie ma wyłącznika czasowego, który launcher może ustawić"},
+	{"Cancel the timer", "Anuluj wyłącznik czasowy"},
+	{"The TV switches off at {0}. Minutes left: {1}", "TV wyłączy się o {0}. Pozostało minut: {1}"},
+	{"How long until the TV switches off", "Za ile wyłączyć TV"},
+	{"{0} min", "{0} min"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_PT[] = {
@@ -17733,6 +18009,18 @@ static const Entry LOCALE_PT[] = {
 	{"OK opens Home Chooser", "OK abre o Home Chooser"},
 	{"OK switches this way off", "OK desativa esta forma"},
 	{"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens", "Home Chooser + “{0}”. Configurações → Tela inicial → Como o launcher abre"},
+	{"Sleep timer", "Temporizador para desligar"},
+	{"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.", "Desliga a TV passado o tempo escolhido, seja qual for a aplicação aberta. Também se abre com OK no relógio do ecrã inicial."},
+	{"At {0}", "Às {0}"},
+	{"TV power", "Alimentação da TV"},
+	{"The TV did not change the sleep timer", "A TV não alterou o temporizador para desligar"},
+	{"The TV switches off at {0}", "A TV desliga-se às {0}"},
+	{"Sleep timer cancelled", "Temporizador para desligar cancelado"},
+	{"This TV has no sleep timer the launcher can set", "Esta TV não tem um temporizador para desligar que o lançador possa definir"},
+	{"Cancel the timer", "Cancelar o temporizador"},
+	{"The TV switches off at {0}. Minutes left: {1}", "A TV desliga-se às {0}. Minutos restantes: {1}"},
+	{"How long until the TV switches off", "Quanto tempo até a TV se desligar"},
+	{"{0} min", "{0} min"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_RO[] = {
@@ -18440,6 +18728,18 @@ static const Entry LOCALE_RO[] = {
 	{"The picture is {0} MB; the limit is {1} MB", "Imaginea are {0} MB; limita este {1} MB"},
 	{"The picture has {0} MP; the limit is {1} MP", "Imaginea are {0} MP; limita este {1} MP"},
 	{"The TV could not open the picture. Use JPG or PNG", "Televizorul nu a putut deschide imaginea. Folosiți JPG sau PNG"},
+	{"Sleep timer", "Temporizator de oprire"},
+	{"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.", "Oprește televizorul după timpul ales, indiferent ce aplicație este deschisă. Se deschide și cu OK pe ceasul ecranului principal."},
+	{"At {0}", "La {0}"},
+	{"TV power", "Alimentarea televizorului"},
+	{"The TV did not change the sleep timer", "Televizorul nu a schimbat temporizatorul de oprire"},
+	{"The TV switches off at {0}", "Televizorul se va opri la {0}"},
+	{"Sleep timer cancelled", "Temporizator de oprire anulat"},
+	{"This TV has no sleep timer the launcher can set", "Acest televizor nu are un temporizator de oprire pe care lansatorul să îl poată seta"},
+	{"Cancel the timer", "Anulează temporizatorul"},
+	{"The TV switches off at {0}. Minutes left: {1}", "Televizorul se va opri la {0}. Minute rămase: {1}"},
+	{"How long until the TV switches off", "Peste cât timp să se oprească televizorul"},
+	{"{0} min", "{0} min"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_SK[] = {
@@ -19147,6 +19447,18 @@ static const Entry LOCALE_SK[] = {
 	{"The picture is {0} MB; the limit is {1} MB", "Obrázok má {0} MB, limit je {1} MB"},
 	{"The picture has {0} MP; the limit is {1} MP", "Obrázok má {0} MP, limit je {1} MP"},
 	{"The TV could not open the picture. Use JPG or PNG", "Televízor nedokázal obrázok otvoriť. Použite JPG alebo PNG"},
+	{"Sleep timer", "Časovač vypnutia"},
+	{"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.", "Vypne televízor po zvolenom čase, nech je otvorená akákoľvek aplikácia. Otvorí sa aj stlačením OK na hodinách domovskej obrazovky."},
+	{"At {0}", "O {0}"},
+	{"TV power", "Napájanie televízora"},
+	{"The TV did not change the sleep timer", "Televízor časovač vypnutia nezmenil"},
+	{"The TV switches off at {0}", "Televízor sa vypne o {0}"},
+	{"Sleep timer cancelled", "Časovač vypnutia zrušený"},
+	{"This TV has no sleep timer the launcher can set", "Tento televízor nemá časovač vypnutia, ktorý by launcher mohol nastaviť"},
+	{"Cancel the timer", "Zrušiť časovač"},
+	{"The TV switches off at {0}. Minutes left: {1}", "Televízor sa vypne o {0}. Zostáva minút: {1}"},
+	{"How long until the TV switches off", "O koľko sa má televízor vypnúť"},
+	{"{0} min", "{0} min"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_SL[] = {
@@ -19854,6 +20166,18 @@ static const Entry LOCALE_SL[] = {
 	{"The picture is {0} MB; the limit is {1} MB", "Slika ima {0} MB, omejitev je {1} MB"},
 	{"The picture has {0} MP; the limit is {1} MP", "Slika ima {0} MP, omejitev je {1} MP"},
 	{"The TV could not open the picture. Use JPG or PNG", "Televizor ni mogel odpreti slike. Uporabite JPG ali PNG"},
+	{"Sleep timer", "Časovnik za izklop"},
+	{"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.", "Izklopi televizor po izbranem času, ne glede na odprto aplikacijo. Odpre se tudi s tipko OK na uri domačega zaslona."},
+	{"At {0}", "Ob {0}"},
+	{"TV power", "Napajanje televizorja"},
+	{"The TV did not change the sleep timer", "Televizor ni spremenil časovnika za izklop"},
+	{"The TV switches off at {0}", "Televizor se bo izklopil ob {0}"},
+	{"Sleep timer cancelled", "Časovnik za izklop preklican"},
+	{"This TV has no sleep timer the launcher can set", "Ta televizor nima časovnika za izklop, ki bi ga zaganjalnik lahko nastavil"},
+	{"Cancel the timer", "Prekliči časovnik"},
+	{"The TV switches off at {0}. Minutes left: {1}", "Televizor se bo izklopil ob {0}. Preostale minute: {1}"},
+	{"How long until the TV switches off", "Čez koliko časa naj se televizor izklopi"},
+	{"{0} min", "{0} min"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_SR[] = {
@@ -20561,6 +20885,18 @@ static const Entry LOCALE_SR[] = {
 	{"The picture is {0} MB; the limit is {1} MB", "Slika ima {0} MB, ograničenje je {1} MB"},
 	{"The picture has {0} MP; the limit is {1} MP", "Slika ima {0} MP, ograničenje je {1} MP"},
 	{"The TV could not open the picture. Use JPG or PNG", "Televizor nije mogao da otvori sliku. Koristite JPG ili PNG"},
+	{"Sleep timer", "Tajmer za isključivanje"},
+	{"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.", "Isključuje televizor posle izabranog vremena, bez obzira na to koja je aplikacija otvorena. Otvara se i tasterom OK na satu početnog ekrana."},
+	{"At {0}", "U {0}"},
+	{"TV power", "Napajanje televizora"},
+	{"The TV did not change the sleep timer", "Televizor nije promenio tajmer za isključivanje"},
+	{"The TV switches off at {0}", "Televizor će se isključiti u {0}"},
+	{"Sleep timer cancelled", "Tajmer za isključivanje je otkazan"},
+	{"This TV has no sleep timer the launcher can set", "Ovaj televizor nema tajmer za isključivanje koji pokretač može da podesi"},
+	{"Cancel the timer", "Otkaži tajmer"},
+	{"The TV switches off at {0}. Minutes left: {1}", "Televizor će se isključiti u {0}. Preostalo minuta: {1}"},
+	{"How long until the TV switches off", "Za koliko vremena isključiti televizor"},
+	{"{0} min", "{0} min"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_SV[] = {
@@ -21268,6 +21604,18 @@ static const Entry LOCALE_SV[] = {
 	{"The picture is {0} MB; the limit is {1} MB", "Bilden är {0} MB; gränsen är {1} MB"},
 	{"The picture has {0} MP; the limit is {1} MP", "Bilden har {0} MP; gränsen är {1} MP"},
 	{"The TV could not open the picture. Use JPG or PNG", "TV:n kunde inte öppna bilden. Använd JPG eller PNG"},
+	{"Sleep timer", "Insomningstimer"},
+	{"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.", "Stänger av TV:n efter den tid du väljer, oavsett vilken app som är öppen. Öppnas även med OK på klockan på startskärmen."},
+	{"At {0}", "Kl. {0}"},
+	{"TV power", "TV:ns ström"},
+	{"The TV did not change the sleep timer", "TV:n ändrade inte insomningstimern"},
+	{"The TV switches off at {0}", "TV:n stängs av kl. {0}"},
+	{"Sleep timer cancelled", "Insomningstimern avbruten"},
+	{"This TV has no sleep timer the launcher can set", "Den här TV:n har ingen insomningstimer som startprogrammet kan ställa in"},
+	{"Cancel the timer", "Avbryt timern"},
+	{"The TV switches off at {0}. Minutes left: {1}", "TV:n stängs av kl. {0}. Minuter kvar: {1}"},
+	{"How long until the TV switches off", "Hur länge tills TV:n stängs av"},
+	{"{0} min", "{0} min"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_TR[] = {
@@ -22071,6 +22419,18 @@ static const Entry LOCALE_TR[] = {
 	{"OK opens Home Chooser", "OK Home Chooser'ı açar"},
 	{"OK switches this way off", "OK bu yolu kapatır"},
 	{"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens", "Home Chooser + “{0}”. Ayarlar → Ana ekran → Başlatıcı nasıl açılır"},
+	{"Sleep timer", "Uyku zamanlayıcısı"},
+	{"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.", "Hangi uygulama açık olursa olsun, seçtiğiniz süre sonunda TV'yi kapatır. Ana ekrandaki saatin üzerinde OK'a basınca da açılır."},
+	{"At {0}", "Saat {0}"},
+	{"TV power", "TV gücü"},
+	{"The TV did not change the sleep timer", "TV uyku zamanlayıcısını değiştirmedi"},
+	{"The TV switches off at {0}", "TV'nin kapanma saati: {0}"},
+	{"Sleep timer cancelled", "Uyku zamanlayıcısı iptal edildi"},
+	{"This TV has no sleep timer the launcher can set", "Bu TV'de başlatıcının ayarlayabileceği bir uyku zamanlayıcısı yok"},
+	{"Cancel the timer", "Zamanlayıcıyı iptal et"},
+	{"The TV switches off at {0}. Minutes left: {1}", "TV'nin kapanma saati: {0}. Kalan dakika: {1}"},
+	{"How long until the TV switches off", "TV ne kadar sonra kapansın"},
+	{"{0} min", "{0} dk"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_UK[] = {
@@ -22874,6 +23234,18 @@ static const Entry LOCALE_UK[] = {
 	{"OK opens Home Chooser", "OK — відкрити Home Chooser"},
 	{"OK switches this way off", "OK — вимкнути цей спосіб"},
 	{"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens", "Home Chooser + “{0}”. Налаштування → Головний екран → Як відкривається лаунчер"},
+	{"Sleep timer", "Таймер сну"},
+	{"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.", "Вимкне телевізор через вибраний час, хоч би який застосунок був відкритий. Відкривається й натисканням OK на годиннику головного екрана."},
+	{"At {0}", "О {0}"},
+	{"TV power", "Живлення ТВ"},
+	{"The TV did not change the sleep timer", "ТВ не змінив таймер сну"},
+	{"The TV switches off at {0}", "ТВ вимкнеться о {0}"},
+	{"Sleep timer cancelled", "Таймер сну скасовано"},
+	{"This TV has no sleep timer the launcher can set", "На цьому ТВ немає таймера сну, доступного лаунчеру"},
+	{"Cancel the timer", "Скасувати таймер"},
+	{"The TV switches off at {0}. Minutes left: {1}", "ТВ вимкнеться о {0}. Залишилося хвилин: {1}"},
+	{"How long until the TV switches off", "Через скільки вимкнути телевізор"},
+	{"{0} min", "{0} хв"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_VI[] = {
@@ -23581,6 +23953,18 @@ static const Entry LOCALE_VI[] = {
 	{"The picture is {0} MB; the limit is {1} MB", "Ảnh nặng {0} MB; giới hạn là {1} MB"},
 	{"The picture has {0} MP; the limit is {1} MP", "Ảnh có {0} MP; giới hạn là {1} MP"},
 	{"The TV could not open the picture. Use JPG or PNG", "TV không mở được ảnh. Hãy dùng JPG hoặc PNG"},
+	{"Sleep timer", "Hẹn giờ tắt"},
+	{"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.", "Tắt TV sau khoảng thời gian bạn chọn, dù đang mở ứng dụng nào. Cũng mở được bằng OK trên đồng hồ ở màn hình chính."},
+	{"At {0}", "Lúc {0}"},
+	{"TV power", "Nguồn TV"},
+	{"The TV did not change the sleep timer", "TV không thay đổi hẹn giờ tắt"},
+	{"The TV switches off at {0}", "TV sẽ tắt lúc {0}"},
+	{"Sleep timer cancelled", "Đã hủy hẹn giờ tắt"},
+	{"This TV has no sleep timer the launcher can set", "TV này không có hẹn giờ tắt mà trình khởi chạy đặt được"},
+	{"Cancel the timer", "Hủy hẹn giờ"},
+	{"The TV switches off at {0}. Minutes left: {1}", "TV sẽ tắt lúc {0}. Số phút còn lại: {1}"},
+	{"How long until the TV switches off", "Bao lâu nữa thì tắt TV"},
+	{"{0} min", "{0} phút"},
 	{nullptr, nullptr}
 };
 static const Entry LOCALE_ZH[] = {
@@ -24384,6 +24768,18 @@ static const Entry LOCALE_ZH[] = {
 	{"OK opens Home Chooser", "按 OK 打开 Home Chooser"},
 	{"OK switches this way off", "按 OK 关闭此方式"},
 	{"Home Chooser + “{0}”. Settings → Home screen → How the launcher opens", "Home Chooser + “{0}”. 设置 → 主屏幕 → 启动器如何打开"},
+	{"Sleep timer", "睡眠定时器"},
+	{"Switches the TV off after the time you choose, whatever app is open. OK on the clock of the home screen opens it too.", "无论打开哪个应用，到所选时间后都会关闭电视。在主屏幕的时钟上按 OK 也可打开。"},
+	{"At {0}", "{0}"},
+	{"TV power", "电视电源"},
+	{"The TV did not change the sleep timer", "电视没有更改睡眠定时器"},
+	{"The TV switches off at {0}", "电视将于 {0} 关闭"},
+	{"Sleep timer cancelled", "睡眠定时器已取消"},
+	{"This TV has no sleep timer the launcher can set", "这台电视没有启动器可以设置的睡眠定时器"},
+	{"Cancel the timer", "取消定时器"},
+	{"The TV switches off at {0}. Minutes left: {1}", "电视将于 {0} 关闭。剩余分钟：{1}"},
+	{"How long until the TV switches off", "多久后关闭电视"},
+	{"{0} min", "{0}分钟"},
 	{nullptr, nullptr}
 };
 static const Locale LOCALES[] = {

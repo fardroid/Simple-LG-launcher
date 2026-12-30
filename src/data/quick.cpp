@@ -14,6 +14,7 @@ const std::vector<QuickSetting> &quick_settings () {
 		{"sound", "sound", "soundMode", {"personalized", "aiSoundPlus", "standard", "movie", "news", "sports", "music", "game"}},
 		{"energy", "picture", "energySaving", {"auto", "off", "min", "med", "max"}},
 		{"runningapps", "", "", {}},
+		{"sleep", "", "", {}},
 		{"screenoff", "", "", {}},
 		{"tvsettings", "", "", {}},
 	};
@@ -30,6 +31,7 @@ std::string quick_label (const std::string &id) {
 	if (id == "sound") return tr("Sound mode", "Режим звука");
 	if (id == "energy") return tr("Energy saving", "Энергосбережение");
 	if (id == "runningapps") return tr("Running Apps", "Запущенные приложения");
+	if (id == "sleep") return tr("Sleep timer", "Таймер сна");
 	if (id == "screenoff") return tr("Screen off", "Выключить экран");
 	return tr("All TV settings", "Все настройки ТВ");
 }
