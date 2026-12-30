@@ -1,4 +1,20 @@
 {
+	"2.8.3": {
+		"en": [
+			"20 MB less video memory: more room for your apps, and a smaller download",
+			"Photos up to 120 megapixels as wallpaper, always the right way up",
+			"The slideshow keeps going while you change the pictures from your phone",
+			"A new version starts as soon as it is installed; if the TV turns it down, you see why",
+			"The way the launcher opens follows Home Chooser by itself"
+		],
+		"ru": [
+			"На 20 МБ меньше видеопамяти: больше места приложениям, и сам пакет легче",
+			"Фото до 120 мегапикселей на обои, всегда в правильном положении",
+			"Слайд-шоу не прерывается, пока вы меняете картинки с телефона",
+			"Новая версия запускается сразу после установки, а если ТВ её не принял, видно почему",
+			"Список способов открытия сам следует за Home Chooser"
+		]
+	},
 	"2.8.2": {
 		"en": [
 			"Your apps' icons are there almost at once when the launcher starts",

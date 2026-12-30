@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.8.3
+
+**Lighter, quicker to tell you things, and at home with every photo you own.**
+
+- **Lighter on your TV.** The launcher needs 20 MB less video memory, so there is more of it for your apps, and the download is smaller.
+- **Your biggest photos as wallpaper.** Ordinary JPEGs up to 120 megapixels and 40 MB, straight from a phone or a camera, and always the right way up. If a picture cannot be shown, the launcher tells you why.
+- **A slideshow that keeps going** while you change the pictures from your phone.
+- **Updates that speak up.** The new version is on the screen as soon as it is installed, in every way of opening the launcher. If the TV turns an update down, you see its reason in seconds.
+- **Always in step with Home Chooser.** Switch it on or off, and *How the launcher opens* follows by itself.
+- **Good neighbours.** With another launcher in LG Home's place, the Swap leaves it alone and says so.
+- **HDMI through a soundbar or receiver.** The launcher asks the TV for the player behind it, the way LG's own input list does.
+- **More at home on older TVs.** The Helper knows the Home button of more remotes, and large app icons and calendar files are read whole.
+
 ## 2.8.2
 
 **Your apps, there the moment the launcher is.**
