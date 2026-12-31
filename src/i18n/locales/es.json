@@ -471,7 +471,6 @@
 	"A full restart of the TV, not standby. Takes about a minute.": "Un reinicio completo del TV, no el modo de espera. Tarda alrededor de un minuto.",
 	"Picture mode": "Modo de imagen",
 	"Sound mode": "Modo de sonido",
-	"Energy saving": "Ahorro de energía",
 	"Screen off": "Pantalla apagada",
 	"All TV settings": "Todos los ajustes del TV",
 	"Personal": "Personal",
@@ -484,8 +483,6 @@
 	"Expert (bright room)": "Experto (sala luminosa)",
 	"Expert (dark room)": "Experto (sala oscura)",
 	"Music": "Música",
-	"Minimum": "Mínimo",
-	"Maximum": "Máximo",
 	"Restart the TV?": "¿Reiniciar el TV?",
 	"The TV switches off and starts again, which takes about a minute.": "El TV se apagará y volverá a encenderse; tarda alrededor de un minuto.",
 	"Restart": "Reiniciar",
@@ -810,5 +807,15 @@
 	"Cancel the timer": "Cancelar el temporizador",
 	"The TV switches off at {0}. Minutes left: {1}": "El TV se apagará a las {0}. Minutos restantes: {1}",
 	"How long until the TV switches off": "Cuánto falta para que se apague el TV",
-	"{0} min": "{0} min"
+	"{0} min": "{0} min",
+	"The TV switches off in a minute": "El TV se apagará en un minuto",
+	"Press OK to keep it on": "Pulsa OK para mantenerlo encendido",
+	"The TV did not switch off": "El TV no se ha apagado",
+	"Auto off": "Apagado automático",
+	"Auto off when idle": "Apagado automático por inactividad",
+	"Switches the TV off when the remote is not touched and there is no video or sound; not on the inputs or in live TV.": "Apaga el TV cuando no se toca el mando y no hay vídeo ni sonido; no actúa en las entradas ni en la TV en directo.",
+	"Auto Power Off (LG)": "Apagado automático (LG)",
+	"The TV's own setting: switches it off when the remote is not touched for this long, even in the middle of a film.": "Ajuste del propio TV: lo apaga si no se toca el mando durante este tiempo, incluso en mitad de una película.",
+	"Press any button to keep it on": "Pulsa cualquier botón para mantenerlo encendido",
+	"The TV did not change its setting": "El TV no ha cambiado su ajuste"
 }

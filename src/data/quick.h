@@ -1,5 +1,5 @@
-// Quick settings (Down from the row of apps): the TV's picture mode, sound mode and energy saving changed in one press, the sleep
-// timer, the screen switched off, and the TV's own menus. The values are the TV's (com.webos.settingsservice): which of them a model has is not
+// Quick settings (Down from the row of apps): the TV's picture mode and sound mode changed in one press, the sleep
+// timer, switching off when idle, the screen switched off, and the TV's own menus. The values are the TV's (com.webos.settingsservice): which of them a model has is not
 // the same on every model: the TV lists its own (getSystemSettingDesc, those shown in its menu), and a change still goes on past one
 // the TV refuses.
 #pragma once
@@ -9,7 +9,7 @@
 #include <vector>
 
 struct QuickSetting {
-	std::string id;          // picture sound energy runningapps sleep screenoff tvsettings
+	std::string id;          // picture sound runningapps sleep idleoff screenoff tvsettings
 	std::string category;    // the TV's settings category ("picture", "sound"); empty: an action
 	std::string key;         // its key ("pictureMode")
 	std::vector<std::string> values;     // the values tried, in order, when the TV does not list its own

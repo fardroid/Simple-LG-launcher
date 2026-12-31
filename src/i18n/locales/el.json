@@ -369,7 +369,6 @@
 	"A full restart of the TV, not standby. Takes about a minute.": "Πλήρης επανεκκίνηση της τηλεόρασης, όχι αναμονή. Διαρκεί περίπου ένα λεπτό.",
 	"Picture mode": "Τύπος εικόνας",
 	"Sound mode": "Τύπος ήχου",
-	"Energy saving": "Εξοικονόμηση",
 	"Screen off": "Σβήσιμο οθόνης",
 	"All TV settings": "Όλες οι ρυθμίσεις",
 	"Personal": "Προσωπική",
@@ -382,8 +381,6 @@
 	"Expert (bright room)": "Ειδικός (φωτεινό δωμάτιο)",
 	"Expert (dark room)": "Ειδικός (σκοτεινό δωμάτιο)",
 	"Music": "Μουσική",
-	"Minimum": "Ελάχιστο",
-	"Maximum": "Μέγιστο",
 	"Restart the TV?": "Επανεκκίνηση της τηλεόρασης;",
 	"The TV switches off and starts again, which takes about a minute.": "Η τηλεόραση σβήνει και ξεκινά ξανά, κάτι που διαρκεί περίπου ένα λεπτό.",
 	"Restart": "Επανεκκίνηση",
@@ -714,5 +711,15 @@
 	"Cancel the timer": "Ακύρωση χρονοδιακόπτη",
 	"The TV switches off at {0}. Minutes left: {1}": "Η τηλεόραση θα σβήσει στις {0}. Λεπτά που απομένουν: {1}",
 	"How long until the TV switches off": "Σε πόση ώρα να σβήσει η τηλεόραση",
-	"{0} min": "{0} λεπ."
+	"{0} min": "{0} λεπ.",
+	"The TV switches off in a minute": "Η τηλεόραση θα σβήσει σε ένα λεπτό",
+	"Press OK to keep it on": "Πατήστε OK για να μείνει ανοιχτή",
+	"The TV did not switch off": "Η τηλεόραση δεν έσβησε",
+	"Auto off": "Αυτόματο σβήσιμο",
+	"Auto off when idle": "Αυτόματο σβήσιμο σε αδράνεια",
+	"Switches the TV off when the remote is not touched and there is no video or sound; not on the inputs or in live TV.": "Σβήνει την τηλεόραση όταν δεν αγγίζετε το τηλεχειριστήριο και δεν υπάρχει βίντεο ή ήχος· όχι στις εισόδους και στη ζωντανή TV.",
+	"Auto Power Off (LG)": "Αυτόματη απενεργοποίηση (LG)",
+	"The TV's own setting: switches it off when the remote is not touched for this long, even in the middle of a film.": "Ρύθμιση της ίδιας της τηλεόρασης: τη σβήνει αν δεν αγγίξετε το τηλεχειριστήριο για τόση ώρα, ακόμα και στη μέση ταινίας.",
+	"Press any button to keep it on": "Πατήστε οποιοδήποτε κουμπί για να μείνει ανοιχτή",
+	"The TV did not change its setting": "Η τηλεόραση δεν άλλαξε τη ρύθμισή της"
 }

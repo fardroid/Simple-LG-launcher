@@ -471,7 +471,6 @@
 	"A full restart of the TV, not standby. Takes about a minute.": "대기 모드가 아닌 TV의 완전한 재시작입니다. 약 1분 걸립니다.",
 	"Picture mode": "영상 모드",
 	"Sound mode": "사운드 모드",
-	"Energy saving": "에너지 절약",
 	"Screen off": "화면 끄기",
 	"All TV settings": "모든 TV 설정",
 	"Personal": "개인",
@@ -484,8 +483,6 @@
 	"Expert (bright room)": "전문가(밝은 방)",
 	"Expert (dark room)": "전문가(어두운 방)",
 	"Music": "음악",
-	"Minimum": "최소",
-	"Maximum": "최대",
 	"Restart the TV?": "TV를 다시 시작할까요?",
 	"The TV switches off and starts again, which takes about a minute.": "TV가 꺼졌다가 다시 켜지며 약 1분 걸립니다.",
 	"Restart": "다시 시작",
@@ -810,5 +807,15 @@
 	"Cancel the timer": "타이머 취소",
 	"The TV switches off at {0}. Minutes left: {1}": "TV가 {0}에 꺼집니다. 남은 시간(분): {1}",
 	"How long until the TV switches off": "TV가 꺼질 때까지의 시간",
-	"{0} min": "{0}분"
+	"{0} min": "{0}분",
+	"The TV switches off in a minute": "TV가 1분 후에 꺼집니다",
+	"Press OK to keep it on": "계속 켜 두려면 OK를 누르세요",
+	"The TV did not switch off": "TV가 꺼지지 않았습니다",
+	"Auto off": "자동 꺼짐",
+	"Auto off when idle": "미사용 시 자동 꺼짐",
+	"Switches the TV off when the remote is not touched and there is no video or sound; not on the inputs or in live TV.": "리모컨을 건드리지 않고 영상도 소리도 없으면 TV를 끕니다. 외부 입력과 실시간 방송에는 적용되지 않습니다.",
+	"Auto Power Off (LG)": "TV 자동 꺼짐 (LG)",
+	"The TV's own setting: switches it off when the remote is not touched for this long, even in the middle of a film.": "TV 자체 설정: 이 시간 동안 리모컨을 건드리지 않으면 영화 중간이라도 끕니다.",
+	"Press any button to keep it on": "계속 켜 두려면 아무 버튼이나 누르세요",
+	"The TV did not change its setting": "TV가 설정을 변경하지 않았습니다"
 }

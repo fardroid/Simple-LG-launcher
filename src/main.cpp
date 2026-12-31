@@ -11,6 +11,7 @@
 #include "data/phone.h"
 #include "data/prefs.h"
 #include "data/homemode.h"
+#include "data/idle_off.h"
 #include "data/inputs.h"
 #include "data/quick.h"
 #include "data/sleep_timer.h"
@@ -144,7 +145,11 @@ struct App {
 	std::string menu_key;            // the tile it is for
 	Notices notices;                 // the banners at the top, over every screen
 	Saver saver;                     // the screen saver over the home screen
-	double last_input = 0;           // the last key, pointer move or click (the screen saver counts from it)
+	double last_input = 0;           // the last key, pointer move or click (the screen saver and idle_off count from it)
+	IdleOff idle_off;                // the TV switched off after a while without one
+	std::optional<TvIdle> tv_idle;   // the TV's own switching off without the remote (none: it has none, or it is not read yet)
+	bool idle_busy = false;          // it is being set
+	bool tv_on = true;               // the TV is not in standby (getPowerState), where the launcher stays loaded and its clock runs on
 	bool wallpaper_chosen = false;   // the wallpaper was just chosen: a picture of it that cannot be shown is said, once
 	bool mode_asking = false;        // Home Chooser's choice is being asked for (watch_mode)
 	double mode_watch = 0;           // and when it is next
@@ -156,7 +161,7 @@ struct App {
 	bool over_dirty = false;         // to be drawn again too, but nothing under the dialogs and the quick settings changed
 	bool dirty = true, running = true, front = true;
 	Passage passage;             // the motion of opening an app and of coming back
-	std::string behind;          // the app that is, or was last, over the launcher: it closes into its tile
+	std::string behind;          // the app over the launcher: it closes into its tile; "" once the launcher is back, and when the TV goes off
 	std::string opened_app, opened_tile;      // the app opened last from a tile, and that tile's key (a pinned web page's is not its app's)
 	std::string over;            // what the TV says is in front now (empty: nothing)
 	double raise_at = -1;        // Home was pressed and the app's last screen is being taken: the window comes to the front by then
@@ -821,6 +826,7 @@ SystemInfo system_info () {
 	info.home_mode = way_on(app.home_mode);
 	info.sleep_at = sleep_end_text();
 	info.no_sleep_timer = app.no_sleep_timer;
+	info.tv_idle_hours = app.tv_idle ? app.tv_idle->now : -1;
 	// a photo of the collection goes by its title, not its file name (m246aac5f.jpg)
 	if (app.cfg.wallpaper.mode == "image")
 		if (const CollectionPhoto *p = app.collection.photo(app.collection.id_of(app.cfg.wallpaper.path))) info.picture_title = p->title;
@@ -1331,6 +1337,10 @@ void reset_launcher ();
 void restart_tv ();
 void open_sleep_timer ();
 void refresh_sleep ();
+void open_idle_off ();
+void open_tv_idle ();
+void sync_idle_apps ();
+void refresh_idle ();
 /** Does the TV keep the Home app way's start-up rules in memory (it read them at its last full start)? */
 bool rules_in_memory () { return file_exists(rules_mark_file(APP_ID)); }
 void uninstall_launcher ();
@@ -1357,6 +1367,8 @@ void change_option (const std::string &id, Press press) {
 		}
 
 		else if (id == "sleepTimer") open_sleep_timer();
+		else if (id == "idleOff") open_idle_off();
+		else if (id == "tvIdleOff") open_tv_idle();
 		else if (id == "update") update_pressed();
 		else if (id == "arrange") {
 			// out of Settings onto the home screen, in the edit mode of the widgets
@@ -1935,13 +1947,14 @@ void read_quick_values () {
 }
 
 void setup_quick () {
-	app.home.on_quick = [] { app.quick.open(now_ms()); read_quick_values(); refresh_sleep(); app.dirty = true; };
+	app.home.on_quick = [] { app.quick.open(now_ms()); read_quick_values(); refresh_sleep(); refresh_idle(); app.dirty = true; };
 	app.quick.on_close = [] { app.quick.close(now_ms()); app.dirty = true; };
 	app.quick.on_activate = [] (const std::string &id) {
 		double now = now_ms();
 		if (id == "tvsettings") { app.quick.close(now); launch_system_settings(); return; }
 		if (id == "runningapps") { open_running_apps(); return; }
 		if (id == "sleep") { open_sleep_timer(); return; }
+		if (id == "idleoff") { open_idle_off(); return; }
 		if (id == "screenoff") {
 			// the picture off, the sound on: the TV's power service (energySaving "screen_off" is not on this model); the TV
 			// itself turns it back on at a key
@@ -2050,12 +2063,96 @@ void open_sleep_timer () {
 	});
 }
 
+// ---------- switching off by itself (data/idle_off.h): Settings → Home screen, and the first one in the quick settings ----------
+
+std::string idle_title () { return tr("The TV switches off in a minute", "ТВ выключится через минуту"); }
+
+/** The count in the apps runs with the setting and in the language as they are now; nothing is done when it already does. */
+void sync_idle_apps () {
+	std::string cmd = idle_apps_command(APP_ID, RUN_ID, app.cfg.idleOffMinutes, idle_title() + ". " + tr("Press any button to keep it on", "Чтобы не выключать, нажмите любую кнопку"));
+	static std::string running;
+	if (cmd == running) return;
+	running = cmd;
+	run_background([cmd] { logf("auto off in the apps: %s", hbc_exec(cmd, 10000).substr(0, 60).c_str()); });
+}
+
+void show_idle () {
+	app.quick.set_idle_off(idle_minutes_text(app.cfg.idleOffMinutes));
+	refresh_settings();
+	app.dirty = true;
+}
+
+std::optional<TvIdle> read_idle () {
+	const std::string payload = json({{"category", TV_IDLE_CATEGORY}, {"keys", {TV_IDLE_KEY}}}).dump();
+	std::string now = settings_call("getSystemSettings", payload, reply_ok);
+	return tv_idle(now, settings_call("getSystemSettingDesc", payload, reply_ok));
+}
+
+void refresh_idle () {
+	run_background([] { auto tv = read_idle(); post_main([tv] { if (!app.idle_busy) { app.tv_idle = tv; show_idle(); } }); });
+}
+
+void set_idle (int minutes) {
+	UserConfig next = app.cfg;
+	next.idleOffMinutes = minutes;
+	update_config(next);
+	sync_idle_apps();
+	show_idle();
+	notify(NoticeKind::done, tr("Auto off", "Автовыключение"), idle_minutes_text(minutes));
+}
+
+/** The TV's own; what it then has is read back, and said. */
+void set_tv_idle (int hours) {
+	if (app.idle_busy) return;
+	app.idle_busy = true;
+	run_background([hours] {
+		hbc_exec(set_command(TV_IDLE_CATEGORY, TV_IDLE_KEY, std::to_string(hours)), 8000);
+		SDL_Delay(400);
+		auto tv = read_idle();
+		logf("the TV's own switching off: %d h asked for, %d now", hours, tv ? tv->now : -1);
+		post_main([hours, tv] {
+			app.idle_busy = false;
+			if (tv) app.tv_idle = tv;
+			show_idle();
+			if (tv && tv->now == hours) notify(NoticeKind::done, tr("Auto Power Off (LG)", "Автоотключение питания (LG)"), idle_hours_text(hours));
+			else notify(NoticeKind::error, tr("The TV did not change its setting", "ТВ не изменил свою настройку"));
+		});
+	});
+}
+
+void idle_list (const std::string &title, const std::string &hint, const std::string &prefix, const std::vector<int> &values, int now, std::string (*text) (int)) {
+	std::vector<AppMenu::Row> rows;
+	for (int v : values) {
+		rows.emplace_back(prefix + std::to_string(v), text(v));
+		if (v == now) rows.back().glyph = "check-bold";
+	}
+	app.menu.open_list(title, hint, std::move(rows), now_ms(), prefix + std::to_string(now));
+	app.dirty = true;
+}
+
+void open_idle_off () {
+	if (active_menu()) return;
+	if (app.quick.is_open()) app.quick.close(now_ms());
+	idle_list(tr("Auto off when idle", "Автовыключение при бездействии"), tr("Switches the TV off when the remote is not touched and there is no video or sound; not on the inputs or in live TV.",
+		"Выключит ТВ, если пульт не трогали и нет ни видео, ни звука; на входах и в прямом эфире не действует."), "idle:", IDLE_OFF_MINUTES, app.cfg.idleOffMinutes, idle_minutes_text);
+}
+
+void open_tv_idle () {
+	if (active_menu() || !app.tv_idle) return;
+	std::vector<int> hours = {0};
+	hours.insert(hours.end(), app.tv_idle->hours.begin(), app.tv_idle->hours.end());
+	idle_list(tr("Auto Power Off (LG)", "Автоотключение питания (LG)"), tr("The TV's own setting: switches it off when the remote is not touched for this long, even in the middle of a film.",
+		"Настройка самого ТВ: выключит его, если столько времени не трогать пульт, даже посреди фильма."), "tv:", hours, app.tv_idle->now, idle_hours_text);
+}
+
 void setup_sleep_timer () {
 	app.home.on_clock = open_sleep_timer;
 	app.menu.on_select = [] (const std::string &key) {
 		app.menu.close();
 		app.dirty = true;
-		set_sleep(std::atoi(key.c_str()));
+		if (key.rfind("idle:", 0) == 0) set_idle(std::atoi(key.c_str() + 5));
+		else if (key.rfind("tv:", 0) == 0) set_tv_idle(std::atoi(key.c_str() + 3));
+		else set_sleep(std::atoi(key.c_str()));
 	};
 }
 
@@ -2066,6 +2163,7 @@ void open_settings () {
 	app.settings.open(now_ms());
 	read_mode();
 	refresh_sleep();
+	refresh_idle();
 	app.dirty = true;
 }
 
@@ -2353,7 +2451,7 @@ void on_activate (const TileModel &t) {
  *  the download), "update:install" that and Install answered by itself; "keys:R,R,OK,BACK" presses keys of the remote on the screen
  *  that is open (L R U D OK BACK; OKH holds OK down for 0.8 s), one after another as the remote would; "zoom" the selected
  *  tile grows as when it opens, with nothing opened; "restart-notice" shows the home screen as when the TV needs a restart
- *  (in the launcher only, until the way of opening is read again: the TV is not changed). */
+ *  (in the launcher only, until the way of opening is read again: the TV is not changed); "idle:840" counts as 840 s without a key. */
 void start_saver (double now);
 
 // the test keys still to press, each at its time (keys: in the launch's parameters)
@@ -2361,6 +2459,7 @@ std::deque<std::pair<double, SDL_Event>> test_keys;
 
 void test_open (const std::string &what) {
 	if (what == "saver") { start_saver(now_ms()); return; }
+	if (what.rfind("idle:", 0) == 0) { app.last_input = now_ms() - std::atoi(what.c_str() + 5) * 1000.0; return; }
 	if (what == "zoom") { app.passage.leave(now_ms()); app.home.set_open(app.home.selected_key()); return; }
 	if (what == "restart-notice") {
 		if (!app.home_mode) app.home_mode = HomeModeInfo();
@@ -2426,6 +2525,7 @@ void lifecycle (const std::string &msg) {
 		// Home (as the TV's Home app it comes as this relaunch, not as a key): the widget in hand glides back, the edit mode ends
 		if (!keys) { app.home.end_arrange(now_ms(), true); close_screens(); }
 		app.home.wake();
+		app.last_input = now_ms();
 		bool card = false;
 		if (app.passage.away()) { card = aim_card(); app.passage.aim(card); }      // what was open over the home screen is closed now
 		// Home over an app: its last screen is taken first, the card is drawn with it, and only then the window comes to the front
@@ -2478,10 +2578,40 @@ void end_saver (double now, bool at_once) {
 	app.dirty = true;
 }
 
-// Any key, pointer move or click: while the screen saver shows, it only wakes it (true: used up).
+/** The launcher is in front of a TV that is on: the time without a key counts towards switching it off. */
+bool idle_counts () { return app.front && app.tv_on && app.mode_busy.empty(); }
+
+/** A minute's warning, then the TV goes off (data/idle_off.h). A key meanwhile takes the banner away. */
+void idle_tick (double now) {
+	const bool warned = app.idle_off.warning();
+	const IdleOff::Step step = app.idle_off.tick(now, app.last_input, app.cfg.idleOffMinutes, idle_counts());
+	if (step == IdleOff::Step::warn) {
+		logf("idle for %d min: the TV goes off in a minute", app.cfg.idleOffMinutes);
+		app.notices.show(NoticeKind::info, idle_title(), tr("Press OK to keep it on", "Чтобы не выключать, нажмите OK"), now, IdleOff::WARN_MS);
+		app.dirty = true;
+	} else if (step == IdleOff::Step::off) {
+		run_background([] {
+			logf("idle: switching the TV off: %s", hbc_exec(idle_off_command(), 10000).substr(0, 200).c_str());
+			// by whether it is still on, not by the reply: a TV going off may cut the reply short
+			std::this_thread::sleep_for(std::chrono::seconds(5));
+			post_main([] { if (idle_counts()) notify(NoticeKind::error, tr("The TV did not switch off", "ТВ не выключился")); });
+		});
+	} else if (warned && !app.idle_off.warning()) {
+		logf("idle: the TV stays on");
+		app.notices.drop(idle_title(), now);
+		app.dirty = true;
+	}
+}
+
+// Any key, pointer move or click: while the screen saver shows, it only wakes it, and while the TV is about to switch off, it only
+// keeps it on (true: used up).
 bool saver_input (double now, int key = -1) {
 	app.last_input = now;
-	if (!app.saver.showing(now)) return false;
+	if (!app.saver.showing(now)) {
+		if (!app.idle_off.warning()) return false;
+		if (key >= 0) app.swallowed.insert(key);
+		return true;
+	}
 	end_saver(now, false);
 	if (app.cfg.navSound) sound::prepare();
 	if (key >= 0) app.swallowed.insert(key);
@@ -2839,6 +2969,22 @@ int main (int argc, char **argv) {
 		if (!ours && after_app) launch_app(RUN_ID);
 	});
 
+	// Off by the remote with the launcher in front, the TV keeps it running in standby: that time does not count
+	luna_subscribe("luna://com.webos.service.tvpower/power/getPowerState", "{\"subscribe\":true}", [] (const std::string &r) {
+		json j = json::parse(r, nullptr, false);
+		if (!j.is_object() || !j.contains("state") || !j["state"].is_string()) return;
+		std::string state = j["state"].get<std::string>();
+		bool on = state == "Active" || state.rfind("Screen", 0) == 0;
+		if (on != app.tv_on) logf("power: %s", state.c_str());
+		if (on && !app.tv_on) app.last_input = now_ms();
+		app.tv_on = on;
+		// switched off with an app open: the TV may come on with the launcher, which does not come back from that app then
+		if (!on) {
+			app.behind.clear();
+			if (app.passage.away()) { app.passage.aim(aim_card()); app.dirty = true; }
+		}
+	});
+
 	if (argc > 1 && strstr(argv[1], "\"open\":\"")) {
 		std::string what(strstr(argv[1], "\"open\":\"") + 8);
 		test_open(what.substr(0, what.find('"')));
@@ -2875,7 +3021,7 @@ int main (int argc, char **argv) {
 		quote_tick(now);
 		if (app.home.tick(now)) app.dirty = true;
 		if (app.raise_at >= 0 && now >= app.raise_at) { logf("the app's last screen is late: not waited for"); raise_window(); }
-		if (app.sleep_at >= 0 && now >= app.sleep_at) { app.sleep_at = -1; if (app.front) refresh_sleep(); }
+		if (app.sleep_at >= 0 && now >= app.sleep_at) { app.sleep_at = -1; sync_idle_apps(); if (app.front) { refresh_sleep(); refresh_idle(); } }
 		if (app.icons_at >= 0 && now >= app.icons_at) { app.icons_at = -1; refresh_icons(); }
 		if (app.pictures_at >= 0 && now >= app.pictures_at) {
 			app.pictures_at = -1;
@@ -2904,6 +3050,8 @@ int main (int argc, char **argv) {
 		// the screen saver after the time set without a key
 		double saver_due = saver_allowed() && !app.saver.showing(now) ? app.last_input + app.cfg.saverMinutes * 60000.0 : -1;
 		if (saver_due >= 0 && now >= saver_due) { start_saver(now); moving = true; saver_due = -1; }
+		idle_tick(now);
+		const double idle_due = app.idle_off.next(app.last_input, app.cfg.idleOffMinutes, idle_counts());
 		const bool watched = mode_watched();
 		if (watched) watch_mode(now);
 		// sleep until an event, the next minute or the next slideshow step; while something moves, no sleep (vsync paces it)
@@ -2934,7 +3082,7 @@ int main (int argc, char **argv) {
 			if (demo && demo_step < demo_keys.size()) until = std::min(until, std::max(1.0, demo_next - now));
 			if (!test_keys.empty()) until = std::min(until, std::max(1.0, test_keys.front().first - now));
 			if (watched && !app.mode_asking) until = std::min(until, std::max(1.0, app.mode_watch - now + 1));
-			if (saver_due >= 0) until = std::min(until, std::max(1.0, saver_due - now + 1));
+			for (double at : {saver_due, idle_due}) if (at >= 0) until = std::min(until, std::max(1.0, at - now + 1));
 			timeout = (int)std::max(1.0, std::min(until, 60000.0));
 		}
 		while (!test_keys.empty() && test_keys.front().first <= now_ms()) { SDL_PushEvent(&test_keys.front().second); test_keys.pop_front(); }
@@ -3028,7 +3176,15 @@ int main (int argc, char **argv) {
 					for (auto &e : WINDOW_EVENTS) if (e.first == ev.window.event) logf("window: %s", e.second);
 					if (ev.window.event == SDL_WINDOWEVENT_MINIMIZED || ev.window.event == SDL_WINDOWEVENT_HIDDEN) app.passage.hide(aim_card());
 					else if (ev.window.event == SDL_WINDOWEVENT_FOCUS_LOST) app.passage.cover();
-					else if (ev.window.event == SDL_WINDOWEVENT_RESTORED || ev.window.event == SDL_WINDOWEVENT_SHOWN || ev.window.event == SDL_WINDOWEVENT_FOCUS_GAINED) { app.raise_at = -1; app.raise_next = false; app.passage.back(now); }
+					else if (ev.window.event == SDL_WINDOWEVENT_RESTORED || ev.window.event == SDL_WINDOWEVENT_SHOWN || ev.window.event == SDL_WINDOWEVENT_FOCUS_GAINED) {
+						app.raise_at = -1;
+						app.raise_next = false;
+						const bool card = app.passage.open(now) > 0;
+						if (app.passage.back(now)) logf("back: %s", card ? ("into the tile of " + app.behind).c_str() : "from black");
+						// no app is over the launcher now: the window also goes away when the TV is switched off, and that is no way back
+						// from the app that was open last
+						app.behind.clear();
+					}
 					if (ev.window.event == SDL_WINDOWEVENT_FOCUS_GAINED || ev.window.event == SDL_WINDOWEVENT_SHOWN) {
 						if (!app.front) { mark_alive(); if (AS_HOME || app.helper_on) app.name_at = now + 3000; }
 						if (!app.front && updated_on_disk()) {

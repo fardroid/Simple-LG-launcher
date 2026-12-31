@@ -471,7 +471,6 @@
 	"A full restart of the TV, not standby. Takes about a minute.": "Pełne ponowne uruchomienie TV, nie tryb czuwania. Trwa około minuty.",
 	"Picture mode": "Tryb obrazu",
 	"Sound mode": "Tryb dźwięku",
-	"Energy saving": "Oszczędzanie energii",
 	"Screen off": "Ekran wyłączony",
 	"All TV settings": "Wszystkie ustawienia TV",
 	"Personal": "Osobisty",
@@ -484,8 +483,6 @@
 	"Expert (bright room)": "Ekspert (jasne pomieszczenie)",
 	"Expert (dark room)": "Ekspert (ciemne pomieszczenie)",
 	"Music": "Muzyka",
-	"Minimum": "Minimum",
-	"Maximum": "Maksimum",
 	"Restart the TV?": "Uruchomić TV ponownie?",
 	"The TV switches off and starts again, which takes about a minute.": "TV wyłączy się i włączy ponownie, co potrwa około minuty.",
 	"Restart": "Uruchom ponownie",
@@ -810,5 +807,15 @@
 	"Cancel the timer": "Anuluj wyłącznik czasowy",
 	"The TV switches off at {0}. Minutes left: {1}": "TV wyłączy się o {0}. Pozostało minut: {1}",
 	"How long until the TV switches off": "Za ile wyłączyć TV",
-	"{0} min": "{0} min"
+	"{0} min": "{0} min",
+	"The TV switches off in a minute": "TV wyłączy się za minutę",
+	"Press OK to keep it on": "Naciśnij OK, aby pozostał włączony",
+	"The TV did not switch off": "TV się nie wyłączył",
+	"Auto off": "Autowyłączanie",
+	"Auto off when idle": "Autowyłączanie przy bezczynności",
+	"Switches the TV off when the remote is not touched and there is no video or sound; not on the inputs or in live TV.": "Wyłącza TV, gdy nikt nie dotyka pilota i nie ma obrazu wideo ani dźwięku; nie działa na wejściach i w telewizji na żywo.",
+	"Auto Power Off (LG)": "Automatyczne wyłączenie (LG)",
+	"The TV's own setting: switches it off when the remote is not touched for this long, even in the middle of a film.": "Ustawienie samego TV: wyłącza go, gdy tak długo nikt nie dotyka pilota, nawet w środku filmu.",
+	"Press any button to keep it on": "Naciśnij dowolny przycisk, aby pozostał włączony",
+	"The TV did not change its setting": "TV nie zmienił swojego ustawienia"
 }

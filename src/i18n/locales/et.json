@@ -369,7 +369,6 @@
 	"A full restart of the TV, not standby. Takes about a minute.": "Teleri täielik taaskäivitus, mitte ooterežiim. Võtab umbes minuti.",
 	"Picture mode": "Pildirežiim",
 	"Sound mode": "Helirežiim",
-	"Energy saving": "Energiasääst",
 	"Screen off": "Ekraan välja",
 	"All TV settings": "Kõik teleri seaded",
 	"Personal": "Isiklik",
@@ -382,8 +381,6 @@
 	"Expert (bright room)": "Ekspert (valge ruum)",
 	"Expert (dark room)": "Ekspert (pime ruum)",
 	"Music": "Muusika",
-	"Minimum": "Minimaalne",
-	"Maximum": "Maksimaalne",
 	"Restart the TV?": "Kas taaskäivitada teler?",
 	"The TV switches off and starts again, which takes about a minute.": "Teler lülitub välja ja käivitub uuesti, see võtab umbes minuti.",
 	"Restart": "Taaskäivita",
@@ -714,5 +711,15 @@
 	"Cancel the timer": "Tühista taimer",
 	"The TV switches off at {0}. Minutes left: {1}": "Teler lülitub välja kell {0}. Minuteid jäänud: {1}",
 	"How long until the TV switches off": "Kui kaua teleri väljalülitumiseni",
-	"{0} min": "{0} min"
+	"{0} min": "{0} min",
+	"The TV switches off in a minute": "Teler lülitub minuti pärast välja",
+	"Press OK to keep it on": "Sisselülitatuna hoidmiseks vajutage OK",
+	"The TV did not switch off": "Teler ei lülitunud välja",
+	"Auto off": "Automaatne väljalülitus",
+	"Auto off when idle": "Automaatne väljalülitus jõudeolekul",
+	"Switches the TV off when the remote is not touched and there is no video or sound; not on the inputs or in live TV.": "Lülitab teleri välja, kui pulti ei puudutata ning pole videot ega heli; ei kehti sisenditele ja otse-TV-le.",
+	"Auto Power Off (LG)": "Automaatne väljalülitus (LG)",
+	"The TV's own setting: switches it off when the remote is not touched for this long, even in the middle of a film.": "Teleri enda seade: lülitab selle välja, kui pulti pole nii kaua puudutatud, isegi keset filmi.",
+	"Press any button to keep it on": "Sisselülitatuna hoidmiseks vajutage mis tahes nuppu",
+	"The TV did not change its setting": "Teler ei muutnud oma seadet"
 }

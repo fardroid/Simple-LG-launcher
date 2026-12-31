@@ -12,9 +12,9 @@ const std::vector<QuickSetting> &quick_settings () {
 	static const std::vector<QuickSetting> list = {
 		{"picture", "picture", "pictureMode", {"personalized", "vivid", "normal", "eco", "cinema", "sports", "game", "filmMaker", "expert1", "expert2"}},
 		{"sound", "sound", "soundMode", {"personalized", "aiSoundPlus", "standard", "movie", "news", "sports", "music", "game"}},
-		{"energy", "picture", "energySaving", {"auto", "off", "min", "med", "max"}},
 		{"runningapps", "", "", {}},
 		{"sleep", "", "", {}},
+		{"idleoff", "", "", {}},
 		{"screenoff", "", "", {}},
 		{"tvsettings", "", "", {}},
 	};
@@ -29,9 +29,9 @@ const QuickSetting *find_quick (const std::string &id) {
 std::string quick_label (const std::string &id) {
 	if (id == "picture") return tr("Picture mode", "Режим изображения");
 	if (id == "sound") return tr("Sound mode", "Режим звука");
-	if (id == "energy") return tr("Energy saving", "Энергосбережение");
 	if (id == "runningapps") return tr("Running Apps", "Запущенные приложения");
 	if (id == "sleep") return tr("Sleep timer", "Таймер сна");
+	if (id == "idleoff") return tr("Auto off", "Автовыключение");
 	if (id == "screenoff") return tr("Screen off", "Выключить экран");
 	return tr("All TV settings", "Все настройки ТВ");
 }
@@ -56,13 +56,6 @@ std::string quick_value_name (const std::string &id, const std::string &v) {
 		if (v == "sports") return tr("Sports", "Спорт");
 		if (v == "music") return tr("Music", "Музыка");
 		if (v == "game") return tr("Game", "Игры");
-	} else if (id == "energy") {
-		if (v == "auto") return tr("Auto", "Авто");
-		if (v == "off") return tr("Off", "Выкл.");
-		if (v == "min") return tr("Minimum", "Минимум");
-		if (v == "med") return tr("Medium", "Средний");
-		if (v == "max") return tr("Maximum", "Максимум");
-		if (v == "screen_off") return tr("Screen off", "Экран выключен");
 	}
 	return v;
 }

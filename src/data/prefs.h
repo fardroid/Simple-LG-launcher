@@ -19,6 +19,7 @@ struct SystemInfo {
 	std::string root_detail;     // what it said when it could not
 	std::string sleep_at;        // the sleep timer: when it switches the TV off ("23:45"); empty: it is off
 	bool no_sleep_timer = false; // the TV has none the launcher can set
+	int tv_idle_hours = -1;      // the TV's own switching off without the remote (data/idle_off.h), 0: off, -1: it has none
 	std::string picture_title;   // the wallpaper's one picture by its name in the collection (empty: not one of it, or not known yet)
 };
 

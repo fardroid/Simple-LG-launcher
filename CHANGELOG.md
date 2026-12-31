@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.9.1
+
+**Fall asleep to your favourite show, or simply walk away. The TV will switch itself off.**
+
+- **Auto off when idle.** Choose from 15 minutes to 4 hours, and the TV turns itself off when the remote is untouched and nothing is playing, in your apps too. Films, music and phone casting keep it on, and inputs and live TV are left alone. A minute before, it lets you know. It is in Quick settings, next to the sleep timer, and in Settings → Home screen.
+- **LG's own Auto Power Off, right beside it.** The TV's 2 to 8 hours, whatever is playing, without digging through its menus.
+- **Sleep timer.** Pick 15, 30, 60, 90 or 120 minutes and drift off: the TV turns itself off, whatever app is playing. Press OK on the clock, open Quick settings (↓ from the app row), or go to Settings → Home screen. The minutes left are in sight on the clock and on the screen saver.
+- **Smoother than ever.** Apps glide back into their tiles at close to 60 frames a second, and dialogs open and close with 50% more frames. Switch the TV on, and the home screen simply fades in.
+- **Far less work for the graphics chip.** The liquid glass of dialogs, lists and banners is now made once, not in every frame, and still follows your wallpaper as it changes.
+- **40% less video memory.** Open a dialog, close it, and the launcher holds 33 MB instead of 56. The rest is there for your apps.
+- **A screen saver worth a glance.** The time, the date, the weather and the sleep timer sit in the corner, in the same glass as your widgets.
+
+The sleep timer and Auto Power Off are the TV's own, so they are there on TVs that have them.
+
 ## 2.9.0
 
 **Fall asleep to your favourite show. The TV will switch itself off.**

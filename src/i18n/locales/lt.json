@@ -369,7 +369,6 @@
 	"A full restart of the TV, not standby. Takes about a minute.": "Visiškas televizoriaus paleidimas iš naujo, ne budėjimo režimas. Trunka apie minutę.",
 	"Picture mode": "Vaizdo režimas",
 	"Sound mode": "Garso režimas",
-	"Energy saving": "Taupymas",
 	"Screen off": "Išjungti ekraną",
 	"All TV settings": "Visi TV nustatymai",
 	"Personal": "Asmeninis",
@@ -382,8 +381,6 @@
 	"Expert (bright room)": "Ekspertas (šviesus kambarys)",
 	"Expert (dark room)": "Ekspertas (tamsus kambarys)",
 	"Music": "Muzika",
-	"Minimum": "Mažiausias",
-	"Maximum": "Didžiausias",
 	"Restart the TV?": "Paleisti televizorių iš naujo?",
 	"The TV switches off and starts again, which takes about a minute.": "Televizorius išsijungs ir vėl įsijungs, tai užtruks apie minutę.",
 	"Restart": "Paleisti iš naujo",
@@ -714,5 +711,15 @@
 	"Cancel the timer": "Atšaukti laikmatį",
 	"The TV switches off at {0}. Minutes left: {1}": "Televizorius išsijungs {0}. Liko minučių: {1}",
 	"How long until the TV switches off": "Po kiek laiko išjungti televizorių",
-	"{0} min": "{0} min."
+	"{0} min": "{0} min.",
+	"The TV switches off in a minute": "Televizorius išsijungs po minutės",
+	"Press OK to keep it on": "Paspauskite OK, kad liktų įjungtas",
+	"The TV did not switch off": "Televizorius neišsijungė",
+	"Auto off": "Automatinis išjungimas",
+	"Auto off when idle": "Automatinis išjungimas neveikiant",
+	"Switches the TV off when the remote is not touched and there is no video or sound; not on the inputs or in live TV.": "Išjungia televizorių, kai pultas neliečiamas ir nėra nei vaizdo, nei garso; netaikoma įvestims ir tiesioginei TV.",
+	"Auto Power Off (LG)": "Automatinis maitinimo išjungimas (LG)",
+	"The TV's own setting: switches it off when the remote is not touched for this long, even in the middle of a film.": "Paties televizoriaus nuostata: išjungia jį, jei tiek laiko neliečiamas pultas, net filmo viduryje.",
+	"Press any button to keep it on": "Paspauskite bet kurį mygtuką, kad liktų įjungtas",
+	"The TV did not change its setting": "Televizorius savo nuostatos nepakeitė"
 }

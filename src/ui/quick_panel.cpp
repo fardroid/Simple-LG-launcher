@@ -28,7 +28,7 @@ void put (const std::string &s, const TextStyle &st, float x, float top, float l
 
 Color mix (Color a, Color b, float t) { return {a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, a.a + (b.a - a.a) * t}; }
 
-std::string glyph_of (const std::string &id) { return id == "tvsettings" ? "sys-gear" : id == "runningapps" ? "section-apps" : id == "sleep" ? "moon" : "q-" + id; }
+std::string glyph_of (const std::string &id) { return id == "tvsettings" ? "sys-gear" : id == "runningapps" ? "section-apps" : id == "sleep" ? "moon" : id == "idleoff" ? "power" : "q-" + id; }
 
 }  // namespace
 
@@ -214,7 +214,7 @@ void QuickPanel::draw (const std::string &theme, double now) {
 			gfx::image(*g, {box.x + 24, box.y + 22, 44, 44}, 1, 0, ink);
 		put(text::ellipsize(quick_label(id), lst, (int)(box.w - 48)), lst, box.x + 24, box.y + box.h - 72, 30, ink);
 		std::string value = list[i].category.empty() ? (id == "screenoff" ? tr("Sound stays on", "Звук останется") : id == "tvsettings" ? tr("Opens the TV's menu", "Откроет меню ТВ")
-				: id == "sleep" ? (sleep_ > 0 ? fmt(tr("{0} min", "{0} мин"), std::to_string(sleep_)) : tr("Off", "Выкл.")) : "")
+				: id == "sleep" ? (sleep_ > 0 ? fmt(tr("{0} min", "{0} мин"), std::to_string(sleep_)) : tr("Off", "Выкл.")) : id == "idleoff" ? idle_off_ : "")
 			: values_.count(id) && !values_[id].empty() ? quick_value_name(id, values_[id]) : "—";
 		put(text::ellipsize(value, vst, (int)(box.w - 48)), vst, box.x + 24, box.y + box.h - 42, 26, sub);
 	}

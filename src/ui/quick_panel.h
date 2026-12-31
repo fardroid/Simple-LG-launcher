@@ -29,6 +29,8 @@ public:
 	void set_options (const std::string &id, const std::vector<std::string> &values) { options_[id] = values; }
 	/** The sleep timer's tile: `there` when the TV has one, and the minutes left (0: off). */
 	void set_sleep (bool there, int minutes);
+	/** What the tile of switching off when idle says. */
+	void set_idle_off (const std::string &text) { idle_off_ = text; }
 	bool key_down (int scancode, bool repeat, double now);
 	bool key_up (int scancode, double now);
 	bool animating (double now) const;
@@ -49,6 +51,7 @@ public:
 private:
 	std::vector<QuickSetting> tiles_;            // what stands in the strip
 	int sleep_ = 0;
+	std::string idle_off_;
 	bool open_ = false, ok_armed_ = false;
 	int index_ = 0;
 	Tween shown_, focus_;

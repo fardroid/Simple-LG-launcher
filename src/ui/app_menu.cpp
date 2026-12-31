@@ -88,13 +88,15 @@ void AppMenu::open_working (const std::string &title, const std::string &text, d
 	w_text_ = text;
 }
 
-void AppMenu::open_list (const std::string &title, const std::string &hint, std::vector<Row> list, double now) {
+void AppMenu::open_list (const std::string &title, const std::string &hint, std::vector<Row> list, double now, const std::string &on) {
 	open(title, Moves{}, "", false, "", now);
 	step_ = Step::list;
 	list_rows_.clear();
 	first_visible_ = 0;
 	index_ = 0;          // (open() put it on the first row of a tile's menu that can be used)
 	set_list(hint, std::move(list), now);
+	for (int i = 0; i < (int)list_rows_.size(); i++) if (!on.empty() && list_rows_[i].key == on) index_ = i;
+	reveal_selection();
 }
 
 void AppMenu::set_list (const std::string &hint, std::vector<Row> list, double now) {

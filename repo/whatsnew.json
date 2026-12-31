@@ -1,4 +1,16 @@
 {
+	"2.9.1": {
+		"en": [
+			"Auto off when idle: 15 minutes to 4 hours without the remote and with nothing playing, in apps too",
+			"LG's own Auto Power Off (2 to 8 hours) is in the launcher's Settings too",
+			"Switch the TV on, and the home screen simply fades in"
+		],
+		"ru": [
+			"Автовыключение при бездействии: через 15 минут – 4 часа без пульта, если ничего не играет, и в приложениях тоже",
+			"Автоотключение питания LG (2–8 часов) теперь есть и в настройках лаунчера",
+			"При включении ТВ главный экран просто плавно появляется"
+		]
+	},
 	"2.9.0": {
 		"en": [
 			"Sleep timer: OK on the clock, Quick settings (↓) or Settings, and the TV switches itself off in 15 to 120 minutes",

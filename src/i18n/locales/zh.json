@@ -471,7 +471,6 @@
 	"A full restart of the TV, not standby. Takes about a minute.": "电视完全重启，而不是待机。大约需要一分钟。",
 	"Picture mode": "图像模式",
 	"Sound mode": "声音模式",
-	"Energy saving": "节能",
 	"Screen off": "关闭屏幕",
 	"All TV settings": "所有电视设置",
 	"Personal": "个人",
@@ -484,8 +483,6 @@
 	"Expert (bright room)": "专家（明亮房间）",
 	"Expert (dark room)": "专家（暗室）",
 	"Music": "音乐",
-	"Minimum": "最低",
-	"Maximum": "最高",
 	"Restart the TV?": "要重启电视吗？",
 	"The TV switches off and starts again, which takes about a minute.": "电视会关闭并重新启动，大约需要一分钟。",
 	"Restart": "重启",
@@ -810,5 +807,15 @@
 	"Cancel the timer": "取消定时器",
 	"The TV switches off at {0}. Minutes left: {1}": "电视将于 {0} 关闭。剩余分钟：{1}",
 	"How long until the TV switches off": "多久后关闭电视",
-	"{0} min": "{0}分钟"
+	"{0} min": "{0}分钟",
+	"The TV switches off in a minute": "电视将在一分钟后关闭",
+	"Press OK to keep it on": "按 OK 保持开启",
+	"The TV did not switch off": "电视没有关闭",
+	"Auto off": "自动关机",
+	"Auto off when idle": "闲置时自动关机",
+	"Switches the TV off when the remote is not touched and there is no video or sound; not on the inputs or in live TV.": "没有人碰遥控器且没有视频或声音时关闭电视；不适用于输入源和直播电视。",
+	"Auto Power Off (LG)": "自动关机 (LG)",
+	"The TV's own setting: switches it off when the remote is not touched for this long, even in the middle of a film.": "电视自身的设置：这么长时间没有人碰遥控器就会关闭，即使电影正放到一半。",
+	"Press any button to keep it on": "按任意键保持开启",
+	"The TV did not change its setting": "电视没有更改其设置"
 }

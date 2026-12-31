@@ -471,7 +471,6 @@
 	"A full restart of the TV, not standby. Takes about a minute.": "Um reinício completo da TV, não o modo de espera. Demora cerca de um minuto.",
 	"Picture mode": "Modo de imagem",
 	"Sound mode": "Modo de som",
-	"Energy saving": "Poupança de energia",
 	"Screen off": "Ecrã desligado",
 	"All TV settings": "Todas as definições da TV",
 	"Personal": "Pessoal",
@@ -484,8 +483,6 @@
 	"Expert (bright room)": "Especialista (sala clara)",
 	"Expert (dark room)": "Especialista (sala escura)",
 	"Music": "Música",
-	"Minimum": "Mínimo",
-	"Maximum": "Máximo",
 	"Restart the TV?": "Reiniciar a TV?",
 	"The TV switches off and starts again, which takes about a minute.": "A TV desliga-se e volta a ligar-se, o que demora cerca de um minuto.",
 	"Restart": "Reiniciar",
@@ -810,5 +807,15 @@
 	"Cancel the timer": "Cancelar o temporizador",
 	"The TV switches off at {0}. Minutes left: {1}": "A TV desliga-se às {0}. Minutos restantes: {1}",
 	"How long until the TV switches off": "Quanto tempo até a TV se desligar",
-	"{0} min": "{0} min"
+	"{0} min": "{0} min",
+	"The TV switches off in a minute": "A TV desliga-se dentro de um minuto",
+	"Press OK to keep it on": "Prima OK para a manter ligada",
+	"The TV did not switch off": "A TV não se desligou",
+	"Auto off": "Desligar automático",
+	"Auto off when idle": "Desligar automático por inatividade",
+	"Switches the TV off when the remote is not touched and there is no video or sound; not on the inputs or in live TV.": "Desliga a TV quando ninguém toca no comando e não há vídeo nem som; não atua nas entradas nem na TV em direto.",
+	"Auto Power Off (LG)": "Desligar Automaticamente (LG)",
+	"The TV's own setting: switches it off when the remote is not touched for this long, even in the middle of a film.": "Definição da própria TV: desliga-a se ninguém tocar no comando durante este tempo, mesmo a meio de um filme.",
+	"Press any button to keep it on": "Prima qualquer botão para a manter ligada",
+	"The TV did not change its setting": "A TV não alterou a sua definição"
 }

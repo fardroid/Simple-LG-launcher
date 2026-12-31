@@ -7,12 +7,14 @@
 #include "data/feeds.h"
 #include "data/quote.h"
 #include "data/ics.h"
+#include <sys/stat.h>
 #include <nlohmann/json.hpp>
 #include "data/order.h"
 #include "data/prefs.h"
 #include "data/gallery.h"
 #include "data/homemode.h"
 #include "data/quick.h"
+#include "data/idle_off.h"
 #include "data/sleep_timer.h"
 #include "data/uninstall.h"
 #include "data/update.h"
@@ -944,8 +946,8 @@ static void settings () {
 	eq(S{show(l1.showLabels), show(l1.labelsSelectedOnly), show(l2.showLabels)}, S{"true", "true", "false"}, "App names: all, then only the selected one, then none");
 	S ids, hg;
 	for (auto &o : options_for("home", c0, info)) { ids.push_back(o.id); hg.push_back(o.group); }
-	eq(ids, S{"phone", "language", "pointer", "navSound", "resetLook", "homeMethod", "wipeOnUninstall", "resetLauncher", "uninstallLauncher", "about", "checkUpdates", "update", "sleepTimer", "restartTv"}, "Home screen: the phone, language, the pointer, the sound, reset, how the launcher opens, reset and removal, about, the update check and its row, and Restart the TV last");
-	eq(hg, S{"", "", "", "", "", "Запуск лаунчера", "Сброс и удаление", "Сброс и удаление", "Сброс и удаление", "О лаунчере", "О лаунчере", "О лаунчере", "Питание ТВ", "Питание ТВ"}, "Home screen: the launch row, reset and removal, and About with the update check, in their groups");
+	eq(ids, S{"phone", "language", "pointer", "navSound", "resetLook", "homeMethod", "wipeOnUninstall", "resetLauncher", "uninstallLauncher", "about", "checkUpdates", "update", "sleepTimer", "idleOff", "restartTv"}, "Home screen: the phone, language, the pointer, the sound, reset, how the launcher opens, reset and removal, about, the update check and its row, and Restart the TV last");
+	eq(hg, S{"", "", "", "", "", "Запуск лаунчера", "Сброс и удаление", "Сброс и удаление", "Сброс и удаление", "О лаунчере", "О лаунчере", "О лаунчере", "Питание ТВ", "Питание ТВ", "Питание ТВ"}, "Home screen: the launch row, reset and removal, and About with the update check, in their groups");
 	std::string reds;
 	for (auto &o : options_for("home", c0, info)) if (o.danger) reds += o.id + ":" + o.icon + " ";
 	eq(reds, std::string("resetLauncher:reset uninstallLauncher:trash "), "Reset and Uninstall drawn in red, with their glyphs; nothing else");
@@ -1215,6 +1217,64 @@ static void sleep_timer () {
 	info.no_sleep_timer = true;
 	eq(row().has_value(), false, "no row on a TV without it");
 	set_lang("en");
+}
+
+static void idle_off () {
+	using Step = IdleOff::Step;
+	const double MIN = 60000;
+	auto steps = [] (IdleOff &i, double since, int minutes, bool counting, std::vector<double> at) {
+		std::string s;
+		for (double t : at) { Step k = i.tick(t * 60000, since * 60000, minutes, counting); s += k == Step::warn ? 'w' : k == Step::off ? 'X' : '.'; }
+		return s;
+	};
+	{ IdleOff i; eq(steps(i, 0, 15, true, {0, 13.9, 14, 14.5, 14.99, 15, 15.1, 40}), std::string("..w..X.."), "a warning a minute before, then off, once"); }
+	{ IdleOff i; eq(steps(i, 0, 0, true, {0, 15, 600}), std::string("..."), "never, as it is at first"); }
+	{ IdleOff i; std::string s = steps(i, 0, 15, true, {14.5}); bool w = i.warning(); s += steps(i, 14.6, 15, true, {14.6, 15.5, 28, 28.6, 29.6});
+		eq(s == "w...wX" && w, true, "a key in that minute keeps the TV on, and it counts anew"); }
+	{ IdleOff i; std::string s = steps(i, 0, 15, true, {14.5}) + steps(i, 0, 15, false, {14.6, 20}); bool w = i.warning(); s += steps(i, 21, 15, true, {21, 34, 35.1, 36.1});
+		eq(s, std::string("w....wX"), "an app in front, or standby: not counted"); eq(w, false, "and the warning is over"); }
+	{ IdleOff i; eq(steps(i, 0, 15, true, {500, 500.5, 501.1}), std::string("w.X"), "however late it is, a whole minute's warning first"); }
+	{ IdleOff i; std::string s = steps(i, 0, 15, true, {14, 15, 16}); s += steps(i, 17, 15, true, {17, 31, 32}); eq(s, std::string("wX..wX"), "it did not go off: again only after a key"); }
+	{ IdleOff i; i.tick(0, 0, 15, true); double a = i.next(0, 15, true); i.tick(14 * MIN, 0, 15, true); double b = i.next(0, 15, true); i.tick(15 * MIN, 0, 15, true);
+		eq(a == 14 * MIN && b == 15 * MIN && i.next(0, 15, true) < 0 && i.next(0, 0, true) < 0 && i.next(0, 15, false) < 0 && i.next(5 * MIN, 15, true) == 19 * MIN, true, "when the loop has to wake for it"); }
+	// the two rows in Settings, and the value kept
+	set_lang("ru");
+	SystemInfo info;
+	auto row = [&] (const std::string &id, const UserConfig &c) { for (auto &o : options_for("home", c, info)) if (o.id == id) return o.opens ? o.valueText : "?" + o.valueText; return std::string("-"); };
+	UserConfig c = fresh_config();
+	std::string all;
+	for (int m : IDLE_OFF_MINUTES) { c.idleOffMinutes = m; all += row("idleOff", c) + "|"; }
+	eq(all, std::string("Выкл.|15 минут|30 минут|1 час|2 часа|4 часа|"), "when nothing plays: off, 15 minutes to 4 hours");
+	eq(parse_config(config_json(c)).idleOffMinutes, 240, "it is kept");
+	eq(parse_config(R"({"idleOffMinutes":1})").idleOffMinutes + parse_config(R"({"idleOffMinutes":"15"})").idleOffMinutes + parse_config("{}").idleOffMinutes, 0, "one not offered: off");
+	std::string tv = row("tvIdleOff", c);
+	info.tv_idle_hours = 4; tv += "|" + row("tvIdleOff", c);
+	info.tv_idle_hours = 0; tv += "|" + row("tvIdleOff", c);
+	eq(tv, std::string("-|4 часа|Выкл."), "the TV's own: only where it has it");
+	// the TV's replies (webOS 10.3.2)
+	const std::string now = "{\"returnValue\":true,\"settings\":{\"automaticStandBy\":\"4\"}}";
+	auto desc = [] (const char *shown) { return std::string("{\"returnValue\":true,\"results\":[{\"key\":\"automaticStandBy\",\"ui\":{\"visible\":") + shown + "},\"values\":{\"arrayExt\":["
+		"{\"visible\":true,\"active\":true,\"value\":\"0\"},{\"visible\":true,\"active\":true,\"value\":\"2\"},{\"visible\":true,\"active\":true,\"value\":\"4\"}]}}]}"; };
+	auto own = tv_idle(now, desc("true"));
+	eq(own && own->now == 4 && own->hours == std::vector<int>{2, 4}, true, "the TV's setting read");
+	eq(tv_idle(now, desc("false")) || tv_idle("{\"returnValue\":false}", desc("true")) || tv_idle(now, "") || tv_idle("", ""), false, "a TV that does not have it, or does not show it");
+	set_lang("en");
+	eq(idle_apps_command("a.b", "c.d", 15, "Soon") + " / " + idle_apps_command("a.b", "c.d", 0, "Soon"), "sh '" + tools_dir("a.b") + "/idleoff.sh' start 15 'c.d' 'Soon' / sh '" + tools_dir("a.b") + "/idleoff.sh' stop", "the count in the apps");
+	// the command, with a made-up TV
+	auto run = [] (const std::string &state, const std::string &takes) {
+		make_dirs("build/idle-off");
+		std::string sh = "#!/bin/sh\ncase \"$3\" in *getPowerState) echo '{ \"state\": \"" + state + "\", \"returnValue\": true }';; *) echo \"$4\" >&2; case \"$4\" in *" + takes +
+			"*) echo '{ \"returnValue\": true }';; *) echo '{ \"returnValue\": false }';; esac;; esac\n";
+		write_file("build/idle-off/luna-send", sh);
+		chmod("build/idle-off/luna-send", 0755);
+		write_file("build/idle-off/run.sh", idle_off_command() + "\n");
+		std::string out; char b[256];
+		if (FILE *f = popen("PATH=build/idle-off:$PATH sh build/idle-off/run.sh 2>&1 >/dev/null", "r")) { while (fgets(b, sizeof b, f)) out += b; pclose(f); }
+		return out;
+	};
+	eq(run("Active", "autoOff"), std::string("{\"reason\":\"autoOff\"}\n"), "the TV is switched off");
+	eq(run("Active", "remoteKey"), std::string("{\"reason\":\"autoOff\"}\n{\"reason\":\"remoteKey\"}\n"), "a TV that does not know the reason: as the remote does");
+	eq(run("Active Standby", "autoOff") + run("Suspend", "autoOff"), std::string(), "one in standby is left alone");
 }
 
 static void updates () {
@@ -1624,6 +1684,7 @@ int main () {
 	updates();
 	quick();
 	sleep_timer();
+	idle_off();
 	homemode();
 	gallery();
 	uninstall();

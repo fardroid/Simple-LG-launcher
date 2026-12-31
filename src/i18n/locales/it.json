@@ -471,7 +471,6 @@
 	"A full restart of the TV, not standby. Takes about a minute.": "Un riavvio completo del TV, non lo standby. Richiede circa un minuto.",
 	"Picture mode": "Modalità immagine",
 	"Sound mode": "Modalità audio",
-	"Energy saving": "Risparmio energetico",
 	"Screen off": "Schermo spento",
 	"All TV settings": "Tutte le impostazioni del TV",
 	"Personal": "Personale",
@@ -484,8 +483,6 @@
 	"Expert (bright room)": "Esperto (stanza luminosa)",
 	"Expert (dark room)": "Esperto (stanza buia)",
 	"Music": "Musica",
-	"Minimum": "Minimo",
-	"Maximum": "Massimo",
 	"Restart the TV?": "Riavviare il TV?",
 	"The TV switches off and starts again, which takes about a minute.": "Il TV si spegne e si riaccende, ci vuole circa un minuto.",
 	"Restart": "Riavvia",
@@ -810,5 +807,15 @@
 	"Cancel the timer": "Annulla il timer",
 	"The TV switches off at {0}. Minutes left: {1}": "Il TV si spegnerà alle {0}. Minuti rimanenti: {1}",
 	"How long until the TV switches off": "Fra quanto tempo spegnere il TV",
-	"{0} min": "{0} min"
+	"{0} min": "{0} min",
+	"The TV switches off in a minute": "Il TV si spegnerà tra un minuto",
+	"Press OK to keep it on": "Premi OK per lasciarlo acceso",
+	"The TV did not switch off": "Il TV non si è spento",
+	"Auto off": "Spegnimento automatico",
+	"Auto off when idle": "Spegnimento automatico per inattività",
+	"Switches the TV off when the remote is not touched and there is no video or sound; not on the inputs or in live TV.": "Spegne il TV se il telecomando non viene toccato e non ci sono né video né audio; non vale per ingressi e TV in diretta.",
+	"Auto Power Off (LG)": "Spegnimento automatico (LG)",
+	"The TV's own setting: switches it off when the remote is not touched for this long, even in the middle of a film.": "Impostazione del TV stesso: lo spegne se il telecomando non viene toccato per questo tempo, anche a metà film.",
+	"Press any button to keep it on": "Premi un tasto qualsiasi per lasciarlo acceso",
+	"The TV did not change its setting": "Il TV non ha cambiato la sua impostazione"
 }

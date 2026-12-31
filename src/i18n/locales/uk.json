@@ -471,7 +471,6 @@
 	"A full restart of the TV, not standby. Takes about a minute.": "Повне перезавантаження телевізора, а не режим очікування. Триває близько хвилини.",
 	"Picture mode": "Режим зображення",
 	"Sound mode": "Режим звуку",
-	"Energy saving": "Енергозбереження",
 	"Screen off": "Екран вимкнено",
 	"All TV settings": "Усі налаштування ТВ",
 	"Personal": "Особистий",
@@ -484,8 +483,6 @@
 	"Expert (bright room)": "Експерт (світла кімната)",
 	"Expert (dark room)": "Експерт (темна кімната)",
 	"Music": "Музика",
-	"Minimum": "Мінімум",
-	"Maximum": "Максимум",
 	"Restart the TV?": "Перезавантажити ТВ?",
 	"The TV switches off and starts again, which takes about a minute.": "Телевізор вимкнеться і запуститься знову, це займе близько хвилини.",
 	"Restart": "Перезавантажити",
@@ -810,5 +807,15 @@
 	"Cancel the timer": "Скасувати таймер",
 	"The TV switches off at {0}. Minutes left: {1}": "ТВ вимкнеться о {0}. Залишилося хвилин: {1}",
 	"How long until the TV switches off": "Через скільки вимкнути телевізор",
-	"{0} min": "{0} хв"
+	"{0} min": "{0} хв",
+	"The TV switches off in a minute": "ТВ вимкнеться за хвилину",
+	"Press OK to keep it on": "Щоб не вимикати, натисніть OK",
+	"The TV did not switch off": "ТВ не вимкнувся",
+	"Auto off": "Автовимкнення",
+	"Auto off when idle": "Автовимкнення за бездіяльності",
+	"Switches the TV off when the remote is not touched and there is no video or sound; not on the inputs or in live TV.": "Вимкне ТВ, якщо пульта не торкалися і немає ні відео, ні звуку; на входах і в прямому ефірі не діє.",
+	"Auto Power Off (LG)": "Автоматичне вимкнення (LG)",
+	"The TV's own setting: switches it off when the remote is not touched for this long, even in the middle of a film.": "Налаштування самого ТВ: вимкне його, якщо стільки часу не торкатися пульта, навіть посеред фільму.",
+	"Press any button to keep it on": "Щоб не вимикати, натисніть будь-яку кнопку",
+	"The TV did not change its setting": "ТВ не змінив своє налаштування"
 }

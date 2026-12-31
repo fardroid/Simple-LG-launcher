@@ -369,7 +369,6 @@
 	"A full restart of the TV, not standby. Takes about a minute.": "Поўная перазагрузка тэлевізара, а не рэжым чакання. Займае каля хвіліны.",
 	"Picture mode": "Рэжым выявы",
 	"Sound mode": "Рэжым гуку",
-	"Energy saving": "Эканомія энергіі",
 	"Screen off": "Згасіць экран",
 	"All TV settings": "Усе налады",
 	"Personal": "Асабісты",
@@ -382,8 +381,6 @@
 	"Expert (bright room)": "Эксперт (светлы пакой)",
 	"Expert (dark room)": "Эксперт (цёмны пакой)",
 	"Music": "Музыка",
-	"Minimum": "Мінімум",
-	"Maximum": "Максімум",
 	"Restart the TV?": "Перазагрузіць тэлевізар?",
 	"The TV switches off and starts again, which takes about a minute.": "Тэлевізар выключыцца і зноў уключыцца, гэта зойме каля хвіліны.",
 	"Restart": "Перазагрузіць",
@@ -714,5 +711,15 @@
 	"Cancel the timer": "Скасаваць таймер",
 	"The TV switches off at {0}. Minutes left: {1}": "Тэлевізар выключыцца ў {0}. Засталося хвілін: {1}",
 	"How long until the TV switches off": "Праз колькі выключыць тэлевізар",
-	"{0} min": "{0} хв"
+	"{0} min": "{0} хв",
+	"The TV switches off in a minute": "Тэлевізар выключыцца праз хвіліну",
+	"Press OK to keep it on": "Каб не выключаць, націсніце OK",
+	"The TV did not switch off": "Тэлевізар не выключыўся",
+	"Auto off": "Аўтавыключэнне",
+	"Auto off when idle": "Аўтавыключэнне пры бяздзейнасці",
+	"Switches the TV off when the remote is not touched and there is no video or sound; not on the inputs or in live TV.": "Выключыць тэлевізар, калі пульт не чапалі і няма ні відэа, ні гуку; на ўваходах і ў прамым эфіры не дзейнічае.",
+	"Auto Power Off (LG)": "Аўтаадключэнне сілкавання (LG)",
+	"The TV's own setting: switches it off when the remote is not touched for this long, even in the middle of a film.": "Налада самога тэлевізара: выключыць яго, калі столькі часу не чапаць пульт, нават пасярод фільма.",
+	"Press any button to keep it on": "Каб не выключаць, націсніце любую кнопку",
+	"The TV did not change its setting": "Тэлевізар не змяніў сваю наладу"
 }

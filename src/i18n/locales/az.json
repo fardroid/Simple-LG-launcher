@@ -369,7 +369,6 @@
 	"A full restart of the TV, not standby. Takes about a minute.": "TV-nin tam yenidən başladılması, gözləmə rejimi deyil. Təxminən bir dəqiqə çəkir.",
 	"Picture mode": "Şəkil rejimi",
 	"Sound mode": "Səs rejimi",
-	"Energy saving": "Enerjiyə qənaət",
 	"Screen off": "Ekranı söndür",
 	"All TV settings": "Bütün TV ayarları",
 	"Personal": "Şəxsi",
@@ -382,8 +381,6 @@
 	"Expert (bright room)": "Ekspert (işıqlı otaq)",
 	"Expert (dark room)": "Ekspert (qaranlıq otaq)",
 	"Music": "Musiqi",
-	"Minimum": "Minimum",
-	"Maximum": "Maksimum",
 	"Restart the TV?": "TV yenidən başladılsın?",
 	"The TV switches off and starts again, which takes about a minute.": "TV sönür və yenidən açılır, bu təxminən bir dəqiqə çəkir.",
 	"Restart": "Yenidən başlat",
@@ -714,5 +711,15 @@
 	"Cancel the timer": "Taymeri ləğv et",
 	"The TV switches off at {0}. Minutes left: {1}": "TV saat {0} olanda sönəcək. Qalan dəqiqə: {1}",
 	"How long until the TV switches off": "TV nə qədər vaxtdan sonra sönsün",
-	"{0} min": "{0} dəq"
+	"{0} min": "{0} dəq",
+	"The TV switches off in a minute": "TV bir dəqiqədən sonra sönəcək",
+	"Press OK to keep it on": "Açıq saxlamaq üçün OK basın",
+	"The TV did not switch off": "TV sönmədi",
+	"Auto off": "Avto söndürmə",
+	"Auto off when idle": "Fəaliyyətsizlikdə avto söndürmə",
+	"Switches the TV off when the remote is not touched and there is no video or sound; not on the inputs or in live TV.": "Pulta toxunulmayanda və video və ya səs olmayanda TV-ni söndürür; girişlərdə və canlı yayımda işləmir.",
+	"Auto Power Off (LG)": "Avtomatik Söndürmə (LG)",
+	"The TV's own setting: switches it off when the remote is not touched for this long, even in the middle of a film.": "TV-nin öz parametri: pulta bu qədər toxunulmasa, filmin ortasında belə söndürür.",
+	"Press any button to keep it on": "Açıq saxlamaq üçün istənilən düyməni basın",
+	"The TV did not change its setting": "TV öz parametrini dəyişmədi"
 }

@@ -87,6 +87,21 @@ int main () {
 		ok(!g.due(false, false, 2) && g.due(true, false, 2), "gone, and another one: a new glass");
 	}
 	{
+		// a banner that stays for its own time, and goes when asked
+		Notices n;
+		UserConfig u;
+		n.show(NoticeKind::info, "Off in a minute", "OK", 0, 60000);
+		auto up = [&] (double at) { banners = 0; n.draw(at, nullptr, u, {}, {}); return banners; };
+		ok(up(1000) == 1 && !n.animating(30000) && up(59000) == 1 && n.animating(60500) && up(60800) == 0, "a banner that stays a minute");
+		n.show(NoticeKind::info, "Off in a minute", "OK", 100000, 60000);
+		n.show(NoticeKind::done, "Another", "", 100000);
+		ok(up(101000) == 2, "two at once");
+		n.drop("Off in a minute", 101000);
+		ok(n.animating(101100) && up(101800) == 1, "taken away: it goes at once, the other stays");
+		n.drop("Off in a minute", 102000);
+		ok(up(102000) == 1, "one that is not up: nothing");
+	}
+	{
 		AppMenu list;
 		std::string picked;
 		list.on_select = [&] (const std::string &k) { picked = k; };
@@ -110,9 +125,14 @@ int main () {
 		q.set_sleep(true, 43);
 		frame();
 		ok(said.count("43") && !said.count("Off"), "and the minutes left");
-		for (int i = 0; i < 4; i++) press(SDL_SCANCODE_RIGHT);
+		for (int i = 0; i < 3; i++) press(SDL_SCANCODE_RIGHT);
 		press(SDL_SCANCODE_RETURN);
 		ok(pressed == "sleep", "OK on it");
+		press(SDL_SCANCODE_RIGHT);
+		q.set_idle_off("15 minutes");
+		press(SDL_SCANCODE_RETURN);
+		frame();
+		ok(pressed == "idleoff" && said.count("Auto off") && said.count("15 minutes") && !said.count("Energy saving"), "to the right of it: auto off, with its time");
 		press(SDL_SCANCODE_RIGHT);
 		q.set_sleep(false, 0);
 		press(SDL_SCANCODE_RETURN);

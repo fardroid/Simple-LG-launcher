@@ -2,6 +2,7 @@
 
 #include "data/feeds.h"
 #include "data/homemode.h"
+#include "data/idle_off.h"
 #include "i18n/i18n.h"
 #include "ui/themes.inc"
 
@@ -319,7 +320,16 @@ std::vector<Pref> base_prefs () {
 		"Выключит телевизор через выбранное время, какое бы приложение ни было открыто. Открывается и нажатием OK на часах главного экрана."),
 		[] (const UserConfig &, const SystemInfo &info) { return info.sleep_at.empty() ? tr("Off", "Выкл.") : fmt(tr("At {0}", "В {0}"), info.sleep_at); });
 	sleep.shown = [] (const UserConfig &, const SystemInfo &info) { return !info.no_sleep_timer; };
-	append(out, group(tr("TV power", "Питание ТВ"), {sleep, restart}));
+	Pref idle = action("idleOff", "home", tr("Auto off when idle", "Автовыключение при бездействии"),
+		tr("Switches the TV off when the remote is not touched and there is no video or sound; not on the inputs or in live TV.",
+			"Выключит ТВ, если пульт не трогали и нет ни видео, ни звука; на входах и в прямом эфире не действует."),
+		[] (const UserConfig &c, const SystemInfo &) { return idle_minutes_text(c.idleOffMinutes); });
+	Pref tv_idle = action("tvIdleOff", "home", tr("Auto Power Off (LG)", "Автоотключение питания (LG)"),
+		tr("The TV's own setting: switches it off when the remote is not touched for this long, even in the middle of a film.",
+			"Настройка самого ТВ: выключит его, если столько времени не трогать пульт, даже посреди фильма."),
+		[] (const UserConfig &, const SystemInfo &info) { return idle_hours_text(std::max(0, info.tv_idle_hours)); });
+	tv_idle.shown = [] (const UserConfig &, const SystemInfo &info) { return info.tv_idle_hours >= 0; };
+	append(out, group(tr("TV power", "Питание ТВ"), {sleep, idle, tv_idle, restart}));
 	return out;
 }
 
