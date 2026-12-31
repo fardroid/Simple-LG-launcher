@@ -316,7 +316,7 @@
 	"Selected only": "Ainult valitud",
 	"All": "Kõik",
 	"A name under each tile, only under the selected one, or none (only the icons).": "Nimi iga paani all, ainult valitud paani all või üldse mitte (ainult ikoonid).",
-	"The clock, the cards and the apps move a few pixels once a minute, so an OLED screen does not keep the same picture on the same pixels for hours. Auto: on when the TV is an OLED (by its model name).": "Kell, kaardid ja rakendused nihkuvad kord minutis paari piksli võrra, et OLED-ekraanil ei seisaks sama pilt tunde samadel pikslitel. Automaatne: sees, kui teler on OLED (mudeli nime järgi).",
+	"The home screen and the screen saver's clock move a few pixels once a minute, so an OLED screen does not hold one picture in one place for hours. Auto: on when the TV is an OLED.": "Avakuva ja ekraanisäästja kell nihkuvad kord minutis paari piksli võrra, et OLED-ekraanil ei seisaks pilt tunde ühes kohas. Automaatne: sees, kui teler on OLED.",
 	"Frost": "Matt klaas",
 	"Turn on Google News or add a feed first": "Lülitage kõigepealt sisse Google News või lisage voog",
 	"{0} min ago": "{0} min tagasi",

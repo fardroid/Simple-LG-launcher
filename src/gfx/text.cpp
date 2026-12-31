@@ -1,6 +1,7 @@
 #include "gfx/text.h"
 
 #include "core/log.h"
+#include "gfx/oldest.h"
 #include "i18n/i18n.h"
 #include "sys/fs.h"
 
@@ -28,6 +29,11 @@ std::map<std::pair<std::string, int>, TTF_Font *> fonts;      // (file, px)
 struct Cached { TextLine line; unsigned used = 0; };
 std::unordered_map<std::string, Cached> cache;
 unsigned tick = 0;
+// The lines' pictures in video memory. The clock's time with its two shadows is a new one every minute, 0.7 MB on the home screen:
+// with only their number limited (400) they took tens of MB more within an hour (seen on webOS 10.3.2).
+size_t cache_bytes = 0;
+const size_t MOST = 6 << 20, KEPT = 4 << 20;       // over the first, the ones used longest ago go, down to the second (the home screen has 1.4 MB, with Settings 2.3)
+size_t bytes_of (const TextLine &l) { return l.tex ? (size_t)l.tex->w * l.tex->h * 4 : 0; }
 
 // The file of LG Smart UI nearest to a CSS weight.
 std::string lg_smart_ui (int weight, bool italic) {
@@ -281,7 +287,10 @@ void init (const std::string &dir) {
 const TextLine &line (const std::string &s, const TextStyle &st) {
 	std::string k = key_of(s, st, 0);
 	auto it = cache.find(k);
-	if (it == cache.end()) it = cache.emplace(k, Cached{render(s, st), 0}).first;
+	if (it == cache.end()) {
+		it = cache.emplace(k, Cached{render(s, st), 0}).first;
+		cache_bytes += bytes_of(it->second.line);
+	}
 	it->second.used = ++tick;
 	return it->second.line;
 }
@@ -314,6 +323,7 @@ const TextLine &shadow (const std::string &s, const TextStyle &st, float blur) {
 		out.pad = pad;
 		out.scale = scale;
 		it = cache.emplace(k, Cached{out, 0}).first;
+		cache_bytes += bytes_of(out);
 	}
 	it->second.used = ++tick;
 	return it->second.line;
@@ -429,11 +439,16 @@ std::string upper (const std::string &s) {
 }
 
 void trim () {
-	if (cache.size() < 400) return;
+	if (cache_bytes <= MOST) return;
+	std::vector<std::pair<unsigned, size_t>> all;
+	for (auto &c : cache) all.push_back({c.second.used, bytes_of(c.second.line)});
+	const unsigned from = oldest_to_drop(std::move(all), KEPT);
 	for (auto it = cache.begin(); it != cache.end();) {
-		if (tick - it->second.used > 2000) it = cache.erase(it);
-		else ++it;
+		if (it->second.used >= from) { ++it; continue; }
+		cache_bytes -= bytes_of(it->second.line);
+		it = cache.erase(it);
 	}
+	logf("text: %.1f MB of lines kept, %zu of them", cache_bytes / 1048576.0, cache.size());
 }
 
 bool halo_on = false;

@@ -53,7 +53,7 @@ std::vector<std::string> wrap (const std::string &s, const TextStyle &st, int ma
 std::string ellipsize (const std::string &s, const TextStyle &st, int max_w);
 /** Capitals (CSS text-transform: uppercase) for Latin, Cyrillic and Greek. */
 std::string upper (const std::string &s);
-/** Drops lines not used for a while (call once in a while). */
+/** Drops the lines used longest ago when they take too much video memory (after a frame). */
 void trim ();
 
 /** Draws a line with its top-left corner at x, y; with `to`, filled with a gradient from `c` (left) to `to` (right). */

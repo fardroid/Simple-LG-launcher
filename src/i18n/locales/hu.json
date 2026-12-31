@@ -316,7 +316,7 @@
 	"Selected only": "Csak a kiválasztottnál",
 	"All": "Mindnél",
 	"A name under each tile, only under the selected one, or none (only the icons).": "Név minden csempe alatt, csak a kiválasztott alatt, vagy egyáltalán nem (csak ikonok).",
-	"The clock, the cards and the apps move a few pixels once a minute, so an OLED screen does not keep the same picture on the same pixels for hours. Auto: on when the TV is an OLED (by its model name).": "Az óra, a kártyák és az alkalmazások percenként néhány képpontot elmozdulnak, hogy az OLED-képernyőn ne álljon órákig ugyanaz a kép ugyanazokon a képpontokon. Automatikus: be, ha a TV OLED (a modellnév alapján).",
+	"The home screen and the screen saver's clock move a few pixels once a minute, so an OLED screen does not hold one picture in one place for hours. Auto: on when the TV is an OLED.": "A kezdőképernyő és a képernyővédő órája percenként néhány képpontot elmozdul, hogy OLED-en ne álljon órákig egy helyben a kép. Automatikus: be, ha a TV OLED.",
 	"Frost": "Homályosság",
 	"Turn on Google News or add a feed first": "Először kapcsolja be a Google Híreket, vagy adjon hozzá hírcsatornát",
 	"{0} min ago": "{0} perce",

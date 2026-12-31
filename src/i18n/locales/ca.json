@@ -316,7 +316,7 @@
 	"Selected only": "Només la seleccionada",
 	"All": "Totes",
 	"A name under each tile, only under the selected one, or none (only the icons).": "Un nom sota cada rajola, només sota la seleccionada o cap (només les icones).",
-	"The clock, the cards and the apps move a few pixels once a minute, so an OLED screen does not keep the same picture on the same pixels for hours. Auto: on when the TV is an OLED (by its model name).": "El rellotge, les targetes i les aplicacions es mouen uns quants píxels un cop per minut, perquè una pantalla OLED no mantingui la mateixa imatge als mateixos píxels durant hores. Automàtic: activat quan el televisor és OLED (pel nom del model).",
+	"The home screen and the screen saver's clock move a few pixels once a minute, so an OLED screen does not hold one picture in one place for hours. Auto: on when the TV is an OLED.": "La pantalla d'inici i el rellotge de l'estalvi de pantalla es mouen uns píxels cada minut, perquè una OLED no mantingui la imatge fixa durant hores. Automàtic: activat si el televisor és OLED.",
 	"Frost": "Esmerilat",
 	"Turn on Google News or add a feed first": "Primer activeu Google News o afegiu un canal",
 	"{0} min ago": "fa {0} min",

@@ -919,7 +919,7 @@ bool Home::card_resizing (CardId id, double now) const {
 void Home::prepare_board (double now) {
 	// lib/pixelshift.ts: a small loop of whole-pixel offsets, one step a minute
 	static const int STEPS[8][2] = {{0, 0}, {4, 2}, {8, 0}, {4, -2}, {0, -4}, {-4, -2}, {-8, 0}, {-4, 2}};
-	bool shift_on = cfg_.pixelShift == "on" || (cfg_.pixelShift == "auto" && oled_);
+	const bool shift_on = pixel_shift();
 	long long minute = wall_now() / 60000;
 	const int *shift = STEPS[((minute % 8) + 8) % 8];
 	shift_x_ = shift_on ? shift[0] : 0;

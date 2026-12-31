@@ -75,6 +75,8 @@ public:
 	void set_front (bool front) { front_ = front; }
 	/** OLED care: the clock, the cards and the apps move a few pixels once a minute (pixelShift "auto" follows this). */
 	void set_oled (bool oled) { oled_ = oled; board_dirty_ = true; }
+	/** Whether it is on: here and for the plate over the screen saver. */
+	bool pixel_shift () const { return cfg_.pixelShift == "on" || (cfg_.pixelShift == "auto" && oled_); }
 	/** ms until something on the screen changes by itself (the news page), -1: nothing. */
 	double next_event (double now) const;
 	/** Turns the news page when its time came; true when it did. */

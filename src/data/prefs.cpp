@@ -182,7 +182,7 @@ std::vector<Pref> base_prefs () {
 				ranges::frost, [] (const UserConfig &c) { return c.frost; }, [] (UserConfig c, int v) { c.frost = v; return c; }, [] (int v) { return v == 0 ? tr("Off", "Выкл.") : pct(v); })),
 		toggle("shadows", "look", tr("Shadows", "Тени"), tr("A soft shadow under the clock and the cards. Without it the TV has a little less to draw.", "Мягкая тень под часами и виджетами. Без неё ТВ рисует экран чуть легче."),
 			[] (const UserConfig &c) { return c.shadows; }, [] (UserConfig c, bool v) { c.shadows = v; return c; }),
-		choice<std::string>("pixelShift", "look", tr("Pixel shift (OLED)", "Сдвиг пикселей (OLED)"), tr("The clock, the cards and the apps move a few pixels once a minute, so an OLED screen does not keep the same picture on the same pixels for hours. Auto: on when the TV is an OLED (by its model name).", "Часы, виджеты и приложения раз в минуту сдвигаются на несколько пикселей, чтобы OLED-экран часами не держал одно и то же изображение на одних пикселях. Авто: включается, если ТВ — OLED (по названию модели)."),
+		choice<std::string>("pixelShift", "look", tr("Pixel shift (OLED)", "Сдвиг пикселей (OLED)"), tr("The home screen and the screen saver's clock move a few pixels once a minute, so an OLED screen does not hold one picture in one place for hours. Auto: on when the TV is an OLED.", "Главный экран и часы на заставке раз в минуту сдвигаются на несколько пикселей, чтобы на OLED картинка не стояла часами на одном месте. Авто: включается, если ТВ — OLED."),
 			SV{"auto", "on", "off"}, [] (const UserConfig &c) { return c.pixelShift; }, [] (UserConfig c, std::string v) { c.pixelShift = v; return c; }, shift_text)
 	}));
 

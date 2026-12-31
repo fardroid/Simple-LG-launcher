@@ -316,7 +316,7 @@
 	"Selected only": "Bara den valda",
 	"All": "Alla",
 	"A name under each tile, only under the selected one, or none (only the icons).": "Ett namn under varje bricka, bara under den valda, eller inget (bara ikonerna).",
-	"The clock, the cards and the apps move a few pixels once a minute, so an OLED screen does not keep the same picture on the same pixels for hours. Auto: on when the TV is an OLED (by its model name).": "Klockan, korten och apparna flyttas några pixlar en gång i minuten, så att en OLED-skärm inte visar samma bild på samma pixlar i timmar. Automatiskt: på när TV:n är en OLED (enligt modellnamnet).",
+	"The home screen and the screen saver's clock move a few pixels once a minute, so an OLED screen does not hold one picture in one place for hours. Auto: on when the TV is an OLED.": "Startskärmen och klockan på skärmsläckaren flyttas några pixlar varje minut, så att bilden på en OLED inte står på samma ställe i timmar. Automatiskt: på när TV:n är en OLED.",
 	"Frost": "Frost",
 	"Turn on Google News or add a feed first": "Slå på Google Nyheter eller lägg till ett flöde först",
 	"{0} min ago": "för {0} min sedan",

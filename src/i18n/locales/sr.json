@@ -316,7 +316,7 @@
 	"Selected only": "Samo za izabranu",
 	"All": "Za sve",
 	"A name under each tile, only under the selected one, or none (only the icons).": "Ime ispod svake pločice, samo ispod izabrane ili bez imena (samo ikone).",
-	"The clock, the cards and the apps move a few pixels once a minute, so an OLED screen does not keep the same picture on the same pixels for hours. Auto: on when the TV is an OLED (by its model name).": "Sat, kartice i aplikacije pomere se za nekoliko piksela jednom u minutu, da na OLED ekranu ista slika ne bi satima stajala na istim pikselima. Automatski: uključeno kada je televizor OLED (prema nazivu modela).",
+	"The home screen and the screen saver's clock move a few pixels once a minute, so an OLED screen does not hold one picture in one place for hours. Auto: on when the TV is an OLED.": "Početni ekran i sat na čuvaru ekrana pomere se za nekoliko piksela svakog minuta, da slika na OLED-u ne stoji satima na istom mestu. Automatski: uključeno kada je televizor OLED.",
 	"Frost": "Mat efekat",
 	"Turn on Google News or add a feed first": "Prvo uključite Google vesti ili dodajte izvor",
 	"{0} min ago": "pre {0} min",

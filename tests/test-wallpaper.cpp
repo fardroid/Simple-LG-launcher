@@ -22,11 +22,12 @@ bool one (std::deque<std::function<void()>> &q) {
 	return true;
 }
 void settle () { while (one(jobs) || one(posted)) {} }
+bool see_through = false;
 std::shared_ptr<Pixels> pixels (int w, int h) {
 	auto p = std::make_shared<Pixels>();
 	p->w = w;
 	p->h = h;
-	p->rgba.resize((size_t)w * h * 4);
+	p->rgba.assign((size_t)w * h * 4, see_through ? 128 : 255);
 	return p;
 }
 Theme theme;
@@ -45,11 +46,14 @@ BrightnessMap map_from_pixels (const unsigned char *) { return {}; }
 const Theme &theme_named (const std::string &) { return theme; }
 static int alive;
 Texture::~Texture () { alive--; }
+static bool under;             // the theme's gradient was drawn under the picture
+static float plain, smooth;     // how opaque a picture was drawn last, each way
 TexturePtr make_texture (const Pixels &) { alive++; return std::make_shared<Texture>(); }
 namespace gfx {
 void rect (Rect, float, Color) {}
-void image (const Texture &, Rect, float, float, Color, float, Rect, const Color *) {}
-void gradient (Rect, float, const GradientStop *, int, float, float) {}
+void image (const Texture &, Rect, float opacity, float, Color, float, Rect, const Color *) { plain = opacity; }
+void gradient (Rect, float angle, const GradientStop *, int, float, float) { if (angle == 155) under = true; }
+void smooth_image (const Texture &, Rect, float opacity) { smooth = opacity; }
 }  // namespace gfx
 
 int main () {
@@ -60,6 +64,29 @@ int main () {
 	c.intervalSec = 60;
 	for (const char *n : {"a", "b", "c", "d"}) { c.paths.push_back(std::string(dir) + "/" + n + ".jpg"); write_file(c.paths.back(), "x"); }
 	int failed = 0;
+	auto ok = [&] (bool good, const char *what) { printf("%s  %s\n", good ? "ok  " : "FAIL", what); if (!good) failed++; };
+	{
+		// under the screen saver, which zooms it, the picture is drawn another way
+		Wallpaper w;
+		w.configure(c, "dusk", 50);
+		settle();
+		const double t = now_ms() + 5000;
+		auto drawn = [&] (float s) { plain = smooth = 0; w.draw(t, 1 - s, s); return std::to_string((int)(plain * 100)) + " " + std::to_string((int)(smooth * 100)); };
+		ok(drawn(0) == "100 0", "at rest: the picture as it is");
+		ok(drawn(0.5f) == "100 50" && drawn(1) == "0 100", "the way for a zoom comes over it as the screen saver comes on, then is drawn alone");
+		under = false; w.draw(t);
+		ok(!under, "nothing is drawn under a picture that hides it");
+	}
+	{
+		see_through = true;
+		Wallpaper w;
+		w.configure(c, "dusk", 50);
+		settle();
+		under = false; smooth = 0;
+		w.draw(now_ms() + 5000, 0, 1);
+		ok(under && smooth == 0, "a see-through picture keeps the theme's gradient under it, zoomed too");
+		see_through = false;
+	}
 	for (bool reading : {false, true}) {
 		Wallpaper w;
 		w.configure(c, "dusk", 50);

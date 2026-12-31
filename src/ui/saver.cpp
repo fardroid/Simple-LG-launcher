@@ -70,16 +70,37 @@ Saver::View Saver::drift (double now) const {
 	return {from_.s + (to_.s - from_.s) * t, from_.x + (to_.x - from_.x) * t, from_.y + (to_.y - from_.y) * t};
 }
 
-void Saver::view (double now, float &cx, float &cy, float &k) {
+float Saver::stopped (double now) const { return held_ ? (float)sine_in_out(clamp01((now - hold_at_) / HOLD_MS)) : 0; }
+
+void Saver::view (double now, float &cx, float &cy, float &k, const Shift &shift) {
+	const float stop = stopped(now);
 	// one drift after another, each from where the last one ended, as long as it is on
-	while (on() && now - drift_at_ >= STEP_MS) {
+	while (on() && stop < 1 && now - drift_at_ >= STEP_MS) {
 		from_ = to_;
 		to_ = pick();
 		drift_at_ += STEP_MS;
 	}
 	View d = drift(now);
+	if (stop > 0) {
+		// growing round this point moves the picture's top left corner off the screen by the shift, whole pixels as the plate
+		View rest{1, d.x, d.y};
+		if (shift.on) rest = {HELD_SIZE, shift.left / (HELD_SIZE - 1), shift.up / (HELD_SIZE - 1)};
+		d = {d.s + (rest.s - d.s) * stop, d.x + (rest.x - d.x) * stop, d.y + (rest.y - d.y) * stop};
+	}
 	float v = progress(now);
 	cx = d.x;
 	cy = d.y;
 	k = 1 + (d.s - 1) * v;
+}
+
+bool SlowFrames::frame (double now, bool counts) {
+	if (!counts) { from_ = -1; return late_ >= SECONDS; }
+	if (from_ < 0) { from_ = now; frames_ = 0; return late_ >= SECONDS; }
+	frames_++;
+	if (now - from_ >= SECOND) {
+		late_ = (now - from_) / frames_ >= LATE_MS ? late_ + 1 : 0;
+		from_ = now;
+		frames_ = 0;
+	}
+	return late_ >= SECONDS;
 }

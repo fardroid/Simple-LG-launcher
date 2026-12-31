@@ -44,8 +44,9 @@ public:
 	void show (const std::string &path, double now);
 	/** Moves the slideshow on when its time came. Returns true while something on it is changing (a fade). */
 	bool update (double now);
-	/** `shade`: how much of the soft shade at the top and bottom is drawn (1: all; the screen saver fades it out). */
-	void draw (double now, float shade = 1);
+	/** `shade`: how much of the soft shade at the top and bottom is drawn (1: all; the screen saver fades it out).
+	 *  `smooth`: how much the picture is drawn the way for a slow zoom, the screen saver's (gfx::smooth_image). */
+	void draw (double now, float shade = 1, float smooth = 0);
 	/** The screen saver is on: a slideshow changes its picture every 30 s, whatever its own time (the next change counts
 	 *  from now, both ways), and in random order. */
 	void set_saver (bool on, double now);
@@ -73,7 +74,7 @@ public:
 	float dim () const { return cur_.tex || prev_.tex ? dim_ : 0; }
 
 private:
-	struct Layer { TexturePtr tex; Glass glass; std::shared_ptr<Pixels> small; double shown_at = -1e9; };
+	struct Layer { TexturePtr tex; Glass glass; std::shared_ptr<Pixels> small; double shown_at = -1e9; bool opaque = false; };
 	void load (const std::string &path);
 	void advance (double now);
 	std::string source_key () const;

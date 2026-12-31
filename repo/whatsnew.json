@@ -1,4 +1,16 @@
 {
+	"2.9.2": {
+		"en": [
+			"Screen saver: fine detail stays calm and crisp while the picture slowly zooms",
+			"Pixel shift covers the screen saver's clock too, and it glides smoothly",
+			"Video memory stays low however long the TV is on"
+		],
+		"ru": [
+			"Заставка: мелкие детали остаются спокойными и чёткими, пока картинка медленно меняет масштаб",
+			"Сдвиг пикселей теперь управляет и часами на заставке, и они движутся плавно",
+			"Видеопамяти уходит мало, сколько бы ни работал ТВ"
+		]
+	},
 	"2.9.1": {
 		"en": [
 			"Auto off when idle: 15 minutes to 4 hours without the remote and with nothing playing, in apps too",

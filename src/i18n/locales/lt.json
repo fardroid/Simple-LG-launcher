@@ -316,7 +316,7 @@
 	"Selected only": "Tik pasirinktos",
 	"All": "Visų",
 	"A name under each tile, only under the selected one, or none (only the icons).": "Pavadinimas po kiekviena plytele, tik po pasirinkta arba be pavadinimų (tik piktogramos).",
-	"The clock, the cards and the apps move a few pixels once a minute, so an OLED screen does not keep the same picture on the same pixels for hours. Auto: on when the TV is an OLED (by its model name).": "Laikrodis, kortelės ir programos kartą per minutę pasislenka per kelis pikselius, kad OLED ekrane tas pats vaizdas nestovėtų valandų valandas toje pačioje vietoje. Automatiškai: įjungta, kai televizorius yra OLED (pagal modelio pavadinimą).",
+	"The home screen and the screen saver's clock move a few pixels once a minute, so an OLED screen does not hold one picture in one place for hours. Auto: on when the TV is an OLED.": "Pradžios ekranas ir užsklandos laikrodis kartą per minutę pasislenka per kelis pikselius, kad OLED ekrane vaizdas nestovėtų valandų valandas vietoje. Automatiškai: įjungta, kai televizorius yra OLED.",
 	"Frost": "Matiškumas",
 	"Turn on Google News or add a feed first": "Pirmiausia įjunkite „Google“ naujienas arba pridėkite kanalą",
 	"{0} min ago": "prieš {0} min.",

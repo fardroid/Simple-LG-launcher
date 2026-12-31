@@ -412,7 +412,7 @@
 	"Selected only": "Só a selecionada",
 	"All": "Todas",
 	"A name under each tile, only under the selected one, or none (only the icons).": "Um nome sob cada ícone, só sob o selecionado ou nenhum (só os ícones).",
-	"The clock, the cards and the apps move a few pixels once a minute, so an OLED screen does not keep the same picture on the same pixels for hours. Auto: on when the TV is an OLED (by its model name).": "O relógio, os cartões e os apps se movem alguns pixels a cada minuto, para que uma tela OLED não mantenha a mesma imagem nos mesmos pixels por horas. Auto: ligado se a TV for OLED (pelo nome do modelo).",
+	"The home screen and the screen saver's clock move a few pixels once a minute, so an OLED screen does not hold one picture in one place for hours. Auto: on when the TV is an OLED.": "A tela inicial e o relógio da proteção de tela se movem alguns pixels a cada minuto, para que a imagem não fique parada por horas em uma OLED. Auto: ligado se a TV for OLED.",
 	"Start-up picture": "Imagem de início",
 	"What the TV shows for a moment while the launcher starts (after the TV has unloaded it to free memory): the wallpaper, the launcher's logo or black.": "O que a TV mostra por um instante enquanto o launcher inicia (depois de tê-lo tirado da memória): o papel de parede, o logotipo do launcher ou preto.",
 	"Frost": "Fosco",

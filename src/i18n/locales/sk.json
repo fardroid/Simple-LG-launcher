@@ -316,7 +316,7 @@
 	"Selected only": "Len pri vybranej",
 	"All": "Pri všetkých",
 	"A name under each tile, only under the selected one, or none (only the icons).": "Názov pod každou dlaždicou, len pod vybranou alebo žiadny (len ikony).",
-	"The clock, the cards and the apps move a few pixels once a minute, so an OLED screen does not keep the same picture on the same pixels for hours. Auto: on when the TV is an OLED (by its model name).": "Hodiny, karty a aplikácie sa raz za minútu posunú o pár pixelov, aby na OLED obrazovke nebol celé hodiny rovnaký obraz na rovnakých pixeloch. Automaticky: zapnuté, keď je televízor OLED (podľa názvu modelu).",
+	"The home screen and the screen saver's clock move a few pixels once a minute, so an OLED screen does not hold one picture in one place for hours. Auto: on when the TV is an OLED.": "Domovská obrazovka a hodiny na šetriči sa raz za minútu posunú o pár pixelov, aby na OLED nestál obraz celé hodiny na jednom mieste. Automaticky: zapnuté, keď je televízor OLED.",
 	"Frost": "Matnosť",
 	"Turn on Google News or add a feed first": "Najprv zapnite Správy Google alebo pridajte kanál",
 	"{0} min ago": "pred {0} min",

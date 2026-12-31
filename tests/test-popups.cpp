@@ -161,15 +161,35 @@ int main () {
 		frame(43, 1); ok(said.size() == 4 && said.count("5°  Overcast") && weather_icon == "cloud" && top[date] < top["5°  Overcast"] && top["5°  Overcast"] < top["43"], "the date, the weather and the timer, one under another");
 		ok(live_plates == 1, "on one plate, over the wallpaper where it is now");
 		bool inside = true, moves = true;
-		Rect b = saver_plate_box(t, 600, 112);
-		for (int m = 0; m < 24 * 60; m++) {
-			t.tm_hour = m / 60; t.tm_min = m % 60;
-			Rect a = saver_plate_box(t, 600, 112);
+		const long long MIN = 60000, day = 20000LL * 24 * 60 * MIN;
+		auto far = [] (const Rect &a, const Rect &b) { return std::fabs(a.x - b.x) + std::fabs(a.y - b.y); };
+		auto whole = [] (float v) { return v == std::round(v); };
+		bool step = true, rests = true;
+		std::map<std::pair<float, float>, int> places;
+		Rect b = saver_plate_box(day - 1, true, 600, 112);
+		for (int m = 0; m < 2 * 24 * 60; m++) {
+			Rect a = saver_plate_box(day + m * MIN + 30000, true, 600, 112);
 			inside = inside && a.x > 1200 && a.y > 850 && a.x + a.w <= 1920 - 40 && a.y + a.h <= 1080 - 40;
 			moves = moves && (a.x != b.x || a.y != b.y);
+			step = step && far(a, b) == 8;
+			rests = rests && whole(a.x) && whole(a.y) && far(a, saver_plate_box(day + m * MIN + 59999, true, 600, 112)) == 0;
+			places[{a.x, a.y}]++;
 			b = a;
 		}
 		ok(inside && moves, "in the corner, and never in one place for two minutes");
+		ok(step && places.size() == 20, "8 px a minute over all of its 20 places, with no jump, over midnight too");
+		ok(rests, "between the moves it stands still, on whole pixels");
+		float longest = 0;
+		b = saver_plate_box(day, true, 600, 112);
+		for (long long at = day; at < day + 40 * MIN; at += 33) { Rect a = saver_plate_box(at, true, 600, 112); longest = std::max(longest, far(a, b)); b = a; }
+		ok(longest > 0 && longest < 0.15f, "it glides: a fraction of a pixel in a frame");
+		float left = 0, up = 0;
+		saver_shift(day + 5 * MIN + 1500, left, up);
+		b = saver_plate_box(day + 5 * MIN + 1500, true, 600, 112);
+		ok(b.x == 1264 - left && b.y == 912 - up && saver_shifting(day + 5 * MIN + 1500) && !saver_shifting(day + 5 * MIN + 4000), "the wallpaper can move with it");
+		bool still = true;
+		for (int m = 0; m < 60; m++) still = still && far(saver_plate_box(day + m * MIN + 1000, false, 600, 112), {1264, 912, 600, 112}) == 0;
+		ok(still, "the pixel shift off: it stays in its corner");
 	}
 
 	UserConfig cfg;
