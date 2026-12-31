@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.9.3
+
+- **Many bugs fixed, and the code improved.**
+- **Lower processor load.**
+- **New widgets take the right place in your layout.** Turn on a widget in a layout you arranged yourself, and it takes a free place. If there is none, the other widgets move over or get a little smaller.
+- **Better webOS 26 support.**
+
 ## 2.9.2
 
 **A calmer screen saver, and a launcher that stays light all day.**
