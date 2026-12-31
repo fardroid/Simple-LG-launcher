@@ -138,16 +138,6 @@ static void tileorder () {
 	eq(order_tiles(S{"a", "b", "c"}, ID, O(S{})), S{"a", "b", "c"}, "an empty saved order");
 	eq(order_tiles(S{"a", "b", "c", "h1"}, ID, O(S{"h1", "c"})), S{"h1", "c", "a", "b"}, "listed first, the rest after");
 	eq(order_tiles(S{"a", "b"}, ID, O(S{"gone", "b", "b", "a"})), S{"b", "a"}, "unknown and repeated keys ignored");
-	auto m = moves_for({"a", "b", "c"}, "a");
-	eq(show(m.start) + show(m.left) + show(m.right) + show(m.end), std::string("falsefalsetruetrue"), "first tile");
-	m = moves_for({"a", "b", "c"}, "c");
-	eq(show(m.start) + show(m.left) + show(m.right) + show(m.end), std::string("truetruefalsefalse"), "last tile");
-	eq(move_key({"a", "b", "c", "d"}, "c", MoveAction::start), S{"c", "a", "b", "d"}, "move to start");
-	eq(move_key({"a", "b", "c", "d"}, "c", MoveAction::left), S{"a", "c", "b", "d"}, "move left");
-	eq(move_key({"a", "b", "c", "d"}, "c", MoveAction::right), S{"a", "b", "d", "c"}, "move right");
-	eq(move_key({"a", "b"}, "a", MoveAction::left), S{"a", "b"}, "left from the start does nothing");
-	eq(move_key({"a", "b", "c", "d"}, "b", MoveAction::end), S{"a", "c", "d", "b"}, "move to end");
-	eq(move_key({"a", "b"}, "q", MoveAction::end), S{"a", "b"}, "an unknown key does nothing");
 	eq(reslot({"a", "h1", "b", "h2"}, {"b", "a"}), S{"b", "h1", "a", "h2"}, "only the apps swap");
 	eq(reslot({"a", "h1", "b", "h2"}, {"h2", "h1"}), S{"a", "h2", "b", "h1"}, "only the inputs swap");
 	eq(reslot({"a", "b"}, {"b", "a", "ghost"}), S{"b", "a"}, "keys not on the row are ignored");
@@ -1424,6 +1414,13 @@ static void v210 () {
 	eq((int)dn.size(), 2, "input devices: the named ones");
 	eq(dn[1] + "|" + dn[2], std::string("Fire TV Stick|PlayStation 5"), "input devices: by port id or physical address, the first on a port");
 	{
+		// the name in the TV's own list of inputs
+		auto on = [] (const std::string &list) { return device_on(R"({"id":"HDMI_2","subList":[)" + list + "]}"); };
+		const std::string bar = R"({"id":"SIMPLINK","depth":1,"cecpDevType":5,"osdName":" Soundbar "})", box = R"({"id":"SIMPLINK","depth":2,"cecpDevType":4,"osdName":"PlayStation 5"})";
+		eq(on(box) + "|" + on(bar + "," + box) + "|" + on(bar), std::string("PlayStation 5|PlayStation 5|Soundbar"), "input devices: the player's name, a soundbar's only when it is alone");
+		eq(on("") + on(R"(null,5,{"id":"URCU","osdName":"x"},{"id":"SIMPLINK","osdName":" "},{"id":"SIMPLINK","osdName":7},{"id":"SIMPLINK","cecpDevType":0,"osdName":"TV"},{"id":"SIMPLINK"})") + device_on("no json") + device_on(R"({"subList":5})") + device_on("{}"), std::string(), "input devices: no name");
+	}
+	{
 		// the reply of an LG NANO916NA with a box behind a soundbar on HDMI 3, and what is made of others
 		auto inputs = [] (const std::string &list) { return R"({"returnValue":true,"devices":[{"appId":"com.webos.app.hdmi1","subList":[{"id":"URCU"}]},{"appId":"com.webos.app.hdmi2","subList":[{"id":"SIMPLINK","depth":1,"cecpDevType":4,"uniqueId":8,"physicalAddress":8192}]},{"appId":"com.webos.app.hdmi3","subList":[)" + list + "]}]}"; };
 		auto on3 = [&] (const std::string &list) { return player_behind(inputs(list), "com.webos.app.hdmi3"); };
@@ -1538,6 +1535,20 @@ void collection () {
 	std::string got;
 	read_file(collection_file(data, "a"), got);
 	eq(show(arrived) + " " + got, std::string("[a.jpg] picture a, sharper"), "store: the list is read even so, and a photo that changed in it comes again");
+	{
+		// the list kept from the last time: read from the TV for a day (here nothing could be downloaded)
+		const std::string kept = "/tmp/launcher-kept-list-test";
+		system(("rm -rf " + kept + " && mkdir -p " + kept).c_str());
+		write_file(collection_list_file(kept), "{\"photos\":[" + photo("m1", "mountains", "https://x/m1.jpg", h64) + "]}");
+		CollectionStore s;
+		s.set_data_dir(kept);
+		s.read_list();
+		run_posted();
+		eq(s.listed() && s.photo("m1") != nullptr, true, "store: the list kept on the TV is used for a day");
+		auto rebuilt = rebuildable_files(kept, false);
+		eq((int)rebuilt.size(), 1, "storage: the kept list can be read again");
+		system(("rm -rf " + kept).c_str());
+	}
 	// just installed: all the mountains of the list, the one in the package on the screen at once, the others downloaded after it,
 	// also when the network comes later than the launcher
 	std::string real;

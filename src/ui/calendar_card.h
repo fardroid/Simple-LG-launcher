@@ -34,7 +34,6 @@ struct CalendarState {
 	void set_month (int m, double now);
 	void set_mode (bool month, double now);
 	void set_head (bool on, double now);
-	void set_scroll (int s, double now);
 	bool animating (double now) const;
 };
 

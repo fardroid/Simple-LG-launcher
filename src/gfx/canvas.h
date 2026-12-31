@@ -17,8 +17,6 @@ public:
 	/** a closed polygon, filled with a vertical gradient from `top` (at y0) to `bottom` (at y1) */
 	void fill (const std::vector<Pt> &poly, Paint top, Paint bottom, float y0, float y1);
 	void circle (Pt c, float r, Paint fill, Paint stroke, float stroke_w);
-	/** a dashed vertical line */
-	void dashed_v (float x, float y0, float y1, float width, float dash, float gap, Paint p);
 	/** the points of cubic Bézier segments (SVG's C), `n` per segment */
 	static void cubic (std::vector<Pt> &out, Pt a, Pt c1, Pt c2, Pt b, int n);
 	Pixels &pixels () { return px_; }

@@ -55,10 +55,6 @@ std::vector<T> order_tiles (const std::vector<T> &items, std::function<std::stri
 	return out;
 }
 
-enum class MoveAction { start, left, right, end };
-struct Moves { bool start, left, right, end; };
-Moves moves_for (const std::vector<std::string> &keys, const std::string &key);
-std::vector<std::string> move_key (const std::vector<std::string> &keys, const std::string &key, MoveAction action);
 std::vector<std::string> reslot (const std::vector<std::string> &current, const std::vector<std::string> &subset);
 
 // The launcher's own tiles that are moved and hidden as the apps are

@@ -40,6 +40,11 @@ public:
 	void set_tabs (const std::vector<SettingsTab> &tabs) { tabs_ = tabs; }
 	/** The focus on option `id` of section `tab`, in the list (the update row, from its tile on the home screen). */
 	void focus_option (const std::string &tab, const std::string &id, double now);
+	/** The remote is on the row of option `id`. */
+	bool on_row (const std::string &id) const {
+		auto c = current();
+		return zone_ == Zone::content && c && c->has_options && !c->options.empty() && c->options[option_at()].id == id;
+	}
 	void set_theme (const std::string &theme) { theme_ = theme; }
 
 	bool key_down (int scancode, bool repeat, double now);

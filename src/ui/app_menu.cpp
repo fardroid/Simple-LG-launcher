@@ -32,25 +32,20 @@ Color mix (Color a, Color b, float t) { return {a.r + (b.r - a.r) * t, a.g + (b.
 
 }  // namespace
 
-void AppMenu::open (const std::string &title, Moves moves, const std::string &hide_detail, bool app, const std::string &blocked, double now) {
+void AppMenu::open (const std::string &title, Step step, double now) {
 	// it comes in (fades in and rises a little); one already open, or still going (a question answered with what opens another),
 	// only changes what it says
 	if (!showing(now)) { opening_ = true; opened_ = -1; even_ = 0; quick_ = false; }
 	shown_.set(1, now, OPEN_MS, Ease::ease_out);
 	open_ = true;
 	title_ = title;
-	moves_ = moves;
-	hide_detail_ = hide_detail;
-	app_ = app;
-	blocked_ = blocked;
 	points_.clear();
-	step_ = Step::menu;
-	confirm_only_ = false;
+	step_ = step;
 	q_fn_ = nullptr;
 	q_danger_ = false;
 	w_text_.clear();
 	ok_armed_ = false;
-	index_ = first_enabled();
+	index_ = 0;          // (a question: on Cancel)
 	row_spans_.clear();
 	focus_at_ = now;
 }
@@ -62,10 +57,7 @@ void AppMenu::close () {
 }
 
 void AppMenu::open_confirm (const std::string &title, double now) {
-	open(title, Moves{}, "", true, "", now);
-	step_ = Step::confirm;
-	index_ = 0;          // on Cancel
-	confirm_only_ = true;
+	open(title, Step::confirm, now);
 }
 
 void AppMenu::open_question (const std::string &title, const std::string &text, const std::string &yes, std::function<void()> fn, double now, bool danger) {
@@ -83,17 +75,14 @@ void AppMenu::set_points (std::vector<std::string> points, const std::string &he
 }
 
 void AppMenu::open_working (const std::string &title, const std::string &text, double now) {
-	open(title, Moves{}, "", false, "", now);
-	step_ = Step::working;
+	open(title, Step::working, now);
 	w_text_ = text;
 }
 
 void AppMenu::open_list (const std::string &title, const std::string &hint, std::vector<Row> list, double now, const std::string &on) {
-	open(title, Moves{}, "", false, "", now);
-	step_ = Step::list;
+	open(title, Step::list, now);
 	list_rows_.clear();
 	first_visible_ = 0;
-	index_ = 0;          // (open() put it on the first row of a tile's menu that can be used)
 	set_list(hint, std::move(list), now);
 	for (int i = 0; i < (int)list_rows_.size(); i++) if (!on.empty() && list_rows_[i].key == on) index_ = i;
 	reveal_selection();
@@ -129,38 +118,14 @@ void AppMenu::wheel (int dy, double now) {
 std::vector<AppMenu::Row> AppMenu::rows () const {
 	if (step_ == Step::list) return list_rows_;
 	if (step_ == Step::working) return {};
-	if (step_ == Step::confirm && q_fn_) return {{"cancel", tr("Cancel", "Отмена"), ""}, {"yes", q_yes_, ""}};
-	if (step_ == Step::confirm)
-		return {{"cancel", tr("Cancel", "Отмена"), ""}, {"yes", fmt(tr("Uninstall {0}", "Удалить {0}"), title_), tr("This cannot be undone", "Это нельзя отменить")}};
-	std::string first = tr("Already first", "Уже первое"), last = tr("Already last", "Уже последнее");
-	std::vector<Row> out = {
-		{"start", tr("Move to start", "В начало"), moves_.start ? "" : first, !moves_.start},
-		{"left", tr("Move left", "Сдвинуть влево"), moves_.left ? "" : first, !moves_.left},
-		{"right", tr("Move right", "Сдвинуть вправо"), moves_.right ? "" : last, !moves_.right},
-		{"end", tr("Move to end", "В конец"), moves_.end ? "" : last, !moves_.end},
-		{"hide", tr("Hide from the home screen", "Скрыть с главного экрана"), hide_detail_, false}
-	};
-	if (app_) out.push_back({"uninstall", tr("Uninstall", "Удалить"), blocked_.empty() ? tr("Removes the app from the TV", "Удаляет приложение с ТВ") : blocked_, !blocked_.empty()});
-	out.push_back({"cancel", tr("Cancel", "Отмена"), ""});
-	return out;
-}
-
-int AppMenu::first_enabled () const {
-	auto r = rows();
-	for (size_t i = 0; i < r.size(); i++) if (!r[i].disabled) return (int)i;
-	return 0;
+	if (q_fn_) return {{"cancel", tr("Cancel", "Отмена"), ""}, {"yes", q_yes_, ""}};
+	return {{"cancel", tr("Cancel", "Отмена"), ""}, {"yes", fmt(tr("Uninstall {0}", "Удалить {0}"), title_), tr("This cannot be undone", "Это нельзя отменить")}};
 }
 
 void AppMenu::run (const Row &row) {
 	if (row.disabled) return;
 	if (step_ == Step::list) { if (on_select) on_select(row.key); return; }
-	if (row.key == "start" && on_move) on_move(MoveAction::start);
-	else if (row.key == "left" && on_move) on_move(MoveAction::left);
-	else if (row.key == "right" && on_move) on_move(MoveAction::right);
-	else if (row.key == "end" && on_move) on_move(MoveAction::end);
-	else if (row.key == "hide" && on_hide) on_hide();
-	else if (row.key == "uninstall") { step_ = Step::confirm; index_ = 0; }
-	else if (row.key == "yes" && q_fn_) { auto fn = q_fn_; close(); fn(); }
+	if (row.key == "yes" && q_fn_) { auto fn = q_fn_; close(); fn(); }
 	else if (row.key == "yes") { step_ = Step::working; if (on_uninstall) on_uninstall(); }
 	else if (row.key == "cancel" && on_close) on_close();
 }
@@ -172,8 +137,7 @@ bool AppMenu::key_down (int sc, bool repeat, double now) {
 	else if (sc == SDL_SCANCODE_DOWN) index_ = std::min(std::max(0, n - 1), index_ + 1);
 	else if (sc == SDL_SCANCODE_RETURN || sc == SDL_SCANCODE_KP_ENTER) { if (!repeat) ok_armed_ = true; }
 	else if (sc == SDL_SCANCODE_WEBOS_BACK || sc == SDL_SCANCODE_ESCAPE) {
-		if (step_ == Step::confirm && !confirm_only_) { step_ = Step::menu; index_ = first_enabled(); }
-		else if (on_close) on_close();
+		if (on_close) on_close();
 	}
 	if (index_ != before) { focus_at_ = now; reveal_selection(); }
 	return true;

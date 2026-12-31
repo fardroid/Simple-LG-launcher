@@ -18,6 +18,10 @@ struct CollectionPhoto {
 	long size = 0, thumbSize = 0;
 };
 
+/** The list as it was read last, kept in the data folder: read from GitHub again a day later. */
+std::string collection_list_file (const std::string &data_dir);
+constexpr double COLLECTION_FRESH_S = 24 * 3600;
+
 /** The groups, in the order the gallery shows them. */
 const std::vector<std::string> &collection_groups ();
 /** The photos of the list; an entry that cannot be checked (no https address, no sum, an id that is not a plain name) is left out.

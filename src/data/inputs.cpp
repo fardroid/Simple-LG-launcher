@@ -9,6 +9,12 @@ using json = nlohmann::json;
 
 const char *CEC_LIST_URI = "luna://com.webos.service.tv.externaldevice/getExternalInputStatusList";
 
+static std::string trimmed (std::string name) {
+	while (!name.empty() && isspace((unsigned char)name.front())) name.erase(name.begin());
+	while (!name.empty() && isspace((unsigned char)name.back())) name.pop_back();
+	return name;
+}
+
 std::map<int, std::string> device_names (const std::string &reply) {
 	std::map<int, std::string> out;
 	// luna-send prints the reply; anything before its first brace is not part of it
@@ -20,9 +26,7 @@ std::map<int, std::string> device_names (const std::string &reply) {
 	if (!cec.contains("cecDeviceList") || !cec["cecDeviceList"].is_array()) return out;
 	for (auto &d : cec["cecDeviceList"]) {
 		if (!d.is_object() || !d.contains("osdName") || !d["osdName"].is_string()) continue;
-		std::string name = d["osdName"].get<std::string>();
-		while (!name.empty() && isspace((unsigned char)name.front())) name.erase(name.begin());
-		while (!name.empty() && isspace((unsigned char)name.back())) name.pop_back();
+		std::string name = trimmed(d["osdName"].get<std::string>());
 		int port = 0;
 		if (d.contains("portId") && d["portId"].is_number_integer() && d["portId"].get<int>() > 0) port = d["portId"].get<int>();
 		else if (d.contains("physicalAddr") && d["physicalAddr"].is_number_integer() && d["physicalAddr"].get<int>() > 0) port = (d["physicalAddr"].get<int>() >> 12) & 0xf;
@@ -75,6 +79,21 @@ std::string address (const json &d, char port) {
 }
 
 }  // namespace
+
+std::string device_on (const std::string &input) {
+	json j = json::parse(input, nullptr, false);
+	if (!j.is_object() || !j.contains("subList") || !j["subList"].is_array()) return "";
+	std::string first;
+	for (auto &d : j["subList"]) {
+		if (!d.is_object() || !d.contains("id") || d["id"] != "SIMPLINK" || !d.contains("osdName") || !d["osdName"].is_string()) continue;
+		std::string name = trimmed(d["osdName"].get<std::string>());
+		const long type = number(d, "cecpDevType", -1);
+		if (name.empty() || type == 0) continue;                  // 0: the TV itself
+		if (type != 5) return name;                               // not a soundbar or receiver
+		if (first.empty()) first = name;
+	}
+	return first;
+}
 
 std::string player_behind (const std::string &reply, const std::string &app) {
 	int n = hdmi_port(app);

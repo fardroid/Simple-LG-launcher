@@ -20,16 +20,18 @@ float frost_blur (int strength);
 
 class Wallpaper {
 public:
-	/** Settings closed: what was made ahead is let go (2 MB of video memory each). */
+	/** For configure(): the glass is off, and none is made of the pictures (their brightness, for the plates, is still read). */
+	static constexpr int NO_GLASS = -1;
+	/** The remote left the Frost row: what was made ahead is let go (2 MB of video memory each). */
 	void drop_frost () { ahead_ = false; glass_cache_.clear(); }
-	/** Settings opened: the glass for the Frost steps beside the one in use is made ahead, so even the first step shows at once. */
+	/** The remote is on the Frost row (asked in every turn of the loop meanwhile): the glass for the Frost steps beside the one in use is made ahead, so even the first step shows at once. */
 	void prepare_frost () { ahead_ = true; if (!cur_.small) return; own_cache(); make_ahead(frost_ - ranges::frost.step); make_ahead(frost_ + ranges::frost.step); }
 	/** The glass of the picture on screen was made again (another Frost): what is drawn with it has to be drawn again. */
 	std::function<void()> on_glass;
 	/** A picture could not be shown: the one before it stays. `is` and `most`: bytes for `file`, pixels for `pixels`. */
 	struct Problem { enum Kind { read, file, pixels, format } kind = read; long is = 0, most = 0; };
 	std::function<void(const std::string &path, const Problem &)> on_failed;
-	/** `frost`: % of the glass's full blur (Settings → Frost). */
+	/** `frost`: % of the glass's full blur (Settings → Frost), or NO_GLASS. */
 	void configure (const WallpaperConfig &c, const std::string &theme, int frost);
 	/** Pictures it shows came onto the TV (the wallpaper collection downloads them in the background): a picture not shown yet
 	 *  is shown, and a slideshow takes the new ones in. `arrived`: the file that came; when it is the one on screen (a newer

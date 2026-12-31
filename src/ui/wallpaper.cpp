@@ -95,6 +95,13 @@ void Wallpaper::make_ahead (int frost) {
 void Wallpaper::remake_glass () {
 	if (!cur_.small) return;
 	own_cache();
+	if (frost_ == NO_GLASS) {
+		frost_seq_++;          // one being made is not wanted any more
+		cur_.glass.frost.reset();
+		glass_frost_ = NO_GLASS;
+		if (on_glass) on_glass();
+		return;
+	}
 	if (cur_.glass.frost && glass_frost_ >= 0) glass_cache_[glass_frost_] = cur_.glass.frost;
 	int gen = generation_, seq = ++frost_seq_, frost = frost_;
 	auto it = glass_cache_.find(frost);
@@ -235,7 +242,7 @@ void Wallpaper::load (const std::string &path) {
 			for (size_t i = 3; opaque && i < fitted->rgba.size(); i += 4) opaque = fitted->rgba[i] == 255;
 			small = resize(*fitted, 960, 540);
 			map = map_from_pixels(resize(*small, 64, 36)->rgba.data());
-			frost = frost_of(*small, strength);
+			if (strength != NO_GLASS) frost = frost_of(*small, strength);
 		}
 		post_main([this, gen, path, strength, fitted, small, frost, map, opaque, why, bad] {
 			if (gen != generation_) return;
@@ -251,7 +258,7 @@ void Wallpaper::load (const std::string &path) {
 			cur_.tex = make_texture(*fitted);
 			cur_.opaque = opaque;
 			cur_.small = small;
-			cur_.glass = {make_texture(*frost), map};
+			cur_.glass = {frost ? make_texture(*frost) : nullptr, map};
 			glass_frost_ = strength;
 			cur_.shown_at = now_ms();
 			// the frost was changed while the picture was being read

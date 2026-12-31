@@ -824,13 +824,6 @@ void Home::wheel (int dy, double now) {
 	v.offset.set(target_offset(r, v.anchor), now, motion::SCROLL_MS, Ease::scroll);
 }
 
-bool Home::board_animating (double now) const {
-	if (arrange_animating(now)) return true;
-	if (card_on(CardId::calendar) && cal_.animating(now)) return true;
-	for (auto &f : card_focus_) if (f.moving(now)) return true;
-	return false;
-}
-
 bool Home::animating (double now) const {
 	if (arrange_animating(now)) return true;
 	if (edge_dir_) return true;          // gliding, or about to
@@ -842,9 +835,7 @@ bool Home::animating (double now) const {
 	for (auto &f : card_focus_) if (f.moving(now)) return true;
 	if (card_on(CardId::calendar) && cal_.animating(now)) return true;
 	if (detail_ && now - detail_at_ < 200) return true;
-	if (lane_drop_.moving(now) || lane_show_.moving(now)) return true;
-	for (auto &f : card_focus_) if (f.moving(now)) return true;
-	return false;
+	return lane_drop_.moving(now) || lane_show_.moving(now);
 }
 
 Rect Home::tile_frame (float x, float y, float f) const {
@@ -854,8 +845,7 @@ Rect Home::tile_frame (float x, float y, float f) const {
 	return {x + (ts - w) / 2, y + ts - w, w, w};
 }
 
-void Home::draw_tile (const TileModel &m, float x, float y, float f, double now, bool label_on, bool art) {
-	(void)now;
+void Home::draw_tile (const TileModel &m, float x, float y, float f, double now, bool art) {
 	const Theme &t = theme_named(cfg_.theme);
 	int ts = tile_size();
 	float radius = (float)std::lround(layout::TILE_RADIUS * cfg_.iconScale / 100.0);
@@ -883,10 +873,8 @@ void Home::draw_tile (const TileModel &m, float x, float y, float f, double now,
 	float line_h = std::round(font * 1.2f);
 	// with a note (the device on an input) the name keeps to one line and the note is the second
 	std::vector<std::string> lines = m.note.empty() ? text::wrap(m.label, st, (int)lw, 2) : std::vector<std::string>{text::ellipsize(m.label, st, (int)lw), text::ellipsize(m.note, st, (int)lw)};
-	Color c = label_on ? t.textPrimary : t.textSecondary;
 	Color mixed{t.textSecondary.r + (t.textPrimary.r - t.textSecondary.r) * f, t.textSecondary.g + (t.textPrimary.g - t.textSecondary.g) * f,
 		t.textSecondary.b + (t.textPrimary.b - t.textSecondary.b) * f, 1};
-	(void)c;
 	float ly = y + ts + 14;
 	for (size_t i = 0; i < lines.size(); i++) {
 		const TextLine &l = text::line(lines[i], st);
@@ -1158,12 +1146,12 @@ void Home::draw_row (double now) {
 			if (x + ts < -VIEW_PAD_SIDE || x > 1920 + VIEW_PAD_SIDE) continue;
 			float f = (float)anim_[i].focus.at(now);
 			if (f > 0.01f && focused < 0) { focused = i; continue; }        // drawn last, above its neighbours
-			draw_tile(items_[i], x, top_y, f, now, false, open_.empty() || items_[i].key != open_);
+			draw_tile(items_[i], x, top_y, f, now, open_.empty() || items_[i].key != open_);
 		}
 		float lift = (float)lift_.at(now);
 		if (focused >= 0) {
 			float fx = x0 + (focused - off[r]) * step + (float)anim_[focused].slide.at(now);
-			draw_tile(items_[focused], fx, top_y - std::round(LIFT_PX * lift), (float)anim_[focused].focus.at(now), now, true, open_.empty() || items_[focused].key != open_);
+			draw_tile(items_[focused], fx, top_y - std::round(LIFT_PX * lift), (float)anim_[focused].focus.at(now), now, open_.empty() || items_[focused].key != open_);
 		}
 		gfx::pop_clip();
 		gfx::set_alpha(1);
@@ -1294,13 +1282,6 @@ void Home::draw_overlay (double now) {
 	draw_lane(now);
 	draw_arrange(now);
 	if (detail_) draw_news_detail(*detail_, clock_face(cfg_.clock.font), wall_now(), (float)ease(Ease::ease_out, std::min(1.0, (now - detail_at_) / 200)));
-}
-
-void Home::draw (double now, const std::tm &clock) {
-	draw_board(now, clock);
-	draw_live(now, clock);
-	draw_row(now);
-	draw_overlay(now);
 }
 
 

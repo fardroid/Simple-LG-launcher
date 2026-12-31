@@ -28,12 +28,14 @@ struct InputSource {
 	std::string label;
 	int port = 0;
 	bool connected = true;   // something is plugged in (the TV's own flag; true when it does not say)
-	std::string device;      // the name the device plugged in announces over HDMI, when the TV could be asked (root)
+	std::string device;      // the name the device plugged in announces over HDMI, when the TV knows it
 	std::string icon;        // file name in icons/inputs/
 };
 
 /** The live list from the app manager; `done` on the main thread (an empty list when the TV did not answer). */
 void list_apps (std::function<void(std::vector<AppEntry>)> done);
+/** The webOS release (10 is webOS 25), known once a list has been read; 0 or less: not known. */
+int tv_release ();
 /** Live TV (when the TV has a tuner) and the external inputs, by port; none when the TV did not answer. */
 void list_inputs (const std::string &live_tv_label, const std::string &launcher_label, std::function<void(std::optional<std::vector<InputSource>>)> done);
 /** The list with the web pages added from the phone after the TV's apps (those that were in it are replaced). */

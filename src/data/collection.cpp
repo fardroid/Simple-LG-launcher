@@ -90,6 +90,7 @@ bool place_first_photo (const std::string &packed, const std::string &data_dir) 
 	return read_file(packed, data, 8u << 20) && make_dirs(collection_dir(data_dir)) && write_file(first_wallpaper(data_dir)[0], data);
 }
 
+std::string collection_list_file (const std::string &data_dir) { return join_path(data_dir, "collection-list.json"); }
 std::string collection_dir (const std::string &data_dir) { return join_path(data_dir, "collection"); }
 std::string collection_thumbs_dir (const std::string &data_dir) { return join_path(data_dir, "collection-thumbs"); }
 std::string collection_file (const std::string &data_dir, const std::string &id) { return join_path(collection_dir(data_dir), id + ".jpg"); }

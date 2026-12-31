@@ -96,19 +96,6 @@ void Canvas::circle (Pt c, float r, Paint fillp, Paint strokep, float sw) {
 		}
 }
 
-void Canvas::dashed_v (float x, float y0, float y1, float width, float dash, float gap, Paint p) {
-	for (float y = y0; y < y1; y += dash + gap) {
-		float end = std::min(y1, y + dash);
-		for (int yy = (int)y; yy < (int)std::ceil(end); yy++) {
-			float vc = std::min(end, yy + 1.f) - std::max(y, (float)yy);
-			for (int xx = (int)(x - width / 2 - 1); xx <= (int)(x + width / 2 + 1); xx++) {
-				float hc = std::min(x + width / 2, xx + 1.f) - std::max(x - width / 2, (float)xx);
-				if (hc > 0 && vc > 0) blend(xx, yy, p, hc * vc);
-			}
-		}
-	}
-}
-
 void Canvas::cubic (std::vector<Pt> &out, Pt a, Pt c1, Pt c2, Pt b, int n) {
 	for (int i = 1; i <= n; i++) {
 		float t = (float)i / n, u = 1 - t;

@@ -95,6 +95,7 @@ struct App {
 	SDL_Window *win = nullptr;
 	UserConfig cfg;
 	std::string lang = "en", tv_lang = "en", tv_tag;
+	bool tv_told = false;                      // the TV has said its language (or did not answer): what is fetched in it may be
 	std::string tv_country;                    // the country set on the TV ("IT"), for the order of the cities
 	bool h24 = true, tv_h24 = true;
 	std::vector<AppEntry> apps;
@@ -118,6 +119,7 @@ struct App {
 	double name_at = -1;                       // the Swap and the Helper: when to name it the last input (it came to the front)
 	bool default_home = false;                 // the official way is on (defaulthome.sh refresh said so, or a switch to it)
 	bool helper_on = false;                    // the helper is on (helper.sh refresh said so, or a switch to it)
+	bool helper_known = false;                 // ... and that has been read
 	UpdateState update;                        // a new version of the launcher (data/update.h)
 	// the banner at the top is shown once: for each new version, and once each time the TV comes to need a restart (file "banners")
 	std::string banner_version;                // the version it was shown for
@@ -432,16 +434,17 @@ void load_config () {
 	if (!file_exists(join_path(DATA_DIR, "config.json")) && !raw.empty() && !write_file(join_path(DATA_DIR, "config.json"), config_json(app.cfg)))
 		logf("config: could not save");
 	app.home.set_config(app.cfg);
-	app.wallpaper.configure(app.cfg.wallpaper, app.cfg.theme, app.cfg.frost);
+	app.wallpaper.configure(app.cfg.wallpaper, app.cfg.theme, app.cfg.glass ? app.cfg.frost : Wallpaper::NO_GLASS);
 	apply_dim();
 	apply_lang();
 	sync_collection(true);
 }
 
-// The names the devices on the HDMI inputs announce (HDMI-CEC). The TV's list of them is not open to apps: it is asked through the
-// root shell, and only when what is plugged in has changed. A TV that cannot be asked (no root, another webOS) shows no names.
+// The names the devices on the HDMI inputs announce (HDMI-CEC), where the TV's list of inputs does not have them (older webOS):
+// its list of devices is asked through the root shell, only when what is plugged in has changed. webOS 25 and newer have no such
+// service. A TV that cannot be asked (no root) shows no names.
 void read_device_names (const std::string &plugged) {
-	if (app.devices_busy || plugged == app.devices_for) return;
+	if (app.devices_busy || plugged == app.devices_for || tv_release() >= 10) return;
 	app.devices_busy = true;
 	run_background([plugged] {
 		bool ok = false;
@@ -457,7 +460,7 @@ void read_device_names (const std::string &plugged) {
 			app.device_names = names;
 			for (auto &in : app.inputs) {
 				auto it = in.id.rfind("HDMI", 0) == 0 ? names.find(in.port) : names.end();
-				in.device = it != names.end() ? it->second : "";
+				if (it != names.end()) in.device = it->second;
 			}
 			rebuild_items();
 		});
@@ -476,13 +479,15 @@ void refresh_inputs () {
 		for (auto &in : inputs) {
 			bool hdmi = in.id.rfind("HDMI", 0) == 0;
 			auto it = hdmi ? app.device_names.find(in.port) : app.device_names.end();
-			if (in.connected && it != app.device_names.end()) in.device = it->second;
-			if (hdmi && in.connected) plugged += in.id + " ";
+			if (in.connected && in.device.empty() && it != app.device_names.end()) in.device = it->second;
+			if (hdmi && in.connected && in.device.empty()) plugged += in.id + " ";
 			now_text += in.appId + "|" + in.label + "|" + in.icon + "|" + (in.connected ? "1" : "0") + "|" + in.device + "\n";
 		}
 		for (auto &in : app.inputs) was_text += in.appId + "|" + in.label + "|" + in.icon + "|" + (in.connected ? "1" : "0") + "|" + in.device + "\n";
 		if (now_text != was_text) {
-			logf("inputs: %d, plugged in: %s", (int)inputs.size(), plugged.empty() ? "none" : plugged.c_str());
+			std::string there;
+			for (auto &in : inputs) if (in.id.rfind("HDMI", 0) == 0 && in.connected) there += " " + in.id + (in.device.empty() ? "" : " (" + in.device + ")");
+			logf("inputs: %d, plugged in:%s", (int)inputs.size(), there.empty() ? " none" : there.c_str());
 			app.inputs = inputs;
 			rebuild_items();
 		}
@@ -548,6 +553,8 @@ void read_lists_again () {
 	}).detach();
 }
 
+void show_news ();
+
 void ask_tv () {
 	// the TV's language (for "auto") and its 12/24-hour setting (for "TV")
 	luna_call("luna://com.webos.settingsservice/getSystemSettings", R"({"keys":["localeInfo"]})", [] (const std::string &r) {
@@ -556,7 +563,9 @@ void ask_tv () {
 		if (j.is_object() && j["settings"].is_object() && j["settings"]["localeInfo"].is_object() && j["settings"]["localeInfo"]["locales"].is_object())
 			ui = j["settings"]["localeInfo"]["locales"].value("UI", std::string());
 		if (!ui.empty()) { app.tv_tag = ui; app.tv_lang = lang_from_tag(ui); logf("TV language %s -> %s", ui.c_str(), app.tv_lang.c_str()); }
+		app.tv_told = true;
 		apply_lang();
+		show_news();         // the headlines kept from before are in this language and country
 		rebuild_items();
 	});
 	// the country the TV is set to (it can differ from its language's: a Russian TV in Italy)
@@ -587,9 +596,15 @@ void ask_tv () {
 	});
 }
 
+/** What the cards show is read only while someone can see it: not under an app nor in standby. What got old meanwhile is read as the
+ *  launcher comes back. */
+bool cards_seen () { return app.tv_on && !app.passage.away(); }
+/** The same for the news and the quote, which are in the TV's language: not before it is known. */
+bool words_seen () { return app.tv_told && cards_seen(); }
+
 // Fetches the weather when it is due (on a worker); the card shows the saved reading meanwhile.
 void weather_tick (double now) {
-	if (!app.cfg.weather.on || !app.cfg.weather.city || app.weather_busy || now < app.weather_next) return;
+	if (!cards_seen() || !app.cfg.weather.on || !app.cfg.weather.city || app.weather_busy || now < app.weather_next) return;
 	City city = *app.cfg.weather.city;
 	if (weather_fresh(app.weather, city.lat, city.lon, wall_ms())) { app.weather_next = now + WEATHER_FRESH_MS; return; }
 	app.weather_busy = true;
@@ -630,7 +645,7 @@ std::string calendar_key () {
 }
 
 void calendar_tick (double now) {
-	if (!app.cfg.calendar.on || app.cal_busy || now < app.cal_next) return;
+	if (!cards_seen() || !app.cfg.calendar.on || app.cal_busy || now < app.cal_next) return;
 	std::string key = calendar_key();
 	if (!app.cal_partial && calendar_fresh(app.calendar, key, wall_ms())) { app.cal_next = now + CAL_FRESH_MS; return; }
 	app.cal_busy = true;
@@ -689,8 +704,15 @@ std::string news_key () {
 	return k;
 }
 
+/** The headlines there are, when they are the ones asked for now. */
+void show_news () {
+	bool have = app.news && app.news->key == news_key();
+	app.home.set_news(have ? app.news : std::nullopt, app.cfg.news.on && !have && app.news_busy);
+	app.dirty = true;
+}
+
 void news_tick (double now) {
-	if (!app.cfg.news.on || app.news_busy || now < app.news_next) return;
+	if (!words_seen() || !app.cfg.news.on || app.news_busy || now < app.news_next) return;
 	std::string key = news_key();
 	if (news_fresh(app.news, key, wall_ms())) { app.news_next = now + NEWS_FRESH_MS; return; }
 	app.news_busy = true;
@@ -703,6 +725,8 @@ void news_tick (double now) {
 		post_main([d, why, key] {
 			app.news_busy = false;
 			double now = now_ms();
+			// the language, the country or the feeds changed meanwhile: these are not the ones asked for any more
+			if (key != news_key()) { app.news_next = now; app.news_fails = 0; show_news(); return; }
 			if (!d) {
 				logf("news: %s", why.c_str());
 				app.news_next = now + RETRY_MS[std::min(app.news_fails, 5)];
@@ -714,9 +738,7 @@ void news_tick (double now) {
 				write_file(join_path(DATA_DIR, "news.json"), news_json(*d));
 				logf("news: %zu headlines", d->items.size());
 			}
-			bool have = app.news && app.news->key == key;
-			app.home.set_news(have ? app.news : std::nullopt, false);
-			app.dirty = true;
+			show_news();
 		});
 	});
 }
@@ -730,7 +752,7 @@ double until_midnight () {
 }
 
 void quote_tick (double now) {
-	if (!app.cfg.quote.on || app.quote_busy || now < app.quote_next) return;
+	if (!words_seen() || !app.cfg.quote.on || app.quote_busy || now < app.quote_next) return;
 	long long wall = (long long)wall_ms();
 	if (app.quote && app.quote->lang == app.lang && app.quote->day == day_key(wall)) { app.quote_next = now + until_midnight(); return; }
 	app.quote_busy = true;
@@ -740,9 +762,10 @@ void quote_tick (double now) {
 	run_background([lang, wall] {
 		std::string why;
 		auto q = fetch_quote(lang, wall, join_path(DATA_DIR, "quote-authors.json"), &why);
-		post_main([q, why] {
+		post_main([q, why, lang] {
 			app.quote_busy = false;
 			double now = now_ms();
+			if (lang != app.lang) { app.quote_next = now; return; }        // the language changed meanwhile: the new one's is asked for
 			if (!q) {
 				logf("quote: %s", why.c_str());
 				app.quote_next = now + RETRY_MS[std::min(app.quote_fails, 5)];
@@ -924,7 +947,7 @@ void offer_banner () {
 }
 
 /** The update shown everywhere: its row in Settings, the notice on the home screen and its tile in the row. */
-void show_update () {
+void show_update (bool percent_only = false) {
 	const UpdateState &u = app.update;
 	if (u.step != Step::downloading) { std::lock_guard<std::mutex> l(update_lock); update_wanted.clear(); }
 	std::string notice, note;
@@ -938,8 +961,8 @@ void show_update () {
 		else if (u.step == Step::ready) notice = fmt(tr("Version {0} is ready to install", "Версия {0} готова к установке"), u.info.version);
 	}
 	app.home.set_notice(notice, note);
-	rebuild_items();
-	refresh_settings();
+	if (percent_only) refresh_settings();       // the row's tiles are the same
+	else rebuild_items();
 	app.dirty = true;
 }
 
@@ -1054,7 +1077,7 @@ void start_download () {
 			if (total <= 0) total = info.size;
 			double p = total > 0 ? std::min(1.0, (double)done / total) : 0;
 			post_main([p, info] {
-				if (app.update.step == Step::downloading && app.update.info.version == info.version && (int)(p * 100) != (int)(app.update.progress * 100)) { app.update.progress = p; show_update(); }
+				if (app.update.step == Step::downloading && app.update.info.version == info.version && (int)(p * 100) != (int)(app.update.progress * 100)) { app.update.progress = p; show_update(true); }
 			});
 			// a newer version found meanwhile: this one is not wanted any more
 			std::lock_guard<std::mutex> l(update_lock);
@@ -1210,10 +1233,10 @@ void update_config (const UserConfig &next) {
 	if (old.pointer != next.pointer) apply_pointer();
 	if (old.navSound != next.navSound) { if (next.navSound) sound::tick(); else sound::release(); }      // switched on: heard at once
 	const auto &a = old.wallpaper, &b = next.wallpaper;
-	if (a.mode != b.mode || a.path != b.path || a.paths != b.paths || a.intervalSec != b.intervalSec || a.shuffle != b.shuffle || old.theme != next.theme || old.frost != next.frost)
+	if (a.mode != b.mode || a.path != b.path || a.paths != b.paths || a.intervalSec != b.intervalSec || a.shuffle != b.shuffle || old.theme != next.theme || old.frost != next.frost || old.glass != next.glass)
 	{
 		if (a.mode != b.mode || a.path != b.path || a.paths != b.paths) app.wallpaper_chosen = true;
-		app.wallpaper.configure(next.wallpaper, next.theme, next.frost);
+		app.wallpaper.configure(next.wallpaper, next.theme, next.glass ? next.frost : Wallpaper::NO_GLASS);
 	}
 	// (on the phone's page too, what is no longer chosen is deleted only as it closes: a slip of the finger would download it all again)
 	if (a.mode != b.mode || a.path != b.path || a.paths != b.paths) sync_collection(app.screen != App::Screen::gallery && app.screen != App::Screen::phone);
@@ -1280,6 +1303,7 @@ void take_mode (std::optional<HomeModeInfo> info) {
 	if (!info) return;
 	app.default_home = info->mode == "default";
 	app.helper_on = info->mode == "helper";
+	app.helper_known = true;
 }
 
 /** How the launcher opens on Home, read from the TV (the Settings row and the screen of the ways show it). */
@@ -1946,8 +1970,10 @@ void read_quick_values () {
 	}
 }
 
+void show_idle ();
+
 void setup_quick () {
-	app.home.on_quick = [] { app.quick.open(now_ms()); read_quick_values(); refresh_sleep(); refresh_idle(); app.dirty = true; };
+	app.home.on_quick = [] { app.quick.open(now_ms()); read_quick_values(); refresh_sleep(); show_idle(); app.dirty = true; };
 	app.quick.on_close = [] { app.quick.close(now_ms()); app.dirty = true; };
 	app.quick.on_activate = [] (const std::string &id) {
 		double now = now_ms();
@@ -2158,7 +2184,6 @@ void setup_sleep_timer () {
 
 void open_settings () {
 	app.screen = App::Screen::settings;
-	if (app.cfg.glass) app.wallpaper.prepare_frost();
 	refresh_settings();
 	app.settings.open(now_ms());
 	read_mode();
@@ -2348,14 +2373,17 @@ void close_screens () {
  *  when the TV reports the launcher in front, which can come just after this; homehook.ts markAliveSoon). The file is made
  *  writable to the launcher by helper.sh; when it is not, the root shell touches it. */
 void mark_alive () {
-	run_background([] {
-		std::string path = alive_file(APP_ID);
+	const std::string path = alive_file(APP_ID);
+	const bool on = app.helper_on;
+	// (before the launcher knows whether the helper is on: the file is there only when it has been)
+	if (app.helper_known ? !on : !file_exists(path)) return;
+	// (a thread of its own: a worker asleep here kept the others' jobs waiting)
+	std::thread([path, on] {
 		for (int i = 0; i < 3; i++) {
 			if (i) std::this_thread::sleep_for(std::chrono::seconds(1));
-			// (before the launcher knows the helper is on: the file is there only when it is)
-			if (utime(path.c_str(), nullptr) != 0 && app.helper_on) hbc_exec("touch " + shell_quote(path), 4000);
+			if (utime(path.c_str(), nullptr) != 0 && on) hbc_exec("touch " + shell_quote(path), 4000);
 		}
-	});
+	}).detach();
 }
 
 // ---------- an update installed while this copy runs (lib/update.ts) ----------
@@ -2556,7 +2584,7 @@ namespace {
 // The screen saver may come: the launcher in front, on any of its screens (Settings left open would otherwise stand still on the
 // screen for hours), the setting on; not while a tile is being moved or the way of opening is being switched.
 bool saver_allowed () {
-	return app.front && !app.home.lifting() && !app.home.arranging() && app.mode_busy.empty() && app.cfg.saverMinutes > 0;
+	return app.front && app.tv_on && !app.home.lifting() && !app.home.arranging() && app.mode_busy.empty() && app.cfg.saverMinutes > 0;
 }
 
 void start_saver (double now) {
@@ -2579,7 +2607,8 @@ void end_saver (double now, bool at_once) {
 }
 
 /** The launcher is in front of a TV that is on: the time without a key counts towards switching it off. */
-bool idle_counts () { return app.front && app.tv_on && app.mode_busy.empty(); }
+// (asked of the TV too, not only of the window: with an app in front that nobody touches, a film, this would switch the TV off)
+bool idle_counts () { return app.front && app.tv_on && app.mode_busy.empty() && (app.over.empty() || app.over == RUN_ID); }
 
 /** A minute's warning, then the TV goes off (data/idle_off.h). A key meanwhile takes the banner away. */
 void idle_tick (double now) {
@@ -2784,9 +2813,6 @@ int main (int argc, char **argv) {
 	}
 	if (RUN_ID != APP_ID) logf("running as %s (installed as %s), from %s", RUN_ID.c_str(), APP_ID, cwd);
 	AS_HOME = RUN_ID == "com.webos.app.home";
-	// A start in the background ({"preload":"full"}): the TV's preload manager starts Home about 80 s into a full start, so
-	// that LG Home is ready. LG Home stays out of sight; the launcher made a window and came in front of Live TV or an HDMI
-	// input (the Swap, seen on webOS 10.3.2; issue 16). Nothing is shown: it ends here, and the Home key starts it as usual.
 	// A start in the background ({"preload":"full"}) as Home: the TV's preload manager starts Home about 80 s into a full start,
 	// so that LG Home is ready. LG Home stays out of sight; the launcher made its window and came in front of Live TV or an HDMI
 	// input (the Swap, seen on webOS 10.3.2; issue 16). It registers as Home and waits, with no window, until Home is asked for.
@@ -2939,7 +2965,7 @@ int main (int argc, char **argv) {
 		std::string g = hbc_exec(guard_sync_command(APP_ID, wipe), 15000, &ok);
 		while (!g.empty() && isspace((unsigned char)g.back())) g.pop_back();
 		logf("guard sync: %s", ok ? g.c_str() : "the Homebrew Channel did not answer");
-		post_main([helper] { app.helper_on = helper; if (helper) mark_alive(); if ((helper || AS_HOME) && app.front) app.name_at = now_ms(); });
+		post_main([helper] { app.helper_on = helper; app.helper_known = true; if (helper) mark_alive(); if ((helper || AS_HOME) && app.front) app.name_at = now_ms(); });
 		// does the TV need a restart for its start-up rules (the red notice on the home screen)
 		bool root = false;
 		std::string why;
@@ -2983,7 +3009,7 @@ int main (int argc, char **argv) {
 		std::string state = j["state"].get<std::string>();
 		bool on = state == "Active" || state.rfind("Screen", 0) == 0;
 		if (on != app.tv_on) logf("power: %s", state.c_str());
-		if (on && !app.tv_on) app.last_input = now_ms();
+		if (on && !app.tv_on) { app.last_input = now_ms(); app.last_minute = -1; app.dirty = true; }
 		app.tv_on = on;
 		// switched off with an app open: the TV may come on with the launcher, which does not come back from that app then
 		if (!on) {
@@ -3021,14 +3047,15 @@ int main (int argc, char **argv) {
 		std::time_t tt = std::time(nullptr);
 		std::tm lt;
 		localtime_r(&tt, &lt);
-		if (lt.tm_min != app.last_minute) { app.last_minute = lt.tm_min; app.dirty = true; app.home.mark_board(); show_sleep(); apply_dim(); app.collection.tick(); }
+		// (under an app too: the way back into its tile starts from this picture. Not in standby: made again as the TV comes on)
+		if (lt.tm_min != app.last_minute && app.tv_on) { app.last_minute = lt.tm_min; app.dirty = true; app.home.mark_board(); show_sleep(); apply_dim(); app.collection.tick(); }
 		weather_tick(now);
 		calendar_tick(now);
 		news_tick(now);
 		quote_tick(now);
 		if (app.home.tick(now)) app.dirty = true;
 		if (app.raise_at >= 0 && now >= app.raise_at) { logf("the app's last screen is late: not waited for"); raise_window(); }
-		if (app.sleep_at >= 0 && now >= app.sleep_at) { app.sleep_at = -1; sync_idle_apps(); if (app.front) { refresh_sleep(); refresh_idle(); } }
+		if (app.sleep_at >= 0 && now >= app.sleep_at) { app.sleep_at = -1; sync_idle_apps(); if (app.front) refresh_sleep(); }
 		if (app.icons_at >= 0 && now >= app.icons_at) { app.icons_at = -1; refresh_icons(); }
 		if (app.pictures_at >= 0 && now >= app.pictures_at) {
 			app.pictures_at = -1;
@@ -3038,7 +3065,9 @@ int main (int argc, char **argv) {
 			pictures::prepare(ids);
 		}
 		// back in front, and the card is in its tile: the app's picture has done its work
-		if (app.screen == App::Screen::home) app.wallpaper.drop_frost();
+		// the glass for the Frost steps beside the one in use: only while the remote is on that row
+		if (app.screen == App::Screen::settings && app.cfg.glass && app.settings.on_row("frost")) app.wallpaper.prepare_frost();
+		else app.wallpaper.drop_frost();
 		if (app.over == RUN_ID && !app.passage.away() && !app.passage.card_out(now)) pictures::drop();
 		if (app.passage.tick(now)) { logf("the screen comes back by itself"); app.dirty = true; }
 		if (app.screen == App::Screen::settings && app.settings.tick(now)) app.dirty = true;
@@ -3071,10 +3100,10 @@ int main (int argc, char **argv) {
 			double until = (60 - lt.tm_sec) * 1000.0;
 			double wall = app.wallpaper.next_event(now);
 			if (wall >= 0) until = std::min(until, wall + 1);
-			if (app.cfg.weather.on && !app.weather_busy) until = std::min(until, std::max(1.0, app.weather_next - now));
-			if (app.cfg.calendar.on && !app.cal_busy) until = std::min(until, std::max(1.0, app.cal_next - now));
-			if (app.cfg.news.on && !app.news_busy) until = std::min(until, std::max(1.0, app.news_next - now));
-			if (app.cfg.quote.on && !app.quote_busy) until = std::min(until, std::max(1.0, app.quote_next - now));
+			if (cards_seen() && app.cfg.weather.on && !app.weather_busy) until = std::min(until, std::max(1.0, app.weather_next - now));
+			if (cards_seen() && app.cfg.calendar.on && !app.cal_busy) until = std::min(until, std::max(1.0, app.cal_next - now));
+			if (words_seen() && app.cfg.news.on && !app.news_busy) until = std::min(until, std::max(1.0, app.news_next - now));
+			if (words_seen() && app.cfg.quote.on && !app.quote_busy) until = std::min(until, std::max(1.0, app.quote_next - now));
 			if (app.update_next >= 0 && !app.update_busy) until = std::min(until, std::max(1.0, app.update_next - now));
 			double page = app.home.next_event(now);
 			if (page >= 0) until = std::min(until, page + 1);
@@ -3192,7 +3221,9 @@ int main (int argc, char **argv) {
 						// from the app that was open last
 						app.behind.clear();
 					}
-					if (ev.window.event == SDL_WINDOWEVENT_FOCUS_GAINED || ev.window.event == SDL_WINDOWEVENT_SHOWN) {
+					// In front or not: by the focus, and by the window going away and coming back, as the TV does not always say both. Started
+					// on waking up it never got the focus, so it did not lose it either under an app, and its screen saver ran there (webOS 11.2)
+					if (ev.window.event == SDL_WINDOWEVENT_FOCUS_GAINED || ev.window.event == SDL_WINDOWEVENT_SHOWN || ev.window.event == SDL_WINDOWEVENT_RESTORED) {
 						if (!app.front) { mark_alive(); if (AS_HOME || app.helper_on) app.name_at = now + 3000; }
 						if (!app.front && updated_on_disk()) {
 							start_again_updated();
@@ -3208,7 +3239,7 @@ int main (int argc, char **argv) {
 						if (!app.cfg.pointer) hide_pointer();      // the app before may have left it up
 						app.home.set_front(true);
 						app.wallpaper.set_paused(false, now);
-					} else if (ev.window.event == SDL_WINDOWEVENT_FOCUS_LOST || ev.window.event == SDL_WINDOWEVENT_HIDDEN) {
+					} else if (ev.window.event == SDL_WINDOWEVENT_FOCUS_LOST || ev.window.event == SDL_WINDOWEVENT_HIDDEN || ev.window.event == SDL_WINDOWEVENT_MINIMIZED) {
 						app.front = false;
 						sound::release();
 						end_saver(now, true);
