@@ -1,9 +1,13 @@
-// What is plugged into the TV's inputs: the names the devices announce over HDMI (HDMI-CEC), by port (Hearth's lib/inputs.ts,
-// its pull request 16 by Obednal97).
+// What is plugged into the TV's inputs: the names the devices announce over HDMI (HDMI-CEC). The TV's list of inputs has them
+// (device_on); older webOS keeps them in a list of its own (device_names; Hearth's lib/inputs.ts, its pull request 16 by Obednal97).
 #pragma once
 
 #include <map>
 #include <string>
+
+/** The name of the device on an input, from its entry in getAllInputStatus (`input`, as JSON): the player's when it is behind a
+ *  soundbar or receiver, else the first one's; empty when the TV names none. */
+std::string device_on (const std::string &input);
 
 /** The TV service's device list (com.webos.service.tv.externaldevice/getExternalInputStatusList), asked as root. */
 extern const char *CEC_LIST_URI;

@@ -28,8 +28,7 @@ std::string country_name (const std::string &code, const std::string &lang);
 std::string language_name (const std::string &code, const std::string &lang);
 std::string edition_language (const std::string &code, const std::string &lang);
 std::string google_news_url (const std::string &country, const std::string &lang);
-std::vector<std::string> news_countries ();
-/** The same, in the alphabetical order of their names in `lang`. */
+/** The countries Google News has an edition for, in the alphabetical order of their names in `lang`. */
 std::vector<std::string> news_countries_by_name (const std::string &lang);
 
 std::vector<FeedItem> parse_feed (const std::string &xml, int feed);

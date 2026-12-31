@@ -27,4 +27,3 @@ constexpr float SCREEN_OPACITY = 0.9f;
 /** The theme the cards are drawn in (the home screen sets it from the settings before it draws them). */
 void set_current_theme (const std::string &name);
 const Theme &current_theme ();
-std::vector<std::string> theme_ids ();

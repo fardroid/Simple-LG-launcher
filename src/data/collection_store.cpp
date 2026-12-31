@@ -11,6 +11,8 @@
 #include <cctype>
 #include <chrono>
 #include <cmath>
+#include <ctime>
+#include <sys/stat.h>
 #include <unistd.h>
 
 namespace {
@@ -23,6 +25,17 @@ double now_ms_ () {
 	return (double)duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
 }
 
+/** The list kept from the last time, while it is not a day old. (A file from the future: the TV's clock was wrong then or is now.) */
+std::vector<CollectionPhoto> kept_list (const std::string &data_dir) {
+	const std::string file = collection_list_file(data_dir);
+	struct stat st;
+	std::string body;
+	if (stat(file.c_str(), &st) != 0) return {};
+	const double age = std::difftime(std::time(nullptr), st.st_mtime);
+	if (age < 0 || age >= COLLECTION_FRESH_S || !read_file(file, body, 1 << 20)) return {};
+	return parse_collection(body);
+}
+
 /** GitHub's list, or a test one the data folder names (collection-feed: its address, https or file://). Worker thread. */
 std::vector<CollectionPhoto> fetch_list (const std::string &data_dir) {
 	std::string feed = COLLECTION_FEED, test, body;
@@ -30,6 +43,8 @@ std::vector<CollectionPhoto> fetch_list (const std::string &data_dir) {
 		while (!test.empty() && isspace((unsigned char)test.back())) test.pop_back();
 		if (!test.empty()) { feed = test; logf("collection: the test list %s", feed.c_str()); }
 	}
+	const bool own = feed == COLLECTION_FEED;
+	if (own) if (auto kept = kept_list(data_dir); !kept.empty()) return kept;
 	bool ok;
 	if (feed.rfind("file://", 0) == 0) ok = read_file(feed.substr(7), body, 1 << 20);
 	else {
@@ -38,7 +53,9 @@ std::vector<CollectionPhoto> fetch_list (const std::string &data_dir) {
 		body = r.body;
 		if (!ok) logf("collection: the list: %s", r.error.c_str());
 	}
-	return ok ? parse_collection(body, feed != COLLECTION_FEED) : std::vector<CollectionPhoto>();
+	auto photos = ok ? parse_collection(body, !own) : std::vector<CollectionPhoto>();
+	if (own && !photos.empty()) write_file(collection_list_file(data_dir), body);
+	return photos;
 }
 
 }  // namespace
@@ -157,9 +174,9 @@ void CollectionStore::pump () {
 	active_ = next;
 	active_fraction_ = 0;
 	auto stop = stop_ = std::make_shared<std::atomic<bool>>(false);
-	std::string file = collection_file(data_dir_, ph.id), dir = collection_dir(data_dir_);
+	std::string file = collection_file(data_dir_, ph.id), dir = collection_dir(data_dir_), data = data_dir_;
 	logf("collection: downloading %s", ph.id.c_str());
-	run_background([this, ph, file, dir, stop] {
+	run_background([this, ph, file, dir, data, stop] {
 		make_dirs(dir);
 		std::string why;
 		bool no_room = false;
@@ -172,9 +189,10 @@ void CollectionStore::pump () {
 				post_main([this, ph, f] { if (active_ == ph.id) active_fraction_ = f; });
 				return !*stop;
 			}, 120, 16l << 20);
-			if (!r.ok) why = r.error;
+			// (the photo is not what the list says: it may have changed since, and the list is read from GitHub at the next start)
+			if (!r.ok) { why = r.error; if (r.status == 404) unlink(collection_list_file(data).c_str()); }
 			// (a download that did not finish leaves the file on the TV as it was: an older version of the photo stays)
-			else if (sha256_file(file) != ph.sha256) { why = "the file came damaged"; unlink(file.c_str()); }
+			else if (sha256_file(file) != ph.sha256) { why = "the file came damaged"; unlink(file.c_str()); unlink(collection_list_file(data).c_str()); }
 		}
 		post_main([this, ph, file, why, no_room, stop] {
 			active_.clear();

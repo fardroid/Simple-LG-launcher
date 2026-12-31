@@ -1,9 +1,7 @@
-// What opens when OK is held on an app or input (components/AppMenu.tsx): move it along the row, hide it, or (apps) uninstall it.
-// Uninstall asks first, and the question starts on Cancel.
+// The dialogs in the middle of the screen: a question (it starts on Cancel), "please wait", or a list to choose from.
 #pragma once
 
 #include "data/config.h"
-#include "data/order.h"
 #include "ui/anim.h"
 #include "ui/tile.h"
 
@@ -26,15 +24,11 @@ public:
 		std::string action;          // said at the right end while the row has the focus ("Close app")
 	};
 	std::function<void(const std::string &)> on_select;
-	std::function<void(MoveAction)> on_move;
-	std::function<void()> on_hide, on_uninstall, on_close;
+	std::function<void()> on_uninstall, on_close;
 
-	/** `blocked`: why Uninstall cannot be used (empty: it can); `app`: an app (inputs have no Uninstall). */
-	void open (const std::string &title, Moves moves, const std::string &hide_detail, bool app, const std::string &blocked, double now);
-	/** Straight to the question "Uninstall …?" (the trash button over a tile being moved). */
+	/** The question "Uninstall …?" (the trash button over a tile being moved). */
 	void open_confirm (const std::string &title, double now);
-	/** A question of its own: Cancel, or `yes` which runs `fn` (Restart the TV). */
-	/** A question with Cancel and `yes`; `danger`: `yes` is drawn red (it deletes or uninstalls). */
+	/** A question with Cancel and `yes`, which runs `fn`; `danger`: `yes` is drawn red (it deletes or uninstalls). */
 	void open_question (const std::string &title, const std::string &text, const std::string &yes, std::function<void()> fn, double now, bool danger = false);
 	/** "Please wait" with a title and a line of its own, no buttons (Restart the TV, a switch of the way of opening on Home);
 	 *  closed with close(). */
@@ -81,15 +75,14 @@ public:
 	std::string focus_mark () const { return std::to_string(index_) + ' ' + std::to_string(first_visible_); }
 
 private:
+	enum class Step { confirm, working, list };
+	void open (const std::string &title, Step step, double now);
 	std::vector<Row> rows () const;
-	int first_enabled () const;
 	void run (const Row &row);
 
 	bool open_ = false;
-	std::string title_, hide_detail_, blocked_;
-	Moves moves_{};
-	bool app_ = false;
-	enum class Step { menu, confirm, working, list } step_ = Step::menu;
+	std::string title_;
+	Step step_ = Step::confirm;
 	int index_ = 0;
 	int first_visible_ = 0;
 	std::vector<Row> list_rows_;
@@ -101,8 +94,7 @@ private:
 	std::string w_text_;             // set: the "please wait" of open_working
 	std::vector<std::string> points_;
 	std::string points_heading_;
-	bool confirm_only_ = false;   // opened as the question alone: Back closes it
-	bool ok_armed_ = false;      // OK acts on its release; the release of the hold that opened the menu is not a press
+	bool ok_armed_ = false;      // OK acts on its release; the release of the hold that opened it is not a press
 	double focus_at_ = -1e9;
 	bool opening_ = false;       // it waits for the TV to take the frames evenly (presented)
 	double opened_ = -1;         // when its first frame came on the screen

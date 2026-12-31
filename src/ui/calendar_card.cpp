@@ -65,7 +65,6 @@ void CalendarState::to_today (double now) {
 void CalendarState::set_month (int m, double now) { month = m; months.set(m, now, 380, Ease::scroll); }
 void CalendarState::set_mode (bool m, double now) { month_mode = m; layer.set(m ? 1 : 0, now, 440, Ease::scroll); }
 void CalendarState::set_head (bool on, double now) { head = on; head_glow.set(on ? 1 : 0, now, 90, Ease::linear); }
-void CalendarState::set_scroll (int s, double now) { scroll = s; }
 
 void CalendarState::check_memo (const CalendarData *data, long long now_ms, bool h24) {
 	// the list of a day says what is past and what is on now: it is made again every minute

@@ -8,25 +8,6 @@ std::vector<std::string> toggle_hidden (const std::vector<std::string> &hidden, 
 	return out;
 }
 
-Moves moves_for (const std::vector<std::string> &keys, const std::string &key) {
-	auto it = std::find(keys.begin(), keys.end(), key);
-	int at = it == keys.end() ? -1 : (int)(it - keys.begin());
-	bool not_last = at >= 0 && at < (int)keys.size() - 1;
-	return {at > 0, at > 0, not_last, not_last};
-}
-
-std::vector<std::string> move_key (const std::vector<std::string> &keys, const std::string &key, MoveAction action) {
-	auto it = std::find(keys.begin(), keys.end(), key);
-	if (it == keys.end()) return keys;
-	int at = (int)(it - keys.begin()), last = (int)keys.size() - 1;
-	int to = action == MoveAction::start ? 0 : action == MoveAction::end ? last : action == MoveAction::left ? at - 1 : at + 1;
-	if (to < 0 || to > last || to == at) return keys;
-	std::vector<std::string> next = keys;
-	next.erase(next.begin() + at);
-	next.insert(next.begin() + to, key);
-	return next;
-}
-
 std::vector<std::string> reslot (const std::vector<std::string> &current, const std::vector<std::string> &subset) {
 	std::unordered_set<std::string> member(current.begin(), current.end());
 	std::vector<std::string> mine;

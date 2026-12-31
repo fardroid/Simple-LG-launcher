@@ -26,7 +26,7 @@ std::vector<std::string> rebuildable_files (const std::string &data_dir, bool ke
 		for (auto &e : list_dir(dir))
 			if (!e.dir) out.push_back(join_path(dir, e.name));
 	}
-	for (const char *name : {"news.json", "quote-authors.json", "calendar.json", "apps.json", "weather.json", "quote.json"})
+	for (const char *name : {"news.json", "quote-authors.json", "calendar.json", "apps.json", "weather.json", "quote.json", "collection-list.json"})
 		if (file_exists(join_path(data_dir, name))) out.push_back(join_path(data_dir, name));
 	return out;
 }

@@ -78,6 +78,20 @@ int main () {
 		ok(!under, "nothing is drawn under a picture that hides it");
 	}
 	{
+		// the glass switched off: none is made, and it comes back with the switch
+		Wallpaper w;
+		w.configure(c, "dusk", Wallpaper::NO_GLASS);
+		settle();
+		ok(!w.shown().empty() && !w.glass().frost, "glass off: the picture alone");
+		w.configure(c, "dusk", 50);
+		settle();
+		ok(w.glass().frost != nullptr, "glass on again: made for the picture on the screen");
+		w.configure(c, "dusk", 60);
+		w.configure(c, "dusk", Wallpaper::NO_GLASS);
+		settle();
+		ok(!w.glass().frost, "switched off while it is being made: none");
+	}
+	{
 		see_through = true;
 		Wallpaper w;
 		w.configure(c, "dusk", 50);

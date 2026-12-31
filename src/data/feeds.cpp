@@ -193,12 +193,6 @@ std::string same_story (const std::string &title) {
 
 }  // namespace
 
-std::vector<std::string> news_countries () {
-	std::vector<std::string> out;
-	for (auto &e : EDITIONS) if (out.empty() || out.back() != e.country) out.push_back(e.country);
-	return out;
-}
-
 std::vector<std::string> news_countries_by_name (const std::string &lang) {
 	int li = name_index(lang);
 	return std::vector<std::string>(std::begin(COUNTRY_ORDER[li]), std::end(COUNTRY_ORDER[li]));

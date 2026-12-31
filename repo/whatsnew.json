@@ -1,4 +1,18 @@
 {
+	"2.9.3": {
+		"en": [
+			"Many bugs fixed, and the code improved",
+			"Lower processor load",
+			"New widgets take the right place in your own layout",
+			"Better webOS 26 support"
+		],
+		"ru": [
+			"Исправили много ошибок и улучшили код",
+			"Снизили нагрузку на процессор",
+			"Научили новые виджеты правильно вставать в вашу раскладку",
+			"Улучшили поддержку webOS 26"
+		]
+	},
 	"2.9.2": {
 		"en": [
 			"Screen saver: fine detail stays calm and crisp while the picture slowly zooms",

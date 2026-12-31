@@ -68,7 +68,7 @@ void Gallery::open (const std::vector<std::string> &chosen, double now) {
 	focus_at_ = now;
 	scroll_.jump(0);
 	focus_.clear();
-	load(0);
+	load();
 }
 
 void Gallery::release () {
@@ -87,8 +87,7 @@ void Gallery::sync_ticks () {
 	if (store_) store_->set_ticked(ticked_);
 }
 
-void Gallery::load (int attempt) {
-	(void)attempt;
+void Gallery::load () {
 	int gen = ++generation_;
 	loading_ = true;
 	failed_ = false;
@@ -209,7 +208,7 @@ void Gallery::go_to (const std::string &path, bool top, int restore) {
 	index_ = restore;
 	scroll_.jump(0);
 	focus_.clear();
-	load(0);
+	load();
 }
 
 void Gallery::leave () {
@@ -242,7 +241,7 @@ void Gallery::activate (int i) {
 	if (i < 0 || i >= (int)r.size() || loading_) return;
 	const Row &row = r[i];
 	if (row.kind == "gradient") { if (on_choose) on_choose({"gradient", "", {}}); }
-	else if (row.kind == "retry") { index_ = 0; load(1); }
+	else if (row.kind == "retry") { index_ = 0; load(); }
 	else if (row.kind == "root" || row.kind == "folder" || row.kind == "collection") go_to(row.path, false, 0);
 	else if (row.kind == "cphoto") {
 		// ticked at once; a photo not on the TV downloads in the background, and goes on after the gallery closes

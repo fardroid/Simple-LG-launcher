@@ -47,7 +47,7 @@ private:
 	struct Row { std::string key, kind, label, detail, path; };    // kind: gradient collection root folder picture cphoto callgroup slideshow info retry
 
 	std::vector<Row> rows () const;
-	void load (int attempt);
+	void load ();
 	void go_to (const std::string &path, bool top, int restore);
 	void go_up ();
 	void activate (int i);

@@ -35,9 +35,3 @@ const Theme &theme_named (const std::string &name) {
 
 void set_current_theme (const std::string &name) { current_name = name; }
 const Theme &current_theme () { return theme_named(current_name); }
-
-std::vector<std::string> theme_ids () {
-	std::vector<std::string> out;
-	for (const auto &t : THEMES) out.push_back(t.id);
-	return out;
-}

@@ -121,6 +121,7 @@ void app_exists (const std::string &id, std::function<void(bool)> done) {
 
 void set_package_dir (const std::string &dir) { pkg_dir = dir; }
 const std::string &package_dir () { return pkg_dir; }
+int tv_release () { return release; }
 
 void list_apps (std::function<void(std::vector<AppEntry>)> done) {
 	ask_tv("luna://com.webos.applicationManager/listLaunchPoints", "{}", "launchPoints", 10000, [done] (const json &j) {
@@ -170,6 +171,7 @@ void list_inputs (const std::string &live_tv_label, const std::string &launcher_
 			s.label = label.empty() ? launcher_label : label;
 			s.port = d.value("port", 0);
 			s.connected = d.value("connected", true);
+			if (hdmi_port(app)) s.device = device_on(d.dump());
 			s.icon = d.value("icon", std::string("hdmigeneric.png"));
 			if (s.icon.empty()) s.icon = "hdmigeneric.png";
 			external.push_back(s);

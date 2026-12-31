@@ -44,6 +44,9 @@ public:
 	void end_arrange (double now, bool glide);
 	/** A widget put down: where the widgets stand now and the sizes that changed with them, to be saved. */
 	std::function<void(const Placement &, const Area &, const CardSizes &)> on_arranged;
+	/** The settings with a place for each widget turned on since `old` (add_card), when they are placed by hand; none: nothing new.
+	 *  Worked out once and saved: a widget turned off leaves the others as they stand. */
+	std::optional<UserConfig> place_new_cards (const UserConfig &old) const;
 	void end_lift (double now);
 	bool lifting () const { return lifting_; }
 
@@ -62,11 +65,8 @@ public:
 	void set_notice (const std::string &text, const std::string &note = "") { notice_ = text; notice_note_ = note; board_dirty_ = true; }
 	/** The same with a red one, first on the line (the TV needs a restart); empty: none. */
 	void set_alert (const std::string &text) { alert_ = text; board_dirty_ = true; }
-	/** The plates' colour for the picture on screen and the one before it (the banners are drawn in it too). */
-	const PlateLook &plates () const { return look_; }
-	const PlateLook &old_plates () const { return old_look_; }
 	/** The plates' colour over a picture with this brightness grid (empty: the theme's), by the cards' places: what the banners
-	 *  take, for the picture on the screen now even while the board is not drawn (behind Settings, plates() is the look from
+	 *  take, for the picture on the screen now even while the board is not drawn (behind Settings, the cards' own is the look from
 	 *  when it was drawn last, and a banner cross-fading with the wallpaper went from dark to light). */
 	PlateLook plates_for (const BrightnessMap &map, const Rect *also = nullptr) const;
 	/** Minutes left of the sleep timer, on the clock (0: off). */
@@ -98,7 +98,6 @@ public:
 
 	/** true while something moves */
 	bool animating (double now) const;
-	void draw (double now, const std::tm &clock);
 	// Drawn in parts: the board (the clock, the cards and their plates) changes rarely and is kept in a picture; the app row and
 	// the headline over the screen are drawn every frame.
 	/** The board has to be drawn again (something on it changed, or it moves). While cards are arranged it also works out their
@@ -139,7 +138,7 @@ private:
 	void moved (double now);
 	int tile_at (float x, float y, int &row) const;
 	/** `art`: its box too, not only its name. */
-	void draw_tile (const TileModel &m, float x, float y, float f, double now, bool label_on, bool art = true);
+	void draw_tile (const TileModel &m, float x, float y, float f, double now, bool art = true);
 	Rect tile_frame (float x, float y, float f) const;
 	/** Where the tile stands now, unfocused (its index; -1: not on the row). */
 	int place_of (const std::string &key, double now, float &x, float &y) const;
@@ -225,7 +224,6 @@ private:
 	std::optional<CardId> card_at (float x, float y) const;
 	std::optional<CardId> zone_card () const;
 	int selected_index () const;
-	bool board_animating (double now) const;
 	int news_per_page () const;
 	bool news_key (bool left, bool right, bool up, bool down, bool back, bool ok, double now);
 	bool calendar_key (bool left, bool right, bool up, bool down, bool back, bool ok, double now);

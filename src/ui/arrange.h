@@ -61,6 +61,11 @@ Placement resolve (const Placement &saved, const Area &was, const std::vector<Ca
 int weather_detail_for (int height, int card_size);
 /** A free place for a card: its usual size first, then smaller, scanning the grid from the top left; none: under the others. */
 ARect place_card (const Placement &others, CardId id, const Area &a, const CardSizes &s);
+/** A card turned on in a layout made by hand: the places of all of them with it, none on another. Its place in the automatic layout
+ *  (`usual`: that layout's, of all the cards on now) or the free one nearest to it; else the others move over; else the card gets
+ *  smaller, down to its smallest; else the others beside it do, as little as they can; and where even that does not fit, `usual`. */
+struct Added { Placement placement; int weatherDetail; };
+Added add_card (const Placement &others, CardId id, const Placement &usual, const Area &a, const CardSizes &s);
 /** The board of placed cards: they become columns (cards whose widths overlap share one, top to bottom), so that the remote steps
  *  between them as between the automatic layout's columns. */
 BoardLayout layout_of (const Placement &p);
