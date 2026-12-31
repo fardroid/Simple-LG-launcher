@@ -349,6 +349,56 @@ static void arrange () {
 	Placement old = resolve({{CardId::clock, {120, 89, 880, 174}}, {CardId::weather, {120, 303, 880, 472}}, {CardId::calendar, {1120, 89, 680, 686}}}, was,
 		{CardId::clock, CardId::weather, CardId::calendar}, tall, s115);
 	eq(old == Placement{{CardId::clock, {120, 92, 880, 160}}, {CardId::weather, {120, 292, 880, 480}}, {CardId::calendar, {1120, 92, 680, 680}}}, true, "a layout saved in pixels goes onto the grid as it stood");
+	// a widget turned on in a layout made by hand (add_card)
+	auto usual = [&] (const Placement &q, CardId id, const Area &ar, const CardSizes &cs) {
+		Cards c;
+		c.weather = id == CardId::weather || q.count(CardId::weather); c.calendar = id == CardId::calendar || q.count(CardId::calendar);
+		c.news = id == CardId::news || q.count(CardId::news); c.quote = id == CardId::quote || q.count(CardId::quote);
+		c.weatherDetail = cs.weatherDetail; c.cardSize = cs.cardSize; c.clock = cs.clock;
+		return placement_of(board_layout(c, ar.y), ar);
+	};
+	auto add = [&] (const Placement &q, CardId id, const Area &ar, const CardSizes &cs) { return add_card(q, id, usual(q, id, ar, cs), ar, cs); };
+	Placement room{{CardId::clock, {80, 50, 560, 200}}, {CardId::weather, {80, 290, 560, 440}}};
+	Added a1 = add(room, CardId::calendar, a, sz);
+	eq(gridded(a1.placement, a) && a1.placement.at(CardId::clock) == room.at(CardId::clock) && a1.placement.at(CardId::weather) == room.at(CardId::weather), true, "a free place: the others stay");
+	Placement mid{{CardId::clock, {600, 50, 640, 200}}, {CardId::weather, {600, 290, 640, 440}}};
+	Added a2 = add(mid, CardId::calendar, a, sz);
+	eq(gridded(a2.placement, a) && a2.placement.at(CardId::clock).w == 640 && a2.placement.at(CardId::weather).w == 640 && a2.placement.at(CardId::calendar).w >= 600, true, "room on both sides, not enough on either: the others move over, their sizes kept");
+	Placement tight{{CardId::clock, {80, 50, 1240, 680}}};
+	Added a3 = add(tight, CardId::quote, a, sz);
+	eq(gridded(a3.placement, a) && a3.placement.at(CardId::clock) == tight.at(CardId::clock) && a3.placement.at(CardId::quote).w == 480, true, "a narrower place: the new one gets smaller, the other stays");
+	// no room at all: the calendar gives some of its height, the news stand under it as wide as it is
+	Area ua; ua.y = 64; ua.h = 680;
+	CardSizes us; us.cardSize = 115; us.clock.size = 150;
+	Placement full{{CardId::clock, {120, 64, 1040, 200}}, {CardId::weather, {120, 304, 1040, 440}}, {CardId::calendar, {1240, 64, 560, 680}}};
+	Added a4 = add(full, CardId::news, ua, us);
+	eq(valid(a4.placement, ua) && a4.placement.at(CardId::clock) == full.at(CardId::clock) && a4.placement.at(CardId::weather) == full.at(CardId::weather), true, "no room: only one gets smaller");
+	eq(a4.placement.at(CardId::calendar) == ARect{1240, 64, 560, 360} && a4.placement.at(CardId::news) == ARect{1240, 464, 560, 280}, true, "the calendar shorter, the news under it");
+	Added a5 = add(a4.placement, CardId::quote, ua, us);
+	eq(valid(a5.placement, ua) && a5.placement.size() == 5 && a5.weatherDetail == 2, true, "and the quote after them, the weather whole");
+	// any layout made by hand, any widget: never on another
+	bool never = true;
+	seed = 11;
+	for (int k = 0; k < 16; k++) for (int row : {712, 780, 863}) for (int n = 0; n < 6; n++) {
+		Cards c; c.weather = k & 1; c.calendar = k & 2; c.news = k & 4; c.quote = k & 8;
+		Area ar = widget_area(row);
+		CardSizes cs;
+		Placement q = placement_of(board_layout(c, (int)std::lround((row - BOARD_HEIGHT) / 2.0)), ar);
+		for (int m = 0; m < 60; m++) {
+			CardId id = std::next(q.begin(), rnd((int)q.size()))->first;
+			int way = rnd(4), dx = way == 0 ? -1 : way == 1 ? 1 : 0, dy = way == 2 ? -1 : way == 3 ? 1 : 0;
+			if (rnd(2)) { if (auto t = arrange_step(q, id, dx, dy, ar)) q = *t; }
+			else { Resized t = arrange_resize(q, id, dx, dy, ar, cs); if (t.placement) { q = *t.placement; cs = t.sizes; } }
+		}
+		for (CardId id : {CardId::weather, CardId::calendar, CardId::news, CardId::quote}) {
+			if (q.count(id)) continue;
+			Added r = add(q, id, ar, cs);
+			q = r.placement;
+			cs.weatherDetail = r.weatherDetail;
+			never = never && gridded(q, ar) && q.count(id);
+		}
+	}
+	eq(never, true, "hundreds of layouts made by hand: a widget turned on never covers another");
 	eq(card_named("weather").has_value() && *card_named("weather") == CardId::weather && !card_named("x"), true, "card names");
 }
 

@@ -44,6 +44,9 @@ public:
 	void end_arrange (double now, bool glide);
 	/** A widget put down: where the widgets stand now and the sizes that changed with them, to be saved. */
 	std::function<void(const Placement &, const Area &, const CardSizes &)> on_arranged;
+	/** The settings with a place for each widget turned on since `old` (add_card), when they are placed by hand; none: nothing new.
+	 *  Worked out once and saved: a widget turned off leaves the others as they stand. */
+	std::optional<UserConfig> place_new_cards (const UserConfig &old) const;
 	void end_lift (double now);
 	bool lifting () const { return lifting_; }
 

@@ -1314,6 +1314,51 @@ Placement Home::saved_placement () const {
 	return p;
 }
 
+std::optional<UserConfig> Home::place_new_cards (const UserConfig &old) const {
+	if (!cfg_.layout.custom || !old.layout.custom) return std::nullopt;
+	// (as the settings say: the weather has nothing to show yet when it is turned on)
+	std::vector<CardId> stay{CardId::clock}, fresh;
+	auto sort = [&] (CardId id, bool was, bool is) { if (is) (was ? stay : fresh).push_back(id); };
+	sort(CardId::weather, old.weather.on, cfg_.weather.on);
+	sort(CardId::calendar, old.calendar.on, cfg_.calendar.on);
+	sort(CardId::news, old.news.on, cfg_.news.on);
+	sort(CardId::quote, old.quote.on, cfg_.quote.on);
+	if (fresh.empty()) return std::nullopt;
+
+	const Area a = current_area(), was = saved_area();
+	const Placement saved = saved_placement();
+	CardSizes s = current_sizes();
+	Placement p = resolve(saved, was, stay, a, s);
+	const int top = board_top({cfg_.iconScale, cfg_.bottomMargin, cfg_.showLabels, cfg_.rows, row_plate_on()}, (int)items_.size());
+	for (CardId id : fresh) {
+		// where it stood before it was turned off, if that is still free
+		if (saved.count(id)) {
+			Placement back = p;
+			back[id] = resolve({{id, saved.at(id)}}, was, {id}, a, s).at(id);
+			if (valid(back, a)) { p = back; continue; }
+		}
+		Cards on;
+		on.weather = id == CardId::weather || p.count(CardId::weather);
+		on.calendar = id == CardId::calendar || p.count(CardId::calendar);
+		on.news = id == CardId::news || p.count(CardId::news);
+		on.quote = id == CardId::quote || p.count(CardId::quote);
+		on.clock = s.clock;
+		on.weatherDetail = s.weatherDetail;
+		on.cardSize = s.cardSize;
+		Added r = add_card(p, id, placement_of(board_layout(on, top), a), a, s);
+		p = r.placement;
+		s.weatherDetail = r.weatherDetail;
+	}
+	UserConfig next = cfg_;
+	// (the places kept for the widgets that are off, on this area too)
+	for (auto &c : saved) if (!p.count(c.first)) p[c.first] = resolve({c}, was, {c.first}, a, s).at(c.first);
+	next.layout.areaY = a.y;
+	next.layout.areaH = a.h;
+	for (auto &c : p) next.layout.cards[card_name(c.first)] = {c.second.x, c.second.y, c.second.w, c.second.h};
+	if (cfg_.weather.on) next.weather.detail = s.weatherDetail;
+	return next;
+}
+
 void Home::start_arrange (double now, std::optional<CardId> held) {
 	if (ar_.on || lifting_) return;
 	detail_.reset();

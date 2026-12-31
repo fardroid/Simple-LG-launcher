@@ -199,6 +199,121 @@ ARect place_card (const Placement &others, CardId id, const Area &a, const CardS
 	return clamp_into({a.x, bottom + ARRANGE_GAP, want.w, want.h}, a);
 }
 
+namespace {
+
+long centre_distance (const ARect &a, const ARect &b) {
+	return std::labs((2L * a.x + a.w) - (2L * b.x + b.w)) + std::labs((2L * a.y + a.h) - (2L * b.y + b.h));
+}
+
+// `o` made smaller on one side, so that it is a gap away from `r`: the way that takes the least of it; `cost`: the area it loses
+// (and more for each detail the weather loses with its height)
+std::optional<ARect> cut_back (CardId id, const ARect &o, const ARect &r, const CardSizes &s, long &cost) {
+	const int right = o.x + o.w, bottom = o.y + o.h, after_x = r.x + r.w + ARRANGE_GAP, after_y = r.y + r.h + ARRANGE_GAP;
+	const ARect ways[] = {{o.x, o.y, r.x - ARRANGE_GAP - o.x, o.h}, {after_x, o.y, right - after_x, o.h},
+		{o.x, o.y, o.w, r.y - ARRANGE_GAP - o.y}, {o.x, after_y, o.w, bottom - after_y}};
+	std::optional<ARect> best;
+	for (ARect c : ways) {
+		if (c.w < std::min(o.w, min_width(id)) || c.h < std::min(o.h, min_height(id, s))) continue;
+		long lost = 0;
+		if (id == CardId::weather && c.h != o.h) {
+			int d = weather_detail_for(c.h, s.cardSize);
+			if (d < 2) c.h = arranged_weather_height(d, s.cardSize);
+			lost = 300000L * (weather_detail_for(o.h, s.cardSize) - d);
+		}
+		lost += (long)o.w * o.h - (long)c.w * c.h + (c.x != o.x || c.y != o.y);      // (as much either way: it stays where it begins)
+		if (!best || lost < cost) { best = c; cost = lost; }
+	}
+	return best;
+}
+
+}  // namespace
+
+Added add_card (const Placement &others, CardId id, const Placement &usual, const Area &a, const CardSizes &s) {
+	const int S = BOARD_CELL;
+	auto at_usual = usual.find(id);
+	const ARect home = at_usual != usual.end() ? at_usual->second : wanted(id, a, s);
+	Placement before = others;
+	before.erase(id);
+	auto result = [&] (const Placement &p) {
+		auto w = p.find(CardId::weather);
+		return Added{p, w == p.end() ? s.weatherDetail : std::min(s.weatherDetail, weather_detail_for(w->second.h, s.cardSize))};
+	};
+	auto with = [&] (const ARect &r) { Placement p = before; p[id] = r; return p; };
+	if (valid(with(home), a)) return result(with(home));
+
+	// the sizes it may take, the biggest first
+	std::vector<int> hs;
+	if (id == CardId::weather) for (int d = s.weatherDetail; d >= 0; d--) hs.push_back(arranged_weather_height(d, s.cardSize));
+	else for (int h = std::max(home.h, min_height(id, s)); h >= min_height(id, s); h -= S) hs.push_back(h);
+	std::vector<ARect> sizes;
+	for (int h : hs) for (int w = std::max(home.w, min_width(id)); w >= min_width(id); w -= S) sizes.push_back({0, 0, w, h});
+	std::stable_sort(sizes.begin(), sizes.end(), [] (const ARect &p, const ARect &q) { return (long)p.w * p.h > (long)q.w * q.h; });
+	auto each_place = [&] (const ARect &size, auto fn) {
+		for (int y = a.y; y + size.h <= a.y + a.h; y += S) for (int x = a.x; x + size.w <= a.x + a.w; x += S) fn(ARect{x, y, size.w, size.h});
+	};
+
+	// 1. a free place; 2. the others moved over, as little as they can; and both again with the card a size smaller
+	auto covers = [] (const ARect &r) { return (long)(r.w + ARRANGE_GAP) * (r.h + ARRANGE_GAP); };
+	long room = (long)(a.w + ARRANGE_GAP) * (a.h + ARRANGE_GAP);
+	for (auto &o : before) room -= covers(o.second);
+	for (const ARect &size : sizes) {
+		if (covers(size) > room) continue;
+		std::optional<Placement> best;
+		long least = 0;
+		each_place(size, [&] (const ARect &r) {
+			long d = centre_distance(r, home);
+			if ((!best || d < least) && valid(with(r), a)) { best = with(r); least = d; }
+		});
+		if (best) return result(*best);
+		each_place(size, [&] (const ARect &r) {
+			for (auto &way : {std::pair<int, int>{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+				auto m = push_aside(before, id, r, way.first, way.second, a);
+				if (!m) continue;
+				long moved = 0;
+				for (auto &o : before) moved += std::abs(m->at(o.first).x - o.second.x) + std::abs(m->at(o.first).y - o.second.y);
+				long d = moved * 10000 + centre_distance(r, home);
+				if (!best || d < least) { best = m; least = d; }
+			}
+		});
+		if (best) return result(*best);
+	}
+
+	// 3. the ones beside it made smaller, as little as they can
+	std::optional<Placement> best;
+	long least = 0, near_by = 0;
+	for (const ARect &size : sizes) each_place(size, [&] (const ARect &r) {
+		Placement p = with(r);
+		long lost = 0;
+		for (auto &o : before) {
+			if (!near(r, o.second)) continue;
+			long cost = 0;
+			auto c = cut_back(o.first, o.second, r, s, cost);
+			if (!c) return;
+			p[o.first] = *c;
+			lost += cost;
+			if (best && lost > least) return;
+		}
+		long d = centre_distance(r, home);
+		if (best && lost == least && d >= near_by) return;      // (as much taken: the bigger size came first)
+		if (best && lost == least && covers(r) < covers(best->at(id))) return;
+		if (valid(p, a)) { best = p; least = lost; near_by = d; }
+	});
+	if (!best) return result(usual.count(id) ? usual : with(place_card(before, id, a, s)));
+	// in line with the one that made room for it: as wide as the card above or under it, as tall as the one beside it
+	for (auto &o : before) {
+		const ARect was = o.second, now = best->at(o.first);
+		if (was == now) continue;
+		ARect r = best->at(id);
+		if (now.w != was.w && id != CardId::weather) { r.y = was.y; r.h = was.h; }
+		if (now.h != was.h) { r.x = was.x; r.w = was.w; }
+		if (r.w < min_width(id) || r.h < min_height(id, s)) continue;
+		Placement p = *best;
+		p[id] = r;
+		if (valid(p, a)) best = p;
+	}
+	return result(*best);
+}
+
 int weather_detail_for (int height, int card_size) {
 	for (int d = 2; d > 0; d--) if (height >= arranged_weather_height(d, card_size) - 1) return d;
 	return 0;

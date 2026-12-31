@@ -1230,6 +1230,11 @@ void update_config (const UserConfig &next) {
 	if (old.links != next.links) app.apps = with_links(app.apps, next.links);
 	if (app.screen == App::Screen::phone) app.wallpaper.keep_shown();
 	app.home.set_config(next);
+	if (auto placed = app.home.place_new_cards(old)) {
+		app.cfg = *placed;
+		save_config(app.cfg);
+		app.home.set_config(app.cfg);
+	}
 	if (old.pointer != next.pointer) apply_pointer();
 	if (old.navSound != next.navSound) { if (next.navSound) sound::tick(); else sound::release(); }      // switched on: heard at once
 	const auto &a = old.wallpaper, &b = next.wallpaper;
