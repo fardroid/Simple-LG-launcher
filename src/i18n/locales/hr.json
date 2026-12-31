@@ -369,7 +369,6 @@
 	"A full restart of the TV, not standby. Takes about a minute.": "Potpuno ponovno pokretanje televizora, ne mirovanje. Traje oko minute.",
 	"Picture mode": "Način slike",
 	"Sound mode": "Način zvuka",
-	"Energy saving": "Ušteda energije",
 	"Screen off": "Isključi zaslon",
 	"All TV settings": "Sve postavke",
 	"Personal": "Osobno",
@@ -382,8 +381,6 @@
 	"Expert (bright room)": "Stručno (svijetla prostorija)",
 	"Expert (dark room)": "Stručno (tamna prostorija)",
 	"Music": "Glazba",
-	"Minimum": "Najmanje",
-	"Maximum": "Najviše",
 	"Restart the TV?": "Ponovno pokrenuti televizor?",
 	"The TV switches off and starts again, which takes about a minute.": "Televizor se isključuje i ponovno pokreće, što traje oko minute.",
 	"Restart": "Ponovno pokreni",
@@ -714,5 +711,15 @@
 	"Cancel the timer": "Poništi mjerač vremena",
 	"The TV switches off at {0}. Minutes left: {1}": "Televizor će se isključiti u {0}. Preostalo minuta: {1}",
 	"How long until the TV switches off": "Za koliko vremena isključiti televizor",
-	"{0} min": "{0} min"
+	"{0} min": "{0} min",
+	"The TV switches off in a minute": "Televizor će se isključiti za minutu",
+	"Press OK to keep it on": "Pritisnite OK da ostane uključen",
+	"The TV did not switch off": "Televizor se nije isključio",
+	"Auto off": "Automatsko isključivanje",
+	"Auto off when idle": "Automatsko isključivanje pri neaktivnosti",
+	"Switches the TV off when the remote is not touched and there is no video or sound; not on the inputs or in live TV.": "Isključuje televizor kad se daljinski ne dira i nema ni videa ni zvuka; ne vrijedi za ulaze i TV uživo.",
+	"Auto Power Off (LG)": "Automatski isključi (LG)",
+	"The TV's own setting: switches it off when the remote is not touched for this long, even in the middle of a film.": "Postavka samog televizora: isključuje ga kad se daljinski toliko dugo ne dira, čak i usred filma.",
+	"Press any button to keep it on": "Pritisnite bilo koju tipku da ostane uključen",
+	"The TV did not change its setting": "Televizor nije promijenio svoju postavku"
 }

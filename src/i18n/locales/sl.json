@@ -369,7 +369,6 @@
 	"A full restart of the TV, not standby. Takes about a minute.": "Popoln vnovični zagon televizorja, ne stanje pripravljenosti. Traja približno minuto.",
 	"Picture mode": "Način slike",
 	"Sound mode": "Način zvoka",
-	"Energy saving": "Varčevanje",
 	"Screen off": "Izklop zaslona",
 	"All TV settings": "Vse nastavitve TV",
 	"Personal": "Osebno",
@@ -382,8 +381,6 @@
 	"Expert (bright room)": "Strokovno (svetel prostor)",
 	"Expert (dark room)": "Strokovno (temen prostor)",
 	"Music": "Glasba",
-	"Minimum": "Najmanj",
-	"Maximum": "Največ",
 	"Restart the TV?": "Znova zaženem televizor?",
 	"The TV switches off and starts again, which takes about a minute.": "Televizor se izklopi in znova zažene, kar traja približno minuto.",
 	"Restart": "Znova zaženi",
@@ -714,5 +711,15 @@
 	"Cancel the timer": "Prekliči časovnik",
 	"The TV switches off at {0}. Minutes left: {1}": "Televizor se bo izklopil ob {0}. Preostale minute: {1}",
 	"How long until the TV switches off": "Čez koliko časa naj se televizor izklopi",
-	"{0} min": "{0} min"
+	"{0} min": "{0} min",
+	"The TV switches off in a minute": "Televizor se bo čez minuto izklopil",
+	"Press OK to keep it on": "Pritisnite OK, da ostane vklopljen",
+	"The TV did not switch off": "Televizor se ni izklopil",
+	"Auto off": "Samodejni izklop",
+	"Auto off when idle": "Samodejni izklop ob nedejavnosti",
+	"Switches the TV off when the remote is not touched and there is no video or sound; not on the inputs or in live TV.": "Izklopi televizor, ko se daljinca nihče ne dotakne in ni ne videa ne zvoka; ne velja za vhode in TV v živo.",
+	"Auto Power Off (LG)": "Samodejni izklop (LG)",
+	"The TV's own setting: switches it off when the remote is not touched for this long, even in the middle of a film.": "Nastavitev samega televizorja: izklopi ga, če se daljinca tako dolgo nihče ne dotakne, tudi sredi filma.",
+	"Press any button to keep it on": "Pritisnite poljubno tipko, da ostane vklopljen",
+	"The TV did not change its setting": "Televizor svoje nastavitve ni spremenil"
 }

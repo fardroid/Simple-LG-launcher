@@ -1,5 +1,6 @@
 #include "data/config.h"
 
+#include "data/idle_off.h"
 #include "ui/themes.inc"
 
 #include <nlohmann/json.hpp>
@@ -269,6 +270,9 @@ UserConfig parse_config (const std::string &raw) {
 	const json &sv = field(p, "saverMinutes");
 	int saver = sv.is_number() ? (int)sv.get<double>() : -1;
 	c.saverMinutes = std::find(SAVER_MINUTES.begin(), SAVER_MINUTES.end(), saver) != SAVER_MINUTES.end() ? saver : d.saverMinutes;
+	const json &io = field(p, "idleOffMinutes");
+	int idle = io.is_number() ? (int)io.get<double>() : -1;
+	c.idleOffMinutes = std::find(IDLE_OFF_MINUTES.begin(), IDLE_OFF_MINUTES.end(), idle) != IDLE_OFF_MINUTES.end() ? idle : d.idleOffMinutes;
 
 	c.wallpaper.mode = path.empty() ? "gradient" : mode;
 	c.wallpaper.path = path;
@@ -316,7 +320,7 @@ std::string config_json (const UserConfig &c) {
 		{"hookBoot", c.hookBoot}, {"theme", c.theme}, {"iconScale", c.iconScale}, {"iconStyle", c.iconStyle}, {"plainIcons", c.plainIcons}, {"showLabels", c.showLabels},
 		{"labelsSelectedOnly", c.labelsSelectedOnly}, {"rows", c.rows}, {"sideMargin", c.sideMargin},
 		{"bottomMargin", c.bottomMargin}, {"cardSize", c.cardSize}, {"plates", c.plates}, {"glass", c.glass}, {"glassKind", c.glassKind}, {"frost", c.frost},
-		{"shadows", c.shadows}, {"rowPlate", c.rowPlate}, {"pixelShift", c.pixelShift}, {"clockFormat", c.clockFormat}, {"saverMinutes", c.saverMinutes},
+		{"shadows", c.shadows}, {"rowPlate", c.rowPlate}, {"pixelShift", c.pixelShift}, {"clockFormat", c.clockFormat}, {"saverMinutes", c.saverMinutes}, {"idleOffMinutes", c.idleOffMinutes},
 		{"clock", {{"size", c.clock.size}, {"weight", c.clock.weight}, {"font", c.clock.font},
 			{"opacity", c.clock.opacity}, {"showDate", c.clock.showDate}, {"dateSize", c.clock.dateSize}, {"showPeriod", c.clock.showPeriod}}},
 		{"weather", {{"on", c.weather.on}, {"city", city}, {"unit", c.weather.unit}, {"showCity", c.weather.showCity}, {"detail", c.weather.detail}}},

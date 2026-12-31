@@ -471,7 +471,6 @@
 	"A full restart of the TV, not standby. Takes about a minute.": "Un redémarrage complet du TV, pas la mise en veille. Prend environ une minute.",
 	"Picture mode": "Mode d'image",
 	"Sound mode": "Mode sonore",
-	"Energy saving": "Économie d'énergie",
 	"Screen off": "Écran éteint",
 	"All TV settings": "Tous les réglages du TV",
 	"Personal": "Personnel",
@@ -484,8 +483,6 @@
 	"Expert (bright room)": "Expert (pièce lumineuse)",
 	"Expert (dark room)": "Expert (pièce sombre)",
 	"Music": "Musique",
-	"Minimum": "Minimum",
-	"Maximum": "Maximum",
 	"Restart the TV?": "Redémarrer le TV ?",
 	"The TV switches off and starts again, which takes about a minute.": "Le TV s'éteint et redémarre, ce qui prend environ une minute.",
 	"Restart": "Redémarrer",
@@ -810,5 +807,15 @@
 	"Cancel the timer": "Annuler la minuterie",
 	"The TV switches off at {0}. Minutes left: {1}": "Le TV s'éteindra à {0}. Minutes restantes : {1}",
 	"How long until the TV switches off": "Dans combien de temps éteindre le TV",
-	"{0} min": "{0} min"
+	"{0} min": "{0} min",
+	"The TV switches off in a minute": "Le TV s'éteindra dans une minute",
+	"Press OK to keep it on": "Appuyez sur OK pour le garder allumé",
+	"The TV did not switch off": "Le TV ne s'est pas éteint",
+	"Auto off": "Arrêt automatique",
+	"Auto off when idle": "Arrêt automatique en cas d'inactivité",
+	"Switches the TV off when the remote is not touched and there is no video or sound; not on the inputs or in live TV.": "Éteint le TV si la télécommande n'est pas touchée et qu'il n'y a ni vidéo ni son ; sans effet sur les entrées et la TV en direct.",
+	"Auto Power Off (LG)": "Arrêt auto (LG)",
+	"The TV's own setting: switches it off when the remote is not touched for this long, even in the middle of a film.": "Réglage du TV lui-même : l'éteint si la télécommande n'est pas touchée pendant ce temps, même au milieu d'un film.",
+	"Press any button to keep it on": "Appuyez sur un bouton pour le garder allumé",
+	"The TV did not change its setting": "Le TV n'a pas modifié son réglage"
 }

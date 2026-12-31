@@ -471,7 +471,6 @@
 	"A full restart of the TV, not standby. Takes about a minute.": "スタンバイではなく、テレビの完全な再起動です。約 1 分かかります。",
 	"Picture mode": "映像モード",
 	"Sound mode": "音声モード",
-	"Energy saving": "省エネ",
 	"Screen off": "画面オフ",
 	"All TV settings": "テレビのすべての設定",
 	"Personal": "パーソナル",
@@ -484,8 +483,6 @@
 	"Expert (bright room)": "エキスパート（明るい部屋）",
 	"Expert (dark room)": "エキスパート（暗い部屋）",
 	"Music": "音楽",
-	"Minimum": "最小",
-	"Maximum": "最大",
 	"Restart the TV?": "テレビを再起動しますか？",
 	"The TV switches off and starts again, which takes about a minute.": "テレビの電源が切れて再び起動します。約 1 分かかります。",
 	"Restart": "再起動",
@@ -810,5 +807,15 @@
 	"Cancel the timer": "タイマーを取り消す",
 	"The TV switches off at {0}. Minutes left: {1}": "テレビは{0}に電源が切れます。残り{1}分",
 	"How long until the TV switches off": "テレビの電源が切れるまでの時間",
-	"{0} min": "{0}分"
+	"{0} min": "{0}分",
+	"The TV switches off in a minute": "テレビは1分後に電源が切れます",
+	"Press OK to keep it on": "切らない場合はOKを押してください",
+	"The TV did not switch off": "テレビの電源が切れませんでした",
+	"Auto off": "自動電源オフ",
+	"Auto off when idle": "操作がないときの自動電源オフ",
+	"Switches the TV off when the remote is not touched and there is no video or sound; not on the inputs or in live TV.": "リモコンの操作がなく、映像も音声も再生されていないときに電源を切ります。外部入力と放送中のテレビは対象外です。",
+	"Auto Power Off (LG)": "自動電源オフ (LG)",
+	"The TV's own setting: switches it off when the remote is not touched for this long, even in the middle of a film.": "テレビ本体の設定です。この時間リモコンの操作がないと、映画の途中でも電源を切ります。",
+	"Press any button to keep it on": "切らない場合はいずれかのボタンを押してください",
+	"The TV did not change its setting": "テレビの設定が変更されませんでした"
 }

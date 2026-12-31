@@ -369,7 +369,6 @@
 	"A full restart of the TV, not standby. Takes about a minute.": "Khởi động lại hoàn toàn, không phải chế độ chờ. Mất khoảng một phút.",
 	"Picture mode": "Chế độ hình ảnh",
 	"Sound mode": "Chế độ âm thanh",
-	"Energy saving": "Tiết kiệm điện",
 	"Screen off": "Tắt màn hình",
 	"All TV settings": "Tất cả cài đặt TV",
 	"Personal": "Cá nhân",
@@ -382,8 +381,6 @@
 	"Expert (bright room)": "Chuyên gia (phòng sáng)",
 	"Expert (dark room)": "Chuyên gia (phòng tối)",
 	"Music": "Âm nhạc",
-	"Minimum": "Tối thiểu",
-	"Maximum": "Tối đa",
 	"Restart the TV?": "Khởi động lại TV?",
 	"The TV switches off and starts again, which takes about a minute.": "TV sẽ tắt rồi bật lại, mất khoảng một phút.",
 	"Restart": "Khởi động lại",
@@ -714,5 +711,15 @@
 	"Cancel the timer": "Hủy hẹn giờ",
 	"The TV switches off at {0}. Minutes left: {1}": "TV sẽ tắt lúc {0}. Số phút còn lại: {1}",
 	"How long until the TV switches off": "Bao lâu nữa thì tắt TV",
-	"{0} min": "{0} phút"
+	"{0} min": "{0} phút",
+	"The TV switches off in a minute": "TV sẽ tắt sau một phút nữa",
+	"Press OK to keep it on": "Bấm OK để giữ TV bật",
+	"The TV did not switch off": "TV không tắt",
+	"Auto off": "Tự động tắt",
+	"Auto off when idle": "Tự động tắt khi không sử dụng",
+	"Switches the TV off when the remote is not touched and there is no video or sound; not on the inputs or in live TV.": "Tắt TV khi không ai chạm vào điều khiển và không có video hay âm thanh; không áp dụng cho đầu vào và TV trực tiếp.",
+	"Auto Power Off (LG)": "Tự động tắt nguồn (LG)",
+	"The TV's own setting: switches it off when the remote is not touched for this long, even in the middle of a film.": "Cài đặt của chính TV: tắt TV nếu không ai chạm vào điều khiển trong khoảng thời gian này, kể cả giữa phim.",
+	"Press any button to keep it on": "Bấm nút bất kỳ để giữ TV bật",
+	"The TV did not change its setting": "TV không thay đổi cài đặt của nó"
 }

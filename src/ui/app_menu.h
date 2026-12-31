@@ -52,7 +52,8 @@ public:
 	const std::vector<std::string> &points () const { return points_; }
 	const std::string &points_heading () const { return points_heading_; }
 	void answer (bool yes) { if (asking()) run(Row(yes ? "yes" : "cancel", "")); }
-	void open_list (const std::string &title, const std::string &hint, std::vector<Row> rows, double now);
+	/** `on`: the row the focus is on at first (none: the first one). */
+	void open_list (const std::string &title, const std::string &hint, std::vector<Row> rows, double now, const std::string &on = "");
 	void set_list (const std::string &hint, std::vector<Row> rows, double now);
 	void wheel (int dy, double now);
 	bool open () const { return open_; }

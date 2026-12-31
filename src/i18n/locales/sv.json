@@ -369,7 +369,6 @@
 	"A full restart of the TV, not standby. Takes about a minute.": "En fullständig omstart av TV:n, inte standby. Tar ungefär en minut.",
 	"Picture mode": "Bildläge",
 	"Sound mode": "Ljudläge",
-	"Energy saving": "Energisparläge",
 	"Screen off": "Skärm av",
 	"All TV settings": "Alla inställningar",
 	"Personal": "Personligt",
@@ -382,8 +381,6 @@
 	"Expert (bright room)": "Expert (ljust rum)",
 	"Expert (dark room)": "Expert (mörkt rum)",
 	"Music": "Musik",
-	"Minimum": "Minimum",
-	"Maximum": "Maximum",
 	"Restart the TV?": "Starta om TV:n?",
 	"The TV switches off and starts again, which takes about a minute.": "TV:n stängs av och startar igen, vilket tar ungefär en minut.",
 	"Restart": "Starta om",
@@ -714,5 +711,15 @@
 	"Cancel the timer": "Avbryt timern",
 	"The TV switches off at {0}. Minutes left: {1}": "TV:n stängs av kl. {0}. Minuter kvar: {1}",
 	"How long until the TV switches off": "Hur länge tills TV:n stängs av",
-	"{0} min": "{0} min"
+	"{0} min": "{0} min",
+	"The TV switches off in a minute": "TV:n stängs av om en minut",
+	"Press OK to keep it on": "Tryck på OK för att hålla den på",
+	"The TV did not switch off": "TV:n stängdes inte av",
+	"Auto off": "Automatisk avstängning",
+	"Auto off when idle": "Automatisk avstängning vid inaktivitet",
+	"Switches the TV off when the remote is not touched and there is no video or sound; not on the inputs or in live TV.": "Stänger av TV:n när fjärrkontrollen inte rörs och varken video eller ljud spelas; gäller inte ingångar och direktsänd TV.",
+	"Auto Power Off (LG)": "Autoavstängning (LG)",
+	"The TV's own setting: switches it off when the remote is not touched for this long, even in the middle of a film.": "TV:ns egen inställning: stänger av den när fjärrkontrollen inte rörts så länge, även mitt i en film.",
+	"Press any button to keep it on": "Tryck på valfri knapp för att hålla den på",
+	"The TV did not change its setting": "TV:n ändrade inte sin inställning"
 }

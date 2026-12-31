@@ -105,6 +105,7 @@ struct UserConfig {
 	std::string pixelShift = "auto"; // auto on off
 	std::string clockFormat = "24h"; // tv 12h 24h
 	int saverMinutes = 5;            // the screen saver after this long without a key on the home screen (0: never)
+	int idleOffMinutes = 0;          // the TV switched off after this long without a key on the launcher's screens (0: never)
 	ClockConfig clock;
 	WeatherConfig weather;
 	CalendarConfig calendar;

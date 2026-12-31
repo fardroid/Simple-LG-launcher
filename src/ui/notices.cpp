@@ -72,7 +72,7 @@ void Notices::measure (Item &it) const {
 	it.h = std::max(MIN_H, std::round(block + 2 * PAD_V));
 }
 
-void Notices::show (NoticeKind kind, const std::string &title, const std::string &text, double now) {
+void Notices::show (NoticeKind kind, const std::string &title, const std::string &text, double now, double hold) {
 	// the same one again: it stays longer (shown fully, its time starting again)
 	for (auto &it : items_)
 		if (!it.replaced && it.title == title && it.text == text) { it.at = std::max(it.at, now - IN_MS); return; }
@@ -82,10 +82,16 @@ void Notices::show (NoticeKind kind, const std::string &title, const std::string
 	it.kind = kind;
 	it.title = title;
 	it.text = text;
-	it.hold = hold_of(kind);
+	it.hold = hold > 0 ? hold : hold_of(kind);
 	measure(it);
 	waiting_.push_back(it);
 	settle(now);
+}
+
+void Notices::drop (const std::string &title, double now) {
+	waiting_.erase(std::remove_if(waiting_.begin(), waiting_.end(), [&] (const Item &it) { return it.title == title; }), waiting_.end());
+	for (auto &it : items_)
+		if (!it.replaced && it.title == title && now < it.at + IN_MS + it.hold) it.hold = std::max(0.0, now - it.at - IN_MS);
 }
 
 void Notices::show_instead (NoticeKind kind, const std::string &title, const std::string &text, const std::string &instead, double now) {

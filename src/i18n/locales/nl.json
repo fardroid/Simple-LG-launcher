@@ -369,7 +369,6 @@
 	"A full restart of the TV, not standby. Takes about a minute.": "Een volledige herstart van de tv, geen stand-by. Duurt ongeveer een minuut.",
 	"Picture mode": "Beeldmodus",
 	"Sound mode": "Geluidsmodus",
-	"Energy saving": "Energiebesparing",
 	"Screen off": "Scherm uit",
 	"All TV settings": "Alle instellingen",
 	"Personal": "Persoonlijk",
@@ -382,8 +381,6 @@
 	"Expert (bright room)": "Expert (lichte kamer)",
 	"Expert (dark room)": "Expert (donkere kamer)",
 	"Music": "Muziek",
-	"Minimum": "Minimum",
-	"Maximum": "Maximum",
 	"Restart the TV?": "Tv opnieuw opstarten?",
 	"The TV switches off and starts again, which takes about a minute.": "De tv gaat uit en start opnieuw op, dit duurt ongeveer een minuut.",
 	"Restart": "Opnieuw opstarten",
@@ -714,5 +711,15 @@
 	"Cancel the timer": "Timer annuleren",
 	"The TV switches off at {0}. Minutes left: {1}": "De tv gaat uit om {0}. Resterende minuten: {1}",
 	"How long until the TV switches off": "Hoe lang tot de tv uitgaat",
-	"{0} min": "{0} min"
+	"{0} min": "{0} min",
+	"The TV switches off in a minute": "De tv gaat over een minuut uit",
+	"Press OK to keep it on": "Druk op OK om hem aan te laten",
+	"The TV did not switch off": "De tv is niet uitgegaan",
+	"Auto off": "Automatisch uit",
+	"Auto off when idle": "Automatisch uit bij inactiviteit",
+	"Switches the TV off when the remote is not touched and there is no video or sound; not on the inputs or in live TV.": "Zet de tv uit als de afstandsbediening niet wordt aangeraakt en er geen video of geluid is; niet bij ingangen en live-tv.",
+	"Auto Power Off (LG)": "Automatisch uitschakelen (LG)",
+	"The TV's own setting: switches it off when the remote is not touched for this long, even in the middle of a film.": "Instelling van de tv zelf: zet hem uit als de afstandsbediening zo lang niet is aangeraakt, zelfs midden in een film.",
+	"Press any button to keep it on": "Druk op een knop om hem aan te laten",
+	"The TV did not change its setting": "De tv heeft zijn instelling niet gewijzigd"
 }

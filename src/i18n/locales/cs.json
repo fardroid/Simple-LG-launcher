@@ -369,7 +369,6 @@
 	"A full restart of the TV, not standby. Takes about a minute.": "Úplný restart televize, ne pohotovostní režim. Trvá asi minutu.",
 	"Picture mode": "Režim obrazu",
 	"Sound mode": "Režim zvuku",
-	"Energy saving": "Úspora energie",
 	"Screen off": "Zhasnout obraz",
 	"All TV settings": "Všechna nastavení",
 	"Personal": "Osobní",
@@ -382,8 +381,6 @@
 	"Expert (bright room)": "Expert (světlá místnost)",
 	"Expert (dark room)": "Expert (tmavá místnost)",
 	"Music": "Hudba",
-	"Minimum": "Minimum",
-	"Maximum": "Maximum",
 	"Restart the TV?": "Restartovat televizi?",
 	"The TV switches off and starts again, which takes about a minute.": "Televize se vypne a znovu spustí, což trvá asi minutu.",
 	"Restart": "Restartovat",
@@ -714,5 +711,15 @@
 	"Cancel the timer": "Zrušit časovač",
 	"The TV switches off at {0}. Minutes left: {1}": "Televize se vypne v {0}. Zbývá minut: {1}",
 	"How long until the TV switches off": "Za jak dlouho se má televize vypnout",
-	"{0} min": "{0} min"
+	"{0} min": "{0} min",
+	"The TV switches off in a minute": "Televize se za minutu vypne",
+	"Press OK to keep it on": "Stisknutím OK zůstane zapnutá",
+	"The TV did not switch off": "Televize se nevypnula",
+	"Auto off": "Automatické vypnutí",
+	"Auto off when idle": "Automatické vypnutí při nečinnosti",
+	"Switches the TV off when the remote is not touched and there is no video or sound; not on the inputs or in live TV.": "Vypne televizi, když se nikdo nedotkne ovladače a nehraje video ani zvuk; neplatí pro vstupy a živé vysílání.",
+	"Auto Power Off (LG)": "Automatické vypnutí (LG)",
+	"The TV's own setting: switches it off when the remote is not touched for this long, even in the middle of a film.": "Nastavení samotné televize: vypne ji, když se tak dlouho nikdo nedotkne ovladače, i uprostřed filmu.",
+	"Press any button to keep it on": "Stisknutím libovolného tlačítka zůstane zapnutá",
+	"The TV did not change its setting": "Televize své nastavení nezměnila"
 }

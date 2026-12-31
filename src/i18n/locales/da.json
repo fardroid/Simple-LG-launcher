@@ -369,7 +369,6 @@
 	"A full restart of the TV, not standby. Takes about a minute.": "En fuld genstart af tv’et, ikke standby. Tager omkring et minut.",
 	"Picture mode": "Billedtilstand",
 	"Sound mode": "Lydtilstand",
-	"Energy saving": "Energibesparelse",
 	"Screen off": "Skærm fra",
 	"All TV settings": "Alle indstillinger",
 	"Personal": "Personlig",
@@ -382,8 +381,6 @@
 	"Expert (bright room)": "Ekspert (lyst rum)",
 	"Expert (dark room)": "Ekspert (mørkt rum)",
 	"Music": "Musik",
-	"Minimum": "Minimum",
-	"Maximum": "Maksimum",
 	"Restart the TV?": "Genstart tv’et?",
 	"The TV switches off and starts again, which takes about a minute.": "Tv’et slukker og starter igen, hvilket tager omkring et minut.",
 	"Restart": "Genstart",
@@ -714,5 +711,15 @@
 	"Cancel the timer": "Annuller timeren",
 	"The TV switches off at {0}. Minutes left: {1}": "Tv’et slukker kl. {0}. Minutter tilbage: {1}",
 	"How long until the TV switches off": "Hvor længe der går, før tv’et slukker",
-	"{0} min": "{0} min"
+	"{0} min": "{0} min",
+	"The TV switches off in a minute": "Tv’et slukker om et minut",
+	"Press OK to keep it on": "Tryk på OK for at holde det tændt",
+	"The TV did not switch off": "Tv’et slukkede ikke",
+	"Auto off": "Automatisk slukning",
+	"Auto off when idle": "Automatisk slukning ved inaktivitet",
+	"Switches the TV off when the remote is not touched and there is no video or sound; not on the inputs or in live TV.": "Slukker tv’et, når fjernbetjeningen ikke røres, og der hverken er video eller lyd; gælder ikke indgange og live-tv.",
+	"Auto Power Off (LG)": "Sluk automatisk (LG)",
+	"The TV's own setting: switches it off when the remote is not touched for this long, even in the middle of a film.": "Tv’ets egen indstilling: slukker det, når fjernbetjeningen ikke er rørt så længe, selv midt i en film.",
+	"Press any button to keep it on": "Tryk på en vilkårlig knap for at holde det tændt",
+	"The TV did not change its setting": "Tv’et ændrede ikke sin indstilling"
 }

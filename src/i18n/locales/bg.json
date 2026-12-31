@@ -369,7 +369,6 @@
 	"A full restart of the TV, not standby. Takes about a minute.": "Пълно рестартиране на телевизора, не режим на готовност. Отнема около минута.",
 	"Picture mode": "Режим картина",
 	"Sound mode": "Режим звук",
-	"Energy saving": "Пестене",
 	"Screen off": "Изкл. на екрана",
 	"All TV settings": "Всички настройки",
 	"Personal": "Личен",
@@ -382,8 +381,6 @@
 	"Expert (bright room)": "Експерт (светла стая)",
 	"Expert (dark room)": "Експерт (тъмна стая)",
 	"Music": "Музика",
-	"Minimum": "Минимум",
-	"Maximum": "Максимум",
 	"Restart the TV?": "Да се рестартира ли телевизорът?",
 	"The TV switches off and starts again, which takes about a minute.": "Телевизорът се изключва и стартира отново, което отнема около минута.",
 	"Restart": "Рестартиране",
@@ -714,5 +711,15 @@
 	"Cancel the timer": "Отмени таймера",
 	"The TV switches off at {0}. Minutes left: {1}": "Телевизорът ще се изключи в {0}. Оставащи минути: {1}",
 	"How long until the TV switches off": "След колко време да се изключи телевизорът",
-	"{0} min": "{0} мин"
+	"{0} min": "{0} мин",
+	"The TV switches off in a minute": "Телевизорът ще се изключи след минута",
+	"Press OK to keep it on": "Натиснете OK, за да остане включен",
+	"The TV did not switch off": "Телевизорът не се изключи",
+	"Auto off": "Автоизключване",
+	"Auto off when idle": "Автоизключване при бездействие",
+	"Switches the TV off when the remote is not touched and there is no video or sound; not on the inputs or in live TV.": "Изключва телевизора, ако дистанционното не е докосвано и няма видео или звук; не важи за входовете и телевизията на живо.",
+	"Auto Power Off (LG)": "Автоматично изключване (LG)",
+	"The TV's own setting: switches it off when the remote is not touched for this long, even in the middle of a film.": "Настройка на самия телевизор: изключва го, ако толкова време не докоснете дистанционното, дори по средата на филм.",
+	"Press any button to keep it on": "Натиснете който и да е бутон, за да остане включен",
+	"The TV did not change its setting": "Телевизорът не промени настройката си"
 }

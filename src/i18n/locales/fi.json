@@ -369,7 +369,6 @@
 	"A full restart of the TV, not standby. Takes about a minute.": "TV:n täysi uudelleenkäynnistys, ei valmiustila. Kestää noin minuutin.",
 	"Picture mode": "Kuvatila",
 	"Sound mode": "Äänitila",
-	"Energy saving": "Virransäästö",
 	"Screen off": "Näyttö pois",
 	"All TV settings": "Kaikki asetukset",
 	"Personal": "Oma",
@@ -382,8 +381,6 @@
 	"Expert (bright room)": "Asiantuntija (valoisa huone)",
 	"Expert (dark room)": "Asiantuntija (pimeä huone)",
 	"Music": "Musiikki",
-	"Minimum": "Minimi",
-	"Maximum": "Maksimi",
 	"Restart the TV?": "Käynnistetäänkö TV uudelleen?",
 	"The TV switches off and starts again, which takes about a minute.": "TV sammuu ja käynnistyy uudelleen, mikä kestää noin minuutin.",
 	"Restart": "Käynnistä uudelleen",
@@ -714,5 +711,15 @@
 	"Cancel the timer": "Peru ajastin",
 	"The TV switches off at {0}. Minutes left: {1}": "TV sammuu klo {0}. Minuutteja jäljellä: {1}",
 	"How long until the TV switches off": "Kuinka pitkän ajan kuluttua TV sammuu",
-	"{0} min": "{0} min"
+	"{0} min": "{0} min",
+	"The TV switches off in a minute": "TV sammuu minuutin kuluttua",
+	"Press OK to keep it on": "Pidä TV päällä painamalla OK",
+	"The TV did not switch off": "TV ei sammunut",
+	"Auto off": "Automaattinen sammutus",
+	"Auto off when idle": "Automaattinen sammutus käyttämättömänä",
+	"Switches the TV off when the remote is not touched and there is no video or sound; not on the inputs or in live TV.": "Sammuttaa TV:n, kun kaukosäätimeen ei kosketa eikä videota tai ääntä ole; ei koske tuloja eikä suoraa TV:tä.",
+	"Auto Power Off (LG)": "Automaattinen sammutus (LG)",
+	"The TV's own setting: switches it off when the remote is not touched for this long, even in the middle of a film.": "TV:n oma asetus: sammuttaa sen, kun kaukosäätimeen ei ole koskettu näin pitkään, jopa kesken elokuvan.",
+	"Press any button to keep it on": "Pidä TV päällä painamalla mitä tahansa painiketta",
+	"The TV did not change its setting": "TV ei muuttanut asetustaan"
 }

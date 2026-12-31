@@ -369,7 +369,6 @@
 	"A full restart of the TV, not standby. Takes about a minute.": "Un reinici complet del televisor, no el repòs. Triga aproximadament un minut.",
 	"Picture mode": "Mode d’imatge",
 	"Sound mode": "Mode de so",
-	"Energy saving": "Estalvi d’energia",
 	"Screen off": "Apaga la pantalla",
 	"All TV settings": "Tots els ajustos",
 	"Personal": "Personal",
@@ -382,8 +381,6 @@
 	"Expert (bright room)": "Expert (sala il·luminada)",
 	"Expert (dark room)": "Expert (sala fosca)",
 	"Music": "Música",
-	"Minimum": "Mínim",
-	"Maximum": "Màxim",
 	"Restart the TV?": "Voleu reiniciar el televisor?",
 	"The TV switches off and starts again, which takes about a minute.": "El televisor s’apaga i es torna a encendre, cosa que triga aproximadament un minut.",
 	"Restart": "Reinicia",
@@ -714,5 +711,15 @@
 	"Cancel the timer": "Cancel·la el temporitzador",
 	"The TV switches off at {0}. Minutes left: {1}": "El televisor s'apagarà a les {0}. Minuts restants: {1}",
 	"How long until the TV switches off": "Quant de temps fins que s'apagui el televisor",
-	"{0} min": "{0} min"
+	"{0} min": "{0} min",
+	"The TV switches off in a minute": "El televisor s'apagarà d'aquí a un minut",
+	"Press OK to keep it on": "Premeu OK per mantenir-lo encès",
+	"The TV did not switch off": "El televisor no s'ha apagat",
+	"Auto off": "Apagada automàtica",
+	"Auto off when idle": "Apagada automàtica per inactivitat",
+	"Switches the TV off when the remote is not touched and there is no video or sound; not on the inputs or in live TV.": "Apaga el televisor quan no es toca el comandament i no hi ha vídeo ni so; no actua a les entrades ni a la TV en directe.",
+	"Auto Power Off (LG)": "Apagada automàtica (LG)",
+	"The TV's own setting: switches it off when the remote is not touched for this long, even in the middle of a film.": "Opció del mateix televisor: l'apaga si no es toca el comandament durant aquest temps, fins i tot a mitja pel·lícula.",
+	"Press any button to keep it on": "Premeu qualsevol botó per mantenir-lo encès",
+	"The TV did not change its setting": "El televisor no ha canviat la seva opció"
 }

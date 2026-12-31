@@ -32,8 +32,10 @@ const char *notice_glyph (NoticeKind k);
 class Notices {
 public:
 	/** A banner; `text` (may be empty) is the dimmer line under the title. The same title and text while it is up: its time
-	 *  starts again instead. */
-	void show (NoticeKind kind, const std::string &title, const std::string &text, double now);
+	 *  starts again instead. `hold`: how long it stays, ms (0: as its kind). */
+	void show (NoticeKind kind, const std::string &title, const std::string &text, double now, double hold = 0);
+	/** The banner of this title goes now (nothing when it is not up). */
+	void drop (const std::string &title, double now);
 	/** The same, but the banner of this title that says `instead`, if it is up, goes at once and this one comes in after it, in
 	 *  its place: "Closing app…" and "App closed" are not two banners at once. */
 	void show_instead (NoticeKind kind, const std::string &title, const std::string &text, const std::string &instead, double now);

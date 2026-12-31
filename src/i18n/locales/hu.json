@@ -369,7 +369,6 @@
 	"A full restart of the TV, not standby. Takes about a minute.": "A TV teljes újraindítása, nem készenlét. Körülbelül egy percig tart.",
 	"Picture mode": "Kép mód",
 	"Sound mode": "Hang mód",
-	"Energy saving": "Takarékosság",
 	"Screen off": "Képernyő ki",
 	"All TV settings": "Minden beállítás",
 	"Personal": "Egyéni",
@@ -382,8 +381,6 @@
 	"Expert (bright room)": "Szakértő (világos szoba)",
 	"Expert (dark room)": "Szakértő (sötét szoba)",
 	"Music": "Zene",
-	"Minimum": "Minimum",
-	"Maximum": "Maximum",
 	"Restart the TV?": "Újraindítja a TV-t?",
 	"The TV switches off and starts again, which takes about a minute.": "A TV kikapcsol, majd újraindul, ez körülbelül egy percig tart.",
 	"Restart": "Újraindítás",
@@ -714,5 +711,15 @@
 	"Cancel the timer": "Időzítő törlése",
 	"The TV switches off at {0}. Minutes left: {1}": "A TV ekkor kapcsol ki: {0}. Hátralévő percek: {1}",
 	"How long until the TV switches off": "Mennyi idő múlva kapcsoljon ki a TV",
-	"{0} min": "{0} perc"
+	"{0} min": "{0} perc",
+	"The TV switches off in a minute": "A TV egy perc múlva kikapcsol",
+	"Press OK to keep it on": "Nyomja meg az OK gombot, hogy bekapcsolva maradjon",
+	"The TV did not switch off": "A TV nem kapcsolt ki",
+	"Auto off": "Automatikus kikapcsolás",
+	"Auto off when idle": "Automatikus kikapcsolás tétlenségkor",
+	"Switches the TV off when the remote is not touched and there is no video or sound; not on the inputs or in live TV.": "Kikapcsolja a TV-t, ha nem nyúlnak a távirányítóhoz, és nincs se videó, se hang; a bemenetekre és az élő adásra nem vonatkozik.",
+	"Auto Power Off (LG)": "Automatikus kikapcsolás (LG)",
+	"The TV's own setting: switches it off when the remote is not touched for this long, even in the middle of a film.": "A TV saját beállítása: kikapcsolja, ha ennyi ideig nem nyúlnak a távirányítóhoz, akár film közben is.",
+	"Press any button to keep it on": "Nyomjon meg egy gombot, hogy bekapcsolva maradjon",
+	"The TV did not change its setting": "A TV nem módosította a beállítását"
 }

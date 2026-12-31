@@ -369,7 +369,6 @@
 	"A full restart of the TV, not standby. Takes about a minute.": "Mulai ulang TV secara penuh, bukan siaga. Perlu sekitar satu menit.",
 	"Picture mode": "Mode gambar",
 	"Sound mode": "Mode suara",
-	"Energy saving": "Hemat energi",
 	"Screen off": "Matikan layar",
 	"All TV settings": "Semua pengaturan",
 	"Personal": "Pribadi",
@@ -382,8 +381,6 @@
 	"Expert (bright room)": "Ahli (ruangan terang)",
 	"Expert (dark room)": "Ahli (ruangan gelap)",
 	"Music": "Musik",
-	"Minimum": "Minimum",
-	"Maximum": "Maksimum",
 	"Restart the TV?": "Mulai ulang TV?",
 	"The TV switches off and starts again, which takes about a minute.": "TV mati lalu menyala lagi, perlu sekitar satu menit.",
 	"Restart": "Mulai ulang",
@@ -714,5 +711,15 @@
 	"Cancel the timer": "Batalkan pengatur waktu",
 	"The TV switches off at {0}. Minutes left: {1}": "TV akan mati pukul {0}. Sisa menit: {1}",
 	"How long until the TV switches off": "Berapa lama lagi TV dimatikan",
-	"{0} min": "{0} mnt"
+	"{0} min": "{0} mnt",
+	"The TV switches off in a minute": "TV akan mati dalam satu menit",
+	"Press OK to keep it on": "Tekan OK agar tetap menyala",
+	"The TV did not switch off": "TV tidak mati",
+	"Auto off": "Mati otomatis",
+	"Auto off when idle": "Mati otomatis saat tidak aktif",
+	"Switches the TV off when the remote is not touched and there is no video or sound; not on the inputs or in live TV.": "Mematikan TV jika remote tidak disentuh dan tidak ada video atau suara; tidak berlaku untuk input dan siaran langsung.",
+	"Auto Power Off (LG)": "Mematikan Daya secara Otomatis (LG)",
+	"The TV's own setting: switches it off when the remote is not touched for this long, even in the middle of a film.": "Pengaturan TV sendiri: mematikannya jika remote tidak disentuh selama ini, bahkan di tengah film.",
+	"Press any button to keep it on": "Tekan tombol apa saja agar tetap menyala",
+	"The TV did not change its setting": "TV tidak mengubah pengaturannya"
 }

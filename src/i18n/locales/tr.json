@@ -471,7 +471,6 @@
 	"A full restart of the TV, not standby. Takes about a minute.": "Bekleme değil, TV'nin tam olarak yeniden başlatılması. Yaklaşık bir dakika sürer.",
 	"Picture mode": "Görüntü modu",
 	"Sound mode": "Ses modu",
-	"Energy saving": "Enerji tasarrufu",
 	"Screen off": "Ekran kapalı",
 	"All TV settings": "Tüm TV ayarları",
 	"Personal": "Kişisel",
@@ -484,8 +483,6 @@
 	"Expert (bright room)": "Uzman (aydınlık oda)",
 	"Expert (dark room)": "Uzman (karanlık oda)",
 	"Music": "Müzik",
-	"Minimum": "En düşük",
-	"Maximum": "En yüksek",
 	"Restart the TV?": "TV yeniden başlatılsın mı?",
 	"The TV switches off and starts again, which takes about a minute.": "TV kapanıp yeniden açılır, bu yaklaşık bir dakika sürer.",
 	"Restart": "Yeniden başlat",
@@ -810,5 +807,15 @@
 	"Cancel the timer": "Zamanlayıcıyı iptal et",
 	"The TV switches off at {0}. Minutes left: {1}": "TV'nin kapanma saati: {0}. Kalan dakika: {1}",
 	"How long until the TV switches off": "TV ne kadar sonra kapansın",
-	"{0} min": "{0} dk"
+	"{0} min": "{0} dk",
+	"The TV switches off in a minute": "TV bir dakika içinde kapanacak",
+	"Press OK to keep it on": "Açık tutmak için OK'a basın",
+	"The TV did not switch off": "TV kapanmadı",
+	"Auto off": "Otomatik kapanma",
+	"Auto off when idle": "Kullanılmadığında otomatik kapanma",
+	"Switches the TV off when the remote is not touched and there is no video or sound; not on the inputs or in live TV.": "Kumandaya dokunulmuyorsa ve video ya da ses yoksa TV'yi kapatır; girişlerde ve canlı TV'de geçerli değildir.",
+	"Auto Power Off (LG)": "Otomatik Güç Kapama (LG)",
+	"The TV's own setting: switches it off when the remote is not touched for this long, even in the middle of a film.": "TV'nin kendi ayarı: kumandaya bu süre dokunulmazsa filmin ortasında bile kapatır.",
+	"Press any button to keep it on": "Açık tutmak için herhangi bir düğmeye basın",
+	"The TV did not change its setting": "TV kendi ayarını değiştirmedi"
 }

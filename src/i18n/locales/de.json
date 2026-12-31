@@ -471,7 +471,6 @@
 	"A full restart of the TV, not standby. Takes about a minute.": "Ein vollständiger Neustart des TV, kein Standby. Dauert etwa eine Minute.",
 	"Picture mode": "Bildmodus",
 	"Sound mode": "Tonmodus",
-	"Energy saving": "Energiesparen",
 	"Screen off": "Bildschirm aus",
 	"All TV settings": "Alle TV-Einstellungen",
 	"Personal": "Persönlich",
@@ -484,8 +483,6 @@
 	"Expert (bright room)": "Experte (heller Raum)",
 	"Expert (dark room)": "Experte (dunkler Raum)",
 	"Music": "Musik",
-	"Minimum": "Minimum",
-	"Maximum": "Maximum",
 	"Restart the TV?": "TV neu starten?",
 	"The TV switches off and starts again, which takes about a minute.": "Der TV schaltet sich aus und startet wieder, das dauert etwa eine Minute.",
 	"Restart": "Neu starten",
@@ -810,5 +807,15 @@
 	"Cancel the timer": "Timer abbrechen",
 	"The TV switches off at {0}. Minutes left: {1}": "Der TV schaltet sich um {0} aus. Verbleibende Minuten: {1}",
 	"How long until the TV switches off": "Wie lange, bis sich der TV ausschaltet",
-	"{0} min": "{0} Min."
+	"{0} min": "{0} Min.",
+	"The TV switches off in a minute": "Der TV schaltet sich in einer Minute aus",
+	"Press OK to keep it on": "OK drücken, damit er an bleibt",
+	"The TV did not switch off": "Der TV hat sich nicht ausgeschaltet",
+	"Auto off": "Abschaltautomatik",
+	"Auto off when idle": "Abschaltautomatik bei Inaktivität",
+	"Switches the TV off when the remote is not touched and there is no video or sound; not on the inputs or in live TV.": "Schaltet den TV aus, wenn die Fernbedienung unberührt bleibt und weder Video noch Ton läuft; nicht bei Eingängen und Live-TV.",
+	"Auto Power Off (LG)": "Autom. Ausschalten (LG)",
+	"The TV's own setting: switches it off when the remote is not touched for this long, even in the middle of a film.": "Einstellung des TVs selbst: schaltet ihn nach dieser Zeit ohne Fernbedienung aus, auch mitten im Film.",
+	"Press any button to keep it on": "Beliebige Taste drücken, damit er an bleibt",
+	"The TV did not change its setting": "Der TV hat seine Einstellung nicht geändert"
 }

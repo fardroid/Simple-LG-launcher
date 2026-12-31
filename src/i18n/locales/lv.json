@@ -369,7 +369,6 @@
 	"A full restart of the TV, not standby. Takes about a minute.": "Pilna televizora restartēšana, nevis gaidstāve. Ilgst apmēram minūti.",
 	"Picture mode": "Attēla režīms",
 	"Sound mode": "Skaņas režīms",
-	"Energy saving": "Taupīšana",
 	"Screen off": "Izslēgt ekrānu",
 	"All TV settings": "Visi iestatījumi",
 	"Personal": "Personisks",
@@ -382,8 +381,6 @@
 	"Expert (bright room)": "Eksperts (gaiša telpa)",
 	"Expert (dark room)": "Eksperts (tumša telpa)",
 	"Music": "Mūzika",
-	"Minimum": "Minimums",
-	"Maximum": "Maksimums",
 	"Restart the TV?": "Vai restartēt televizoru?",
 	"The TV switches off and starts again, which takes about a minute.": "Televizors izslēgsies un atkal ieslēgsies, tas ilgs apmēram minūti.",
 	"Restart": "Restartēt",
@@ -714,5 +711,15 @@
 	"Cancel the timer": "Atcelt taimeri",
 	"The TV switches off at {0}. Minutes left: {1}": "Televizors izslēgsies plkst. {0}. Atlikušas minūtes: {1}",
 	"How long until the TV switches off": "Pēc cik ilga laika izslēgt televizoru",
-	"{0} min": "{0} min"
+	"{0} min": "{0} min",
+	"The TV switches off in a minute": "Televizors izslēgsies pēc minūtes",
+	"Press OK to keep it on": "Nospiediet OK, lai tas paliktu ieslēgts",
+	"The TV did not switch off": "Televizors neizslēdzās",
+	"Auto off": "Automātiska izslēgšana",
+	"Auto off when idle": "Automātiska izslēgšana dīkstāvē",
+	"Switches the TV off when the remote is not touched and there is no video or sound; not on the inputs or in live TV.": "Izslēdz televizoru, ja pults netiek aiztikta un nav ne video, ne skaņas; neattiecas uz ieejām un tiešraides TV.",
+	"Auto Power Off (LG)": "Automātiska izslēgšana (LG)",
+	"The TV's own setting: switches it off when the remote is not touched for this long, even in the middle of a film.": "Paša televizora iestatījums: izslēdz to, ja pults tik ilgi netiek aiztikta, pat filmas vidū.",
+	"Press any button to keep it on": "Nospiediet jebkuru pogu, lai tas paliktu ieslēgts",
+	"The TV did not change its setting": "Televizors savu iestatījumu nemainīja"
 }

@@ -99,7 +99,7 @@ install: package
 BREW     := $(shell brew --prefix 2>/dev/null || echo /usr/local)
 JPEG_INC := -I$(BREW)/opt/jpeg-turbo/include -I$(BREW)/opt/libpng/include
 JPEG_LIB := -L$(BREW)/opt/jpeg-turbo/lib -L$(BREW)/opt/libpng/lib
-TEST_SRCS := src/data/rows.cpp src/data/order.cpp src/data/config.cpp src/data/prefs.cpp src/data/gallery.cpp src/data/homemode.cpp src/data/quick.cpp src/data/sleep_timer.cpp src/data/uninstall.cpp src/ui/boardlayout.cpp src/ui/arrange.cpp src/ui/plates.cpp src/gfx/mono.cpp src/ui/saver.cpp src/i18n/dates.cpp src/i18n/i18n.cpp src/data/weather.cpp src/data/ics.cpp src/data/tz.cpp src/data/calendar.cpp src/data/htmltext.cpp src/data/feeds.cpp src/data/quote.cpp src/core/unicode.cpp src/core/sha256.cpp src/data/update.cpp src/data/storage.cpp src/data/cities.cpp src/data/inputs.cpp src/data/sun.cpp src/data/collection.cpp src/data/collection_store.cpp src/data/phone.cpp src/sys/web_server.cpp src/sys/http.cpp src/sys/fs.cpp src/sys/rootfile.cpp src/sys/sound_tick.cpp src/core/log.cpp tests/stubs.cpp tests/tests.cpp
+TEST_SRCS := src/data/rows.cpp src/data/order.cpp src/data/config.cpp src/data/prefs.cpp src/data/gallery.cpp src/data/homemode.cpp src/data/quick.cpp src/data/sleep_timer.cpp src/data/idle_off.cpp src/data/uninstall.cpp src/ui/boardlayout.cpp src/ui/arrange.cpp src/ui/plates.cpp src/gfx/mono.cpp src/ui/saver.cpp src/i18n/dates.cpp src/i18n/i18n.cpp src/data/weather.cpp src/data/ics.cpp src/data/tz.cpp src/data/calendar.cpp src/data/htmltext.cpp src/data/feeds.cpp src/data/quote.cpp src/core/unicode.cpp src/core/sha256.cpp src/data/update.cpp src/data/storage.cpp src/data/cities.cpp src/data/inputs.cpp src/data/sun.cpp src/data/collection.cpp src/data/collection_store.cpp src/data/phone.cpp src/sys/web_server.cpp src/sys/http.cpp src/sys/fs.cpp src/sys/rootfile.cpp src/sys/sound_tick.cpp src/core/log.cpp tests/stubs.cpp tests/tests.cpp
 build/tests: $(patsubst %.cpp,build/host/%.o,$(TEST_SRCS))
 	c++ -o $@ $^ -lcurl -liconv
 build/test-running-apps: tests/test-running-apps.cpp src/data/running_apps.cpp src/data/running_apps.h src/sys/luna.h
@@ -140,6 +140,7 @@ test: build/tests build/test-image build/test-pictures build/test-tasks build/te
 	sh tests/test-homehook.sh
 	python3 tests/test-homekey.py
 	sh tests/test-takeover.sh
+	sh tests/test-idleoff.sh
 	@for p in 1 2 3 4; do PART=$$p sh tests/test-undo.sh > build/undo-$$p.log 2>&1 & pids="$$pids $$!"; done; bad=0; for p in $$pids; do wait $$p || bad=1; done; cat build/undo-?.log; exit $$bad
 
 # the phone's page on this computer, with made-up apps: http://127.0.0.1:8788 (its data is in build/phone-demo)

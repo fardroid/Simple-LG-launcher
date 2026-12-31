@@ -369,7 +369,6 @@
 	"A full restart of the TV, not standby. Takes about a minute.": "O repornire completă a televizorului, nu standby. Durează aproximativ un minut.",
 	"Picture mode": "Mod imagine",
 	"Sound mode": "Mod sunet",
-	"Energy saving": "Economie energie",
 	"Screen off": "Oprire ecran",
 	"All TV settings": "Toate setările",
 	"Personal": "Personal",
@@ -382,8 +381,6 @@
 	"Expert (bright room)": "Expert (cameră luminoasă)",
 	"Expert (dark room)": "Expert (cameră întunecată)",
 	"Music": "Muzică",
-	"Minimum": "Minim",
-	"Maximum": "Maxim",
 	"Restart the TV?": "Reporniți televizorul?",
 	"The TV switches off and starts again, which takes about a minute.": "Televizorul se oprește și pornește din nou, ceea ce durează aproximativ un minut.",
 	"Restart": "Repornește",
@@ -714,5 +711,15 @@
 	"Cancel the timer": "Anulează temporizatorul",
 	"The TV switches off at {0}. Minutes left: {1}": "Televizorul se va opri la {0}. Minute rămase: {1}",
 	"How long until the TV switches off": "Peste cât timp să se oprească televizorul",
-	"{0} min": "{0} min"
+	"{0} min": "{0} min",
+	"The TV switches off in a minute": "Televizorul se va opri într-un minut",
+	"Press OK to keep it on": "Apăsați OK ca să rămână pornit",
+	"The TV did not switch off": "Televizorul nu s-a oprit",
+	"Auto off": "Oprire automată",
+	"Auto off when idle": "Oprire automată la inactivitate",
+	"Switches the TV off when the remote is not touched and there is no video or sound; not on the inputs or in live TV.": "Oprește televizorul când telecomanda nu este atinsă și nu există nici video, nici sunet; nu și pe intrări sau la TV în direct.",
+	"Auto Power Off (LG)": "Oprire automată (LG)",
+	"The TV's own setting: switches it off when the remote is not touched for this long, even in the middle of a film.": "Setarea televizorului însuși: îl oprește dacă telecomanda nu este atinsă atâta timp, chiar și în mijlocul unui film.",
+	"Press any button to keep it on": "Apăsați orice buton ca să rămână pornit",
+	"The TV did not change its setting": "Televizorul nu și-a schimbat setarea"
 }
