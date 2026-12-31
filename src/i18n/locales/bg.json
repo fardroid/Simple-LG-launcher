@@ -316,7 +316,7 @@
 	"Selected only": "Само при избраното",
 	"All": "При всички",
 	"A name under each tile, only under the selected one, or none (only the icons).": "Име под всяка плочка, само под избраната или без имена (само иконите).",
-	"The clock, the cards and the apps move a few pixels once a minute, so an OLED screen does not keep the same picture on the same pixels for hours. Auto: on when the TV is an OLED (by its model name).": "Часовникът, картите и приложенията се местят с няколко пиксела веднъж в минутата, за да не стои една и съща картина часове наред върху едни и същи пиксели на OLED екран. Автоматично: вкл., когато телевизорът е OLED (по името на модела).",
+	"The home screen and the screen saver's clock move a few pixels once a minute, so an OLED screen does not hold one picture in one place for hours. Auto: on when the TV is an OLED.": "Началният екран и часовникът на скрийнсейвъра се местят с няколко пиксела в минута, за да не стои картината на OLED с часове на едно място. Автоматично: вкл., ако телевизорът е OLED.",
 	"Frost": "Матираност",
 	"Turn on Google News or add a feed first": "Първо включете Google Новини или добавете емисия",
 	"{0} min ago": "преди {0} мин",

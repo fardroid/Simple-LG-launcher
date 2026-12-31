@@ -412,7 +412,7 @@
 	"Selected only": "仅选中的",
 	"All": "全部",
 	"A name under each tile, only under the selected one, or none (only the icons).": "每个图块下显示名称、仅在选中的图块下显示，或不显示（只显示图标）。",
-	"The clock, the cards and the apps move a few pixels once a minute, so an OLED screen does not keep the same picture on the same pixels for hours. Auto: on when the TV is an OLED (by its model name).": "时钟、卡片和应用每分钟移动几个像素，使 OLED 屏幕不会在同一批像素上长时间显示同一画面。自动：电视为 OLED 时开启（根据型号名称）。",
+	"The home screen and the screen saver's clock move a few pixels once a minute, so an OLED screen does not hold one picture in one place for hours. Auto: on when the TV is an OLED.": "主屏幕和屏幕保护上的时钟每分钟移动几个像素，避免 OLED 屏幕长时间在同一位置显示同一画面。自动：电视为 OLED 时开启。",
 	"Start-up picture": "启动画面",
 	"What the TV shows for a moment while the launcher starts (after the TV has unloaded it to free memory): the wallpaper, the launcher's logo or black.": "启动器启动时电视短暂显示的内容（在电视为释放内存而卸载它之后）：壁纸、启动器标志或黑屏。",
 	"Frost": "磨砂程度",

@@ -412,7 +412,7 @@
 	"Selected only": "選択中のみ",
 	"All": "すべて",
 	"A name under each tile, only under the selected one, or none (only the icons).": "各タイルの下に名前を表示、選択中のタイルのみ、または表示しない（アイコンのみ）。",
-	"The clock, the cards and the apps move a few pixels once a minute, so an OLED screen does not keep the same picture on the same pixels for hours. Auto: on when the TV is an OLED (by its model name).": "時計、カード、アプリが 1 分ごとに数ピクセル動くため、OLED 画面が同じ画像を同じピクセルに何時間も表示し続けることがありません。自動：テレビが OLED のときオン（モデル名で判断）。",
+	"The home screen and the screen saver's clock move a few pixels once a minute, so an OLED screen does not hold one picture in one place for hours. Auto: on when the TV is an OLED.": "ホーム画面とスクリーンセーバーの時計が 1 分ごとに数ピクセル動き、OLED 画面で同じ画像が何時間も同じ場所に残るのを防ぎます。自動：テレビが OLED のときオン。",
 	"Start-up picture": "起動画面",
 	"What the TV shows for a moment while the launcher starts (after the TV has unloaded it to free memory): the wallpaper, the launcher's logo or black.": "ランチャーの起動中にテレビが一瞬表示するもの（メモリを空けるためにアンロードされた後）：壁紙、ランチャーのロゴ、または黒。",
 	"Frost": "すりガラスの強さ",

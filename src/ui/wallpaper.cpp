@@ -219,6 +219,7 @@ void Wallpaper::load (const std::string &path) {
 		std::string data, why;
 		std::shared_ptr<Pixels> fitted, small, frost;
 		BrightnessMap map;
+		bool opaque = true;
 		Problem bad;
 		long bytes = file_size(path);
 		if (bytes > LARGE_FILE) { why = "too large a file"; bad = {Problem::file, bytes, LARGE_FILE}; }
@@ -231,11 +232,12 @@ void Wallpaper::load (const std::string &path) {
 			else bad.kind = Problem::format;
 		} else why = "cannot read";
 		if (fitted) {
+			for (size_t i = 3; opaque && i < fitted->rgba.size(); i += 4) opaque = fitted->rgba[i] == 255;
 			small = resize(*fitted, 960, 540);
 			map = map_from_pixels(resize(*small, 64, 36)->rgba.data());
 			frost = frost_of(*small, strength);
 		}
-		post_main([this, gen, path, strength, fitted, small, frost, map, why, bad] {
+		post_main([this, gen, path, strength, fitted, small, frost, map, opaque, why, bad] {
 			if (gen != generation_) return;
 			loading_ = false;
 			if (!fitted) {
@@ -247,6 +249,7 @@ void Wallpaper::load (const std::string &path) {
 			shown_ = path;
 			prev_ = cur_;
 			cur_.tex = make_texture(*fitted);
+			cur_.opaque = opaque;
 			cur_.small = small;
 			cur_.glass = {make_texture(*frost), map};
 			glass_frost_ = strength;
@@ -299,18 +302,24 @@ float Wallpaper::change (double now) const {
 	return (float)ease(Ease::ease_in_out, f);
 }
 
-void Wallpaper::draw (double now, float shade) {
+void Wallpaper::draw (double now, float shade, float smooth) {
 	const Theme &t = theme_named(theme_);
 	Rect screen{0, 0, 1920, 1080};
-	// the theme's gradient (155deg, start 0%, mid 55%, end 100%) is always underneath
-	GradientStop stops[] = {{t.wallpaperStart, 0}, {t.wallpaperMid, 0.55f}, {t.wallpaperEnd, 1}};
-	gfx::gradient(screen, 155, stops, 3);
 	double f = settled_ ? 1.0 : std::min(1.0, (now - cur_.shown_at) / FADE_MS);
+	// the theme's gradient (155deg, start 0%, mid 55%, end 100%) is underneath, where a picture does not cover it whole
+	const bool covered = cur_.tex && (f >= 1 ? cur_.opaque : prev_.tex && prev_.opaque);
+	GradientStop stops[] = {{t.wallpaperStart, 0}, {t.wallpaperMid, 0.55f}, {t.wallpaperEnd, 1}};
+	if (!covered) gfx::gradient(screen, 155, stops, 3);
 	float fade = (float)ease(Ease::ease_in_out, f);
 	// the old picture stays whole under the new one as it comes (both fading let the theme's background show through half-way,
 	// a dip in the light, seen behind Settings); it fades only into the gradient
-	if (prev_.tex && f < 1) gfx::image(*prev_.tex, screen, cur_.tex ? 1 : 1 - fade);
-	if (cur_.tex) gfx::image(*cur_.tex, screen, fade);
+	auto picture = [&] (const Layer &l, float opacity) {
+		const float zoomed = l.opaque ? smooth : 0;
+		if (zoomed < 1) gfx::image(*l.tex, screen, opacity);
+		if (zoomed > 0) gfx::smooth_image(*l.tex, screen, opacity * zoomed);
+	};
+	if (prev_.tex && f < 1) picture(prev_, cur_.tex ? 1 : 1 - fade);
+	if (cur_.tex) picture(cur_, fade);
 	// Settings → Wallpaper → Dim the picture
 	if (dim() > 0) gfx::rect(screen, 0, {0, 0, 0, dim()});
 	// .wallpaper__scrim

@@ -2618,9 +2618,16 @@ bool saver_input (double now, int key = -1) {
 	return true;
 }
 
+/** The screen saver changes by itself now (it zooms, comes or goes, or moves by the pixel shift). */
+bool saver_moving (double now) {
+	return app.saver.showing(now) && (!app.saver.still(now) || (app.home.pixel_shift() && saver_shifting(wall_ms())));
+}
+
 /** The plate over the screen saver: the time, the date, the weather now and the sleep timer, as the widgets look. */
-void draw_saver_clock (const std::tm &lt, double now, const gfx::GlassView &view) {
+void draw_saver_clock (const std::tm &lt, double now, long long wall, const gfx::GlassView &view) {
 	SaverPlate p{lt, app.lang, app.h24, app.sleep_minutes, "", "", ""};
+	p.wall = wall;
+	p.shift = app.home.pixel_shift();
 	if (app.cfg.weather.on && app.weather) {
 		WeatherView w = weather_view(*app.weather, app.cfg.weather.unit, "", 0);
 		p.weather_icon = w.icon; p.weather_temp = w.temp; p.weather_text = w.text;
@@ -3057,8 +3064,8 @@ int main (int argc, char **argv) {
 		// sleep until an event, the next minute or the next slideshow step; while something moves, no sleep (vsync paces it)
 		SDL_Event ev;
 		int timeout = 0;
-		// the screen saver's slow drift: about 30 frames a second is enough (a fraction of a pixel each)
-		bool drifting = !moving && app.saver.showing(now);
+		// the screen saver's slow drift: about 30 frames a second is enough (a fraction of a pixel each), as its picture changes too
+		bool drifting = saver_moving(now) && !app.saver.animating(now);
 		if (drifting) timeout = 33;
 		else if (!moving && !app.dirty && !was_moving) {
 			double until = (60 - lt.tm_sec) * 1000.0;
@@ -3223,7 +3230,11 @@ int main (int argc, char **argv) {
 			app.dirty = true;
 		}
 		if (run_main_posted()) app.dirty = true;
-		if (app.saver.showing(now_ms())) app.dirty = true;
+		// (one frame more as it stops, at its place)
+		static bool saver_moved = false;
+		const bool saver_moves = saver_moving(now_ms());
+		if (saver_moves || saver_moved) app.dirty = true;
+		saver_moved = saver_moves;
 		// an icon or glyph arrived: the board (kept as a picture) is drawn again too, or what is on the cards (the calendar's
 		// arrows) would show only at its next change
 		if (icons::upload_ready()) { app.dirty = true; app.home.mark_board(); }
@@ -3353,16 +3364,20 @@ int main (int argc, char **argv) {
 		if (!card_out) app.home.set_open("");
 		const double f = (now - changed_at) / FADE_MS;
 		float saver_x = 0, saver_y = 0, saver_k = 1;
-		if (saver) app.saver.view(now, saver_x, saver_y, saver_k);
+		const long long wall = wall_ms();
+		Saver::Shift shift;
+		shift.on = app.home.pixel_shift();
+		if (shift.on) saver_shift(wall, shift.left, shift.up);
+		if (saver) app.saver.view(now, saver_x, saver_y, saver_k, shift);
 		// everything under the quick settings, the dialogs, the lists and the banners
 		auto draw_under = [&] () {
 			gfx::set_view(app.passage.view(now));
 			if (saver) {
 				gfx::set_grow(saver_x, saver_y, saver_k);
-				app.wallpaper.draw(now, 1 - app.saver.progress(now));
+				app.wallpaper.draw(now, 1 - app.saver.progress(now), app.saver.smooth(now, shift));
 				gfx::set_grow(0, 0, 1);
 				if (saver_fade < 1) gfx::layer(*cards->tex, {0, 0, 1920, 1080}, 1 - saver_fade);
-				draw_saver_clock(lt, now, {saver_x, saver_y, saver_k, app.saver.progress(now)});
+				draw_saver_clock(lt, now, wall, {saver_x, saver_y, saver_k, app.saver.progress(now)});
 				float r = app.saver.row(now);
 				if (!whole && r < 1) {
 					gfx::set_shift(0, Saver::ROW_SINK * r);
@@ -3454,6 +3469,12 @@ int main (int argc, char **argv) {
 		app.running_menu.presented(now, t3);
 		app.quick.presented(now, t3);
 		if (app.raise_next) raise_window();
+		// a TV whose graphics chip does not keep up with the screen saver's zoom: the picture comes to a stop
+		static SlowFrames slow;
+		if (saver && !app.saver.held() && slow.frame(t3, app.saver.progress(now) >= 1 && !wall_moving)) {
+			logf("screen saver: the frames are late, the zoom stops");
+			app.saver.hold(now);
+		}
 		// how smooth it was, for the log
 		static int passage_frames = 0;
 		static double passage_from = 0, passage_worst = 0, passage_last = 0;

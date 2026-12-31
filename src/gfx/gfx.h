@@ -70,6 +70,10 @@ void ring (Rect r, float radius, float spread, Color c);
  *  `across`: the tint goes from `tint` on the left to this colour on the right (text filled with a gradient). */
 void image (const Texture &t, Rect r, float opacity = 1, float radius = 0, Color tint = {1, 1, 1, 1}, float brightness = 1, Rect src = {},
 	const Color *across = nullptr);
+/** `image` for a picture that zooms slowly, with nothing see-through in it. Between the pixels of a picture `image` is soft and on
+ *  them it is sharp: at a growth of 1.05 that is a grid 20 px wide, and it runs over the picture as the growth changes, so fine
+ *  detail shimmers like hot air. This one is as sharp everywhere, and as `image` is on the whole. */
+void smooth_image (const Texture &t, Rect r, float opacity = 1);
 /** A target's picture drawn over `r`, faded by `opacity`: its see-through parts stay see-through (it is premultiplied). */
 void layer (const Texture &t, Rect r, float opacity);
 /** The shape of the liquid glass: its convex bevel's width (never more than the corner's radius) and the glass's thickness (px),

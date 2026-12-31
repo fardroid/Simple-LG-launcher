@@ -412,7 +412,7 @@
 	"Selected only": "선택한 것만",
 	"All": "모두",
 	"A name under each tile, only under the selected one, or none (only the icons).": "타일마다 이름 표시, 선택한 타일에만, 또는 표시 안 함(아이콘만).",
-	"The clock, the cards and the apps move a few pixels once a minute, so an OLED screen does not keep the same picture on the same pixels for hours. Auto: on when the TV is an OLED (by its model name).": "시계, 카드, 앱이 1분마다 몇 픽셀씩 움직여 OLED 화면이 같은 이미지를 같은 픽셀에 몇 시간씩 띄우지 않게 합니다. 자동: TV가 OLED이면 켜짐(모델 이름 기준).",
+	"The home screen and the screen saver's clock move a few pixels once a minute, so an OLED screen does not hold one picture in one place for hours. Auto: on when the TV is an OLED.": "홈 화면과 화면 보호기의 시계가 1분마다 몇 픽셀씩 움직여 OLED 화면에서 이미지가 몇 시간씩 한자리에 머물지 않게 합니다. 자동: TV가 OLED이면 켜짐.",
 	"Start-up picture": "시작 화면",
 	"What the TV shows for a moment while the launcher starts (after the TV has unloaded it to free memory): the wallpaper, the launcher's logo or black.": "런처가 시작되는 동안 TV가 잠깐 보여 주는 것(메모리를 비우려고 언로드한 뒤): 배경 화면, 런처 로고 또는 검은 화면.",
 	"Frost": "반투명 정도",

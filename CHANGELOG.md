@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.9.2
+
+**A calmer screen saver, and a launcher that stays light all day.**
+
+- **Pictures that zoom in peace.** Grass, waves, soft evening skies: fine detail stays calm and crisp while the picture slowly grows and shrinks.
+- **The clock glides.** With *Pixel shift* on, the plate with the time moves across its corner in one smooth, slow motion. One setting now covers the home screen and the screen saver, and with it off the clock stays right where it is.
+- **Light from morning to night.** The launcher keeps its video memory in check however long the TV is on, and leaves the rest to your apps.
+- **Right for every TV.** Where the graphics chip is a modest one, the screen saver shows your pictures still and sharp instead of zooming them.
+
 ## 2.9.1
 
 **Fall asleep to your favourite show, or simply walk away. The TV will switch itself off.**

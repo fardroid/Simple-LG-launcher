@@ -316,7 +316,7 @@
 	"Selected only": "Samo pri izbrani",
 	"All": "Pri vseh",
 	"A name under each tile, only under the selected one, or none (only the icons).": "Ime pod vsako ploščico, samo pod izbrano ali brez (samo ikone).",
-	"The clock, the cards and the apps move a few pixels once a minute, so an OLED screen does not keep the same picture on the same pixels for hours. Auto: on when the TV is an OLED (by its model name).": "Ura, kartice in aplikacije se enkrat na minuto premaknejo za nekaj slikovnih pik, da na zaslonu OLED ista slika ne stoji ure in ure na istih pikah. Samodejno: vklopljeno, ko je televizor OLED (po imenu modela).",
+	"The home screen and the screen saver's clock move a few pixels once a minute, so an OLED screen does not hold one picture in one place for hours. Auto: on when the TV is an OLED.": "Začetni zaslon in ura na ohranjevalniku se vsako minuto premakneta za nekaj pik, da na zaslonu OLED slika ne stoji ure na istem mestu. Samodejno: vklopljeno, ko je televizor OLED.",
 	"Frost": "Motnost",
 	"Turn on Google News or add a feed first": "Najprej vklopite Google News ali dodajte vir",
 	"{0} min ago": "pred {0} min",

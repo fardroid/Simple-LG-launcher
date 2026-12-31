@@ -38,6 +38,7 @@ void run_posted ();
 #include "ui/boardlayout.h"
 #include "ui/plates.h"
 #include "ui/arrange.h"
+#include "gfx/oldest.h"
 #include "ui/saver.h"
 #include "ui/deck.h"
 #include "ui/passage.h"
@@ -837,6 +838,9 @@ static void settings () {
 	eq(glass_of(parse_config(config_json(liquid_cfg))), std::string("liquid"), "liquid glass is kept in the settings");
 	eq(glass_of(parse_config(R"({"glass":false})")) + " " + glass_of(parse_config(R"({"glass":true})")), std::string("off frost"), "the old on/off glass reads as off or frosted");
 	eq(glass_of(apply_pref(apply_pref(liquid_cfg, "glass", Press::left), "glass", Press::right)), std::string("liquid"), "frosted again from liquid keeps going to liquid next");
+	// a cache too big: the entries used longest ago go, whatever their order in it
+	const std::vector<std::pair<unsigned, size_t>> used = {{5, 10}, {1, 10}, {9, 10}, {7, 10}}, one = {std::make_pair(3u, (size_t)50)};
+	eq(std::vector<int>{(int)oldest_to_drop(used, 40), (int)oldest_to_drop(used, 25), (int)oldest_to_drop(one, 20), (int)oldest_to_drop({}, 20)}, std::vector<int>{0, 6, 4, 0}, "a cache too big lets go of what was used longest ago");
 	// the screen saver: its delay, kept in the settings, and an unknown value read as the default
 	auto saver_text = [&] (const UserConfig &c) { for (auto &o : options_for("wallpaper", c, info)) if (o.id == "saver") return o.valueText; return std::string("-"); };
 	eq(S{saver_text(c0), saver_text(apply_pref(c0, "saver", Press::right)), saver_text(apply_pref(apply_pref(c0, "saver", Press::left), "saver", Press::left))},
@@ -852,7 +856,7 @@ static void settings () {
 		bool half = sv.row(1500) > 0.3f && sv.row(1500) < 0.7f && sv.cards(1500) < sv.row(1500);
 		eq(S{show(sv.on()), show(half), std::to_string((int)(sv.progress(2000) * 100)), std::to_string((int)(sv.cards(2000) * 100))}, S{"true", "true", "100", "100"},
 			"coming on: the row first, the widgets a beat later, all gone after 1 s");
-		sv.view(2000 + Saver::STEP_MS * 2.5, cx, cy, k);
+		sv.view(2000 + Saver::STEP_MS * 2.5, cx, cy, k, {});
 		eq(show(k > 1.03f && k < 1.13f && cx > 400 && cx < 1520 && cy > 200 && cy < 880), std::string("true"), "the wallpaper keeps zooming and drifting, within the screen");
 		double t = 2000 + Saver::STEP_MS * 3;
 		sv.start(t + 100);
@@ -869,6 +873,41 @@ static void settings () {
 		sv.start(t + 5000);
 		sv.stop();
 		eq(show(sv.showing(t + 5001)), std::string("false"), "the launcher going to the back ends it at once");
+	}
+	{
+		// a TV too slow for the zoom: it comes to a stop, with no jump, and stays so
+		Saver sv;
+		sv.start(0);
+		const double at = Saver::STEP_MS * 1.6;
+		const Saver::Shift off, on{true, 24, 16};
+		float x0, y0, k0, x, y, k, step = 0;
+		sv.view(at, x0, y0, k0, off);
+		eq(S{show(k0 > 1.02f), show(sv.still(at)), std::to_string((int)sv.smooth(at, off))}, S{"true", "false", "1"}, "it zooms");
+		sv.hold(at);
+		for (double t = at; t <= at + Saver::HOLD_MS; t += 33) { sv.view(t, x, y, k, off); step = std::max(step, std::fabs(k - k0)); k0 = k; }
+		sv.view(at + Saver::HOLD_MS, x, y, k, off);
+		eq(S{show(step < 0.003f), show(k == 1), show(sv.still(at + Saver::HOLD_MS)), std::to_string((int)(sv.smooth(at + Saver::HOLD_MS, off) * 100))}, S{"true", "true", "true", "0"},
+			"too slow: the zoom stops smoothly, and the wallpaper stands as on the home screen");
+		sv.view(at + Saver::HOLD_MS, x, y, k, on);
+		const float left = x * (1 - k), top = y * (1 - k), right = x + (1920 - x) * k, bottom = y + (1080 - y) * k;
+		eq(S{show(std::fabs(left + 24) < 0.01f), show(std::fabs(top + 16) < 0.01f), show(right >= 1920 && bottom >= 1080)}, S{"true", "true", "true"}, "with the pixel shift it moves with the plate");
+		sv.view(at + Saver::HOLD_MS, x, y, k, Saver::Shift{true, 32, 24});
+		eq(show(x + (1920 - x) * k >= 1920 && y + (1080 - y) * k >= 1080), std::string("true"), "and covers the screen at the furthest place");
+		sv.wake(at + 10000); sv.start(at + 20000);
+		sv.view(at + 90000, x, y, k, off);
+		eq(S{show(k == 1), show(sv.still(at + 90000))}, S{"true", "true"}, "the next time too");
+
+		auto late = [] (double every, double seconds, double pause = 0) {
+			SlowFrames f;
+			bool r = false;
+			for (double t = 0; t < seconds * 1000; t += every) { r = f.frame(t, true); if (pause > 0 && std::fmod(t, 10000) < every) t += pause; }
+			return r;
+		};
+		eq(S{show(late(34, 60)), show(late(50, 60)), show(late(80, 4)), show(late(80, 8)), show(late(34, 60, 700))}, S{"false", "false", "false", "true", "false"}, "too slow is seconds in a row, not a moment");
+		SlowFrames f;
+		bool r = false;
+		for (double t = 0; t < 60000; t += 80) r = r || f.frame(t, std::fmod(t, 1000) < 500);
+		eq(show(r), std::string("false"), "while a picture changes it is not counted");
 	}
 	{
 		// opening an app and coming back (ui/passage.h): the card, the dimming, the home screen's size, the pressed tile's
